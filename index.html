@@ -45,9 +45,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.35.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.35.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.35.1", itens: ["Sopro de Dragão enfraquecido: o dano de cada chama caiu pela metade (50%)."] },
   { versao: "1.35.0", itens: ["Dragão de Jade agora começa trancado e adormecido (enrolado, de olhos fechados, dormindo): ele acorda depois que você derrotar o Dragão de Fogo no Nanquim. Quem já jogou com o Jade continua com ele liberado."] },
   { versao: "1.34.1", itens: ["Aviso automático de novidades: quando o jogo é atualizado, esta janela abre sozinha uma vez e o botão ganha uma bolinha ● até você ver."] },
   { versao: "1.34.0", itens: ["Dragão de Jade dançando, com sprint antes de pegar a pérola e enrolar mais rápido: ele persegue a pérola sem encostar, entra em espiral e se enrola com movimento contínuo (aceleração e freio suaves, sem trancos). A cabeça só toca a pérola no último bote, antes do brilho, que se expande em velocidade constante."] },
@@ -128,7 +129,7 @@ const ARMAS = [
   { nome: "Balista", estilo: "balista", curto: "Balista", t: 1, cad: 1.5, dano: 5, vel: 700, n: 1, abre: 0, vida: 2, atravessa: 3, larg: 5, desc: "Tiro lento, muito dano" },
   { nome: "Besta Repetidora", estilo: "virote", curto: "Besta", t: 1, cad: 0.15, dano: 0.9, vel: 620, n: 1, abre: 0.08, vida: 2, desc: "Rajada rápida e precisa" },
   { nome: "Cajado de Fogo", estilo: "bola", fogo: true, curto: "Cajado", t: 2, cad: 1.2, dano: 3, vel: 320, n: 1, abre: 0.04, vida: 2.5, explode: 46, larg: 5, desc: "Bola de fogo em área" },
-  { nome: "Sopro de Dragão", estilo: "chama", fogo: true, curto: "Sopro", t: 3, cad: 0.2, dano: 0.6, vel: 480, n: 5, abre: 0.5, vida: 0.28, atravessa: 3, desc: "Chamas que furam 3 partes" },
+  { nome: "Sopro de Dragão", estilo: "chama", fogo: true, curto: "Sopro", t: 3, cad: 0.2, dano: 0.3, vel: 480, n: 5, abre: 0.5, vida: 0.28, atravessa: 3, desc: "Chamas que furam 3 partes" },
   { nome: "Corrente de Raios", estilo: "raio", curto: "Raios", t: 2, cad: 0.6, dano: 1.5, vel: 1100, n: 1, abre: 0.05, vida: 0.5, atravessa: 10, desc: "Raio que atravessa tudo" },
   { nome: "Dez Anéis", curto: "Anéis", t: 3, orbita: true, desc: "Dez anéis giram e cortam o dragão" },
   { nome: "Lâmina Sagrada", estilo: "lamina", curto: "Lâmina", t: 3, cad: 1.1, dano: 6, vel: 600, n: 1, abre: 0, vida: 2, atravessa: 12, larg: 9, desc: "Onda enorme que fura 12 partes" },
