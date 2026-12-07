@@ -14,8 +14,11 @@
 <title>Caçador de Dragão</title>
 <style>
   :root { color-scheme: dark; --fundo: #14110f; }
-  html, body { margin: 0; height: 100%; background: var(--fundo); overflow: hidden; touch-action: none;
+  html, body { margin: 0; height: 100%; background-color: var(--fundo); overflow: hidden; touch-action: none;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  html { min-height: 100%; min-height: -webkit-fill-available; }
+  body { position: fixed; inset: 0; width: 100%; }   /* cobre a viewport inteira (inclusive a área segura do iPhone): sem faixa branca atrás da barra de baixo */
+  @supports (height: 100dvh) { html, body { height: 100dvh; } }
   #box { position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); bottom: env(safe-area-inset-bottom, 0px);
     display: flex; align-items: center; justify-content: center; }
   #saveBox { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box;
@@ -42,9 +45,12 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.32.4";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.34.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.34.0", itens: ["Dragão de Jade dançando, com sprint antes de pegar a pérola e enrolar mais rápido: ele persegue a pérola sem encostar, entra em espiral e se enrola com movimento contínuo (aceleração e freio suaves, sem trancos). A cabeça só toca a pérola no último bote, antes do brilho, que se expande em velocidade constante."] },
+  { versao: "1.33.0", itens: ["Dragão de Jade: agora ele persegue a pérola de verdade. Ela dispara para longe, ele a alcança e se enrola em volta dela, no meio da tela; recua como uma mola, dá o bote no brilhinho e a pérola explode em luz que se espalha do centro até as bordas, empurrando a névoa e os vaga-lumes."] },
+  { versao: "1.32.5", itens: ["Corrigida a faixa laranja na lateral do lobby depois da baforada do Dragão de Fogo.", "A barra de baixo não balança mais com o tremor da tela.", "Corrigido um acúmulo de memória no desenho do lobby (engrenagem).", "Corrigida a faixa branca abaixo da barra de baixo no iPhone."] },
   { versao: "1.32.4", itens: ["Engrenagem de configurações também disponível no lobby, antes de iniciar a partida."] },
   { versao: "1.32.3", itens: ["No lobby, a tela treme de leve quando o Dragão de Fogo solta a baforada."] },
   { versao: "1.32.2", itens: ["Baús azuis agora só trazem armas e desaparecem quando você já tem todas as armas (não viram baús dourados), deixando o final da partida mais difícil."] },
@@ -548,11 +554,11 @@ function aoTocar(e) {                             // o que cada toque faz (menus
       return;
     }
     if (novidadesAbertas) {                         // novidades abertas: fechar ou arrastar a lista
-      if (dentroDe(p, FECHAR_NOVIDADES)) novidadesAbertas = false;
+      if (dentroDe(p, FECHAR_NOVIDADES)) { novidadesAbertas = false; marcarVista(); }
       else arrastoNov = { y: p.y, rolagem0: rolagemNov };
       return;
     }
-    if (dentroDe(p, BOTAO_NOVIDADES)) { novidadesAbertas = true; rolagemNov = 0; return; }
+    if (dentroDe(p, BOTAO_NOVIDADES)) { novidadesAbertas = true; rolagemNov = 0; marcarVista(); return; }
     // Abas inferiores. O botão grande BATALHAR é a única chamada para iniciar.
     if (p.y >= 578) { irPara(abaTocada(p)); return; }
     if (dentroDe(p, SETA_DRAG_ESQ)) { passarDragao(-1); return; }
@@ -1717,7 +1723,7 @@ function textoCentral(txt, x, y, fonte, cor) {
   ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = "center"; ctx.fillText(txt, x, y);
 }
 function desenharNavegacao() {
-  ctx.fillStyle = "#101a2b"; ctx.fillRect(0, 578, W, 62);
+  ctx.fillStyle = "#101a2b"; ctx.fillRect(-20, 578, W + 40, 62 + 40);   // sangria lateral e embaixo (cobre a borda do canvas)
   const larg = W / ABAS.length;                     // 4 abas: 360 / 4 = 90 de largura cada
   const atual = menuArmas ? "arsenal" : menuHerois ? "herois" : menuPerfil ? "perfil" : "inicio";
   ABAS.forEach((aba, i) => {
@@ -1763,16 +1769,96 @@ function avancarNoOito(a, dist) {                   // anda "dist" px pela curva
 function iniciarVooJade() {                         // já começa com o corpo esticado ao longo do 8
   const corpo = []; let a = 1.2;
   for (let i = 0; i <= LOBBY_ANDA.pontos; i++) { corpo.unshift(pontoDoOito(a)); a = avancarNoOito(a, -PASSO_LOBBY); }
-  dragLobby = { id: "jade", corpo, a: 1.2 };
+  dragLobby = { id: "jade", corpo, a: 1.2, pa: 1.2 + VOO_JADE.frente, m: 1, pv: 1, rad: 0, rv: 0, w: 0, fase: "voo", relogio: 0, sub: 0, dardo: 0, vis: 1, visBoca: 0, carga: 0, respira: 0, onda: null, pCap: null, pp: null, th: 0, r0: 0, sgn: 1, saindo: false, ang: 0, mira: false, flash: 0 };   // pa = posição da pérola na curva
 }
-function desenharPerola() {                         // a pérola que o Jade persegue, com brilho e um rastro curto
-  const D = dragLobby, a = D.a + VOO_JADE.frente;
-  ctx.save(); ctx.globalCompositeOperation = "lighter";
-  for (let k = 8; k >= 1; k--) { const q = pontoDoOito(a - k * 0.05); ctx.fillStyle = `rgba(150,255,220,${0.22 * (1 - k / 9)})`; ctx.beginPath(); ctx.arc(q.x, q.y, 5 * (1 - k / 11), 0, 7); ctx.fill(); }
-  const p = pontoDoOito(a), pulso = 0.5 + 0.5 * Math.sin(tempo * 4);
-  brilhoRedondo(p.x, p.y, 20 + 5 * pulso, "170,255,225", 0.6);
+// Jade: ciclo voo -> caça -> enrola -> brilho -> solta. No voo ele segue a pérola pelo 8; na caça ela dispara para longe e ele acelera atrás dela;
+// ao pegá-la ele se enrola em círculo em volta dela, no meio da tela; recua como uma mola e dá o bote no brilhinho; na hora do bote a pérola explode em luz
+// que sai do centro até as bordas (a tela "respira" de leve); depois ele se desenrola e volta ao 8.
+const CICLO_JADE = { voo: 5, enrola: 1.6, recuo: 0.5, bote: 0.32, brilho: 2.2, solta: 0.9, cacaMax: 8, raio: 54 };   // segundos de cada fase (cacaMax = limite de segurança da caça); raio = raio do círculo em px
+const suave = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+const posCirculo = (th, r) => ({ x: LOBBY_ANDA.centro[0] + r * Math.cos(th), y: LOBBY_ANDA.centro[1] + r * Math.sin(th) });
+function cacarJade(D, h, dt) {
+  dt = Math.min(dt, 0.1); D.relogio += dt; const h0x = h.x, h0y = h.y;
+  const vel = VOO_JADE.vel, F = VOO_JADE.frente, C = CICLO_JADE, [cx, cy] = LOBBY_ANDA.centro; let mult = 1;
+  const mola = (alvo, om) => { const k = Math.ceil(dt / 0.008), q = dt / k; for (let i = 0; i < k; i++) { D.rv += (om * om * (alvo - D.rad) - 2 * om * D.rv) * q; D.rad += D.rv * q; } };   // raio preso a uma mola amortecida: acelera e freia sem trancos
+  const gira = vel => { D.w += (D.sgn * vel / Math.max(D.rad, 30) - D.w) * Math.min(1, dt * 3); D.th += D.w * dt; };   // velocidade angular sempre contínua
+  D.onda = null; D.respira = 0; D.carga = 0;
+  if (D.fase === "pegar") {                                      // enrola -> recuo -> bote -> brilho -> solta
+    const t = D.relogio, T1 = C.enrola, T2 = T1 + C.recuo, T3 = T2 + C.bote, T4 = T3 + C.brilho, tsol = t - T4, R = C.raio;
+    const c = D.corpo, n = c.length - 1;
+    D.mira = false; D.flash = t >= T3 ? Math.max(0, 1 - (t - T3) / 0.6) : 0;
+    if (t < T1) {                                                // espiral para dentro até o círculo, rápido no começo e freando
+      mola(R, 4.6); gira(280 - 240 * suave((t - 0.8) / 0.8)); Object.assign(h, posCirculo(D.th, D.rad));
+      D.carga = suave(t / T1);
+    } else if (t < T2) {                                         // recuo: puxa a cabeça para fora, como mola, olhando para a pérola
+      mola(R + 26, 7); gira(34); Object.assign(h, posCirculo(D.th, D.rad));
+      D.mira = true; D.carga = 1;
+    } else if (t < T3) {                                         // bote: dispara para dentro, passa da pérola e acerta o brilhinho
+      const u = (t - T2) / C.bote;
+      mola(0, 14); gira(34); Object.assign(h, posCirculo(D.th, D.rad));   // o bote vai até a pérola: único toque, no fim
+      D.mira = true; D.carga = 1;
+    } else if (tsol < 0) {                                       // brilho: a luz sai do centro; a cabeça volta devagar para o círculo
+      const v = (t - T3) / C.brilho;
+      mola(R, 2.4); gira(38); Object.assign(h, posCirculo(D.th, D.rad));   // sai de cima da pérola e volta ao círculo
+      D.mira = D.rad < R * 0.9; D.carga = 1;
+      D.onda = { x: LOBBY_ANDA.centro[0], y: LOBBY_ANDA.centro[1], r: 12 + 345 * v, f: Math.min(1, v * 8) * Math.pow(1 - Math.min(1, v), 1.3), r2: 12 + 345 * Math.max(0, (v - 0.22) / 0.78), f2: v > 0.22 ? 0.6 * Math.pow(1 - (v - 0.22) / 0.78, 1.3) : 0 };
+      D.respira = Math.max(0.7 * Math.sin(Math.PI * suave(v)), Math.pow(Math.max(0, 1 - v * 4), 2));   // um pulso forte no impacto e depois um respirar suave
+    } else {                                                     // solta: escolhe o ponto do 8 mais perto (na mesma direção) e vai para lá aos poucos
+      if (!D.saindo) {
+        D.saindo = true; let melhor = 1e9, aMelhor = 0; const tc = [-Math.sin(D.th) * D.sgn, Math.cos(D.th) * D.sgn];
+        for (let a = 0; a < 2 * Math.PI; a += 0.02) {
+          const p0 = pontoDoOito(a), p1 = pontoDoOito(a + 0.02), l = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+          const sc = Math.hypot(p0.x - h.x, p0.y - h.y) - 25 * (((p1.x - p0.x) * tc[0] + (p1.y - p0.y) * tc[1]) / l);
+          if (sc < melhor) { melhor = sc; aMelhor = a; }
+        }
+        D.a = aMelhor;
+      }
+      mola(R, 2.4); gira(38); D.a = avancarNoOito(D.a, vel * dt);
+      const e = suave(tsol / C.solta), pc = posCirculo(D.th, D.rad), pt = pontoDoOito(D.a);
+      h.x = pc.x + (pt.x - pc.x) * e; h.y = pc.y + (pt.y - pc.y) * e;
+      D.carga = 1 - suave(tsol / 0.5); D.vis = 1 - suave(tsol / 0.5);   // a pérola se apaga no meio
+      if (tsol >= C.solta) { D.fase = "voo"; D.relogio = 0; D.m = 1; D.pv = 1; D.pa = D.a + F; D.vis = 0; D.saindo = false; D.carga = 0; D.flash = 0; }
+    }
+    const natural = Math.atan2(c[n].y - c[n - 4].y, c[n].x - c[n - 4].x);   // a cabeça olha para a pérola quando está mirando; senão, para onde o corpo vai
+    D.ang = virarPara(D.ang, D.mira ? Math.atan2(cy - h.y, cx - h.x) : natural, dt * 9);
+    const e = suave(t / 0.5);                                    // a pérola vai da curva até o meio do círculo e flutua de leve
+    D.pp = { x: D.pCap.x + (cx - D.pCap.x) * e, y: D.pCap.y + (cy - D.pCap.y) * e + Math.sin(tempo * 2) * 2 * e };
+    return;
+  }
+  if (D.fase === "voo") {
+    D.m += (1 - D.m) * Math.min(1, dt * 2.2); mult = D.m; D.pv = 1;
+    D.vis = Math.min(1, D.vis + dt / 0.8);                       // a pérola reaparece aos poucos
+    if (D.relogio >= C.voo) { D.fase = "caca"; D.relogio = 0; D.sub = 0; D.dardo = 0; }
+  } else {                                                       // caça
+    let pv = 1, mAlvo = 4.2;                                       // pv = velocidade da pérola (1 = normal)
+    if (D.sub === 0) { mAlvo = 3.4; if (D.pa - D.a < 0.8) { D.sub = 1; D.dardo = 0.5; } }                  // acelera até chegar perto, sem encostar
+    else if (D.sub === 1) { mAlvo = 2; pv = 3.4; D.dardo -= dt; if (D.dardo <= 0) D.sub = 2; }           // a pérola escapa num disparo
+    D.pv += (pv - D.pv) * Math.min(1, dt * 5); mult = D.m += (mAlvo - D.m) * Math.min(1, dt * 2.8);          // velocidades mudam aos poucos
+    D.pa = avancarNoOito(D.pa, vel * D.pv * dt);
+  }
+  D.a = avancarNoOito(D.a, vel * mult * dt); Object.assign(h, pontoDoOito(D.a));
+  if (D.fase === "voo") D.pa = D.a + F;
+  else if (D.pa - D.a <= 0.6 || D.relogio > C.cacaMax) {        // pegou: começa a se enrolar em volta do meio
+    const c = D.corpo, n = c.length - 1, vx = c[n].x - c[n - 4].x, vy = c[n].y - c[n - 4].y;
+    D.fase = "pegar"; D.relogio = 0; D.pCap = pontoDoOito(D.pa); D.dardo = 0; D.saindo = false; D.vis = 1;
+    D.th = Math.atan2(h.y - cy, h.x - cx); D.rad = Math.hypot(h.x - cx, h.y - cy); D.r0 = D.rad;
+    const ux = (h.x - h0x) / dt, uy = (h.y - h0y) / dt;   // a velocidade que ele já tinha vira velocidade do raio e do giro: sem tranco na entrada
+    D.rv = ux * Math.cos(D.th) + uy * Math.sin(D.th); D.w = (-ux * Math.sin(D.th) + uy * Math.cos(D.th)) / Math.max(D.rad, 30);
+    D.sgn = D.w >= 0 ? 1 : -1; D.w = Math.abs(D.w) * D.sgn;
+    D.pp = { x: D.pCap.x, y: D.pCap.y }; D.ang = Math.atan2(vy, vx); D.mira = false; D.flash = 0;
+  }
+}
+function desenharPerola() {                         // a pérola do Jade: na curva durante o voo e a caça; no meio do círculo quando ele se enrola
+  const D = dragLobby, vis = D.vis;
+  if (vis <= 0.01) return;
+  const p = D.fase === "pegar" ? D.pp : pontoDoOito(D.pa), passo = 0.05 * (D.dardo > 0 ? 2.6 : 1);   // no disparo o rastro fica mais comprido
+  const pulso = 0.5 + 0.5 * Math.sin(tempo * 4), carga = D.fase === "pegar" ? D.carga : 0;
+  ctx.save(); ctx.globalAlpha = vis; ctx.globalCompositeOperation = "lighter";
+  if (D.fase !== "pegar") for (let k = 8; k >= 1; k--) { const q = pontoDoOito(D.pa - k * passo); ctx.fillStyle = `rgba(150,255,220,${0.22 * (1 - k / 9)})`; ctx.beginPath(); ctx.arc(q.x, q.y, 5 * (1 - k / 11), 0, 7); ctx.fill(); }
+  const fl = D.fase === "pegar" ? D.flash : 0;               // clarão curto no momento do bote
+  brilhoRedondo(p.x, p.y, 20 + 5 * pulso + 42 * carga + 70 * fl, "170,255,225", Math.min(1, 0.6 + 0.3 * carga + 0.4 * fl));
   ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "#eafff6"; ctx.beginPath(); ctx.arc(p.x, p.y, 5.5, 0, 7); ctx.fill();
+  ctx.fillStyle = "#eafff6"; ctx.beginPath(); ctx.arc(p.x, p.y, 5.5 + 2 * carga + 3 * fl, 0, 7); ctx.fill();
   ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(p.x - 1.8, p.y - 1.8, 1.8, 0, 7); ctx.fill();
   ctx.restore();
 }
@@ -1828,7 +1914,7 @@ function moverDragaoLobby(dt) {                     // o dragão escolhe um dest
   if (!dragLobby || dragLobby.id !== id) { if (id === "jade") iniciarVooJade(); else iniciarDragaoLobby(); }   // trocou de dragão: recomeça a animação dele
   const D = dragLobby, { centro, rx, ry, vel, giroMax } = LOBBY_ANDA, c = D.corpo, n = c.length - 1, h = c[n];
   if (id === "jade") {                              // voo em 8: a cabeça segue a curva
-    D.a = avancarNoOito(D.a, VOO_JADE.vel * Math.min(dt, 0.1)); Object.assign(h, pontoDoOito(D.a));
+    cacarJade(D, h, dt);
   } else if (!cacarFogo(D, h, dt)) {
   if (!D.alvo || Math.hypot(D.alvo.x - h.x, D.alvo.y - h.y) < 30) D.alvo = novoAlvoLobby(h);   // chegou perto: sorteia outro destino
   D.giro += -1.1 * D.giro * dt + (Math.random() - 0.5) * 2.2 * Math.sqrt(dt);                  // balanço aleatório pequeno, só para o andar não ficar certinho demais
@@ -1904,7 +1990,7 @@ function desenharDragaoLobby() {                   // o dragão escolhido, passe
     pedaco(a, b);
   }
   // 7) cabeça: balança de leve e respira; é desenhada depois dos cruzamentos, então nunca fica embaixo do corpo
-  const cacando = D.id === "fogo" && D.fase !== "ronda", treme = D.fase === "preparo" ? Math.sin(T * 26) * 0.07 * Math.sin(Math.PI * D.calor) : 0;
+  const cacando = (D.id === "fogo" && D.fase !== "ronda") || (D.id === "jade" && D.fase === "pegar"), treme = D.fase === "preparo" ? Math.sin(T * 26) * 0.07 * Math.sin(Math.PI * D.calor) : 0;
   const hp = P[n];
   let ha = cacando ? D.ang : Math.atan2(hp.y - P[n - 4].y, hp.x - P[n - 4].x);
   if (D.id === "fogo") {                            // a cabeça gira como uma mola amortecida: acelera e freia, sem pular de um ângulo para outro
@@ -1952,7 +2038,7 @@ function desenharClimaLobby() {
   const T = tempo, fogo = DRAGOES[dragaoSel].id === "fogo", CHAO = 578;   // CHAO = topo das abas
   const g = ctx.createLinearGradient(0, 0, 0, CHAO);
   (fogo ? ["#120c0b", "#1d100c", "#45170b"] : ["#0a1110", "#0c1c17", "#10382a"]).forEach((c, i) => g.addColorStop(i / 2, c));
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);   // sangria de 20 px: cobre a tela inteira mesmo com o tremor
   ctx.save();
   if (fogo) {                                       // calor subindo do chão e brasas que sobem balançando
     ctx.globalCompositeOperation = "lighter";
@@ -1967,19 +2053,30 @@ function desenharClimaLobby() {
       ctx.fillStyle = `rgba(255,190,90,${alfa})`; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     }
   } else {                                          // névoa verde que desliza para os lados e vaga-lumes lentos
+    const o = dragLobby && dragLobby.id === "jade" && dragLobby.onda;   // anel de luz da pérola (só na captura)
+    const emp = (x, y, amp) => { if (!o) return [0, 0, 0]; const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy) || 1, b = Math.exp(-(((d - o.r) / 55) ** 2)) * o.f; return [dx / d * b * amp, dy / d * b * amp, b]; };   // o anel empurra para fora e acende
+    if (o) {
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      brilhoRedondo(o.x, o.y, 110 + o.r * 0.35, "170,255,225", 0.20 * o.f);
+      ctx.lineWidth = 3; ctx.strokeStyle = `rgba(170,255,225,${0.5 * o.f})`; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.stroke();
+      if (o.f2 > 0) { ctx.lineWidth = 2; ctx.strokeStyle = `rgba(210,255,235,${0.32 * o.f2})`; ctx.beginPath(); ctx.arc(o.x, o.y, o.r2, 0, 7); ctx.stroke(); }   // segundo anel, mais atrasado
+      ctx.restore();
+    }
     for (let k = 0; k < 14; k++) {
       const a = sorteioFixo(k + 11), b = sorteioFixo(k + 111), r = 80 + 60 * a;
       const vai = (T * (5 + 9 * b) * (k % 2 ? 1 : -1) + sorteioFixo(k + 211) * (W + 2 * r)) % (W + 2 * r);
-      const x = (vai + W + 2 * r) % (W + 2 * r) - r, y = 200 + (k / 13) * 380 + Math.sin(T * 0.4 + k) * 12;
+      let x = (vai + W + 2 * r) % (W + 2 * r) - r, y = 200 + (k / 13) * 380 + Math.sin(T * 0.4 + k) * 12;
+      const [ex, ey, eb] = emp(x, y, 30); x += ex; y += ey;      // a névoa se abre quando o anel passa
       ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.42);   // achatada, como uma faixa de neblina
-      brilhoRedondo(0, 0, r, "90,220,160", 0.07 + 0.07 * (k / 13));
+      brilhoRedondo(0, 0, r, "90,220,160", 0.07 + 0.07 * (k / 13) + 0.08 * eb);
       ctx.restore();
     }
     ctx.globalCompositeOperation = "lighter";
     for (let k = 0; k < 18; k++) {
       const a = sorteioFixo(k + 311), b = sorteioFixo(k + 411);
-      const x = a * W + Math.sin(T * 0.35 + k * 2) * 22, y = 90 + b * 470 + Math.cos(T * 0.27 + k) * 18;
-      const alfa = Math.max(0, Math.sin(T * (0.6 + a) + k * 1.9)) * 0.8;
+      let x = a * W + Math.sin(T * 0.35 + k * 2) * 22, y = 90 + b * 470 + Math.cos(T * 0.27 + k) * 18;
+      const [ex, ey, eb] = emp(x, y, 42); x += ex; y += ey;      // os vaga-lumes são empurrados e acendem; depois voltam devagar
+      const alfa = Math.min(1, Math.max(0, Math.sin(T * (0.6 + a) + k * 1.9)) * 0.8 + eb * 0.9);
       ctx.fillStyle = `rgba(140,255,200,${alfa * 0.2})`; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
       ctx.fillStyle = `rgba(210,255,225,${alfa})`; ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill();
     }
@@ -1989,7 +2086,13 @@ function desenharClimaLobby() {
 const BOTAO_NOVIDADES = { x: 105, y: 55, w: 150, h: 24 };
 const FECHAR_NOVIDADES = { x: 110, y: 508, w: 140, h: 40 };
 const LISTA_NOV = { y: 145, h: 350 };               // área visível da lista (o que passa dela é cortado)
-let novidadesAbertas = false, rolagemNov = 0, maxRolagemNov = 0, arrastoNov = null;   // arrastoNov = { y do dedo, rolagem no começo do arrasto }
+// Versão que o jogador já viu: se for diferente da atual, as Novidades abrem sozinhas uma vez (quem joga pela 1ª vez não vê o aviso). Não mexe nos saves.
+const CHAVE_VISTA = "cacador-versao-vista";
+let versaoVista = null; try { versaoVista = localStorage.getItem(CHAVE_VISTA); } catch (e) {}
+if (versaoVista === null) { try { localStorage.setItem(CHAVE_VISTA, VERSAO); versaoVista = VERSAO; } catch (e) {} }
+const marcarVista = () => { versaoVista = VERSAO; try { localStorage.setItem(CHAVE_VISTA, VERSAO); } catch (e) {} };
+const temNovidade = () => versaoVista !== null && versaoVista !== VERSAO;
+let novidadesAbertas = temNovidade(), rolagemNov = 0, maxRolagemNov = 0, arrastoNov = null;   // arrastoNov = { y do dedo, rolagem no começo do arrasto }
 const rolarNovidades = v => { rolagemNov = Math.max(0, Math.min(maxRolagemNov, v)); };
 function desenharNovidades() {                      // todas as versões numa lista só, da mais nova para a mais antiga
   ctx.fillStyle = "rgba(8,6,5,.82)"; ctx.fillRect(0, 0, W, H);
@@ -2097,19 +2200,27 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
   textoCentral("FECHAR", CX, r.y + 25, "bold 14px system-ui, sans-serif", "#fff0d2");
 }
 function desenharLobby() {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  ctx.fillStyle = "#14110f"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();   // limpa o canvas inteiro em pixels reais: o tremor não deixa mais resto de luz ("lighter") nas bordas
   ctx.save();
+  const baseTela = ctx.getTransform();                 // matriz "normal" da tela: a barra de baixo é sempre desenhada com ela (nunca treme nem dá zoom)
+  let tremX = 0, tremY = 0;
   if (!menuArmas && !menuPerfil && !menuHerois && dragLobby && dragLobby.id === "fogo" && dragLobby.fase === "baforada") {   // a baforada faz a tela tremer um pouquinho
     const u = dragLobby.relogio / CACA_FOGO.baforada, f = Math.max(0, Math.min(1, u * 5 - 0.6, (1 - u) * 3));   // mesma força do jato: sobe, segura e some
-    ctx.translate((Math.random() - 0.5) * 3 * f, (Math.random() - 0.5) * 3 * f);
+    tremX = (Math.random() - 0.5) * 3 * f; tremY = (Math.random() - 0.5) * 3 * f;
+    ctx.translate(tremX, tremY);
+  }
+  if (!menuArmas && !menuPerfil && !menuHerois && dragLobby && dragLobby.id === "jade" && dragLobby.respira > 0) {   // a pérola faz a tela "respirar": zoom bem leve
+    const z = 1 + 0.012 * dragLobby.respira; ctx.translate(CX, CY); ctx.scale(z, z); ctx.translate(-CX, -CY);
   }
   if (menuArmas || menuPerfil || menuHerois) {
-    ctx.fillStyle = "#14110f"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#14110f"; ctx.fillRect(-20, -20, W + 40, H + 40);
     ctx.strokeStyle = "rgba(232,178,58,.10)"; ctx.lineWidth = 1;
     for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   } else desenharClimaLobby();
   textoCentral("CAÇADOR DE DRAGÃO", CX, 48, "bold 22px system-ui, sans-serif", "#e8b23a");
   const noInicio = !menuArmas && !menuPerfil && !menuHerois;
-  textoCentral("v" + VERSAO + (noInicio ? "  ·  NOVIDADES ›" : ""), CX, 68, "bold 11px system-ui, sans-serif", noInicio ? "#e8b23a" : "#8c7f6e");
+  textoCentral("v" + VERSAO + (noInicio ? (temNovidade() ? "  ·  ● NOVIDADES ›" : "  ·  NOVIDADES ›") : ""), CX, 68, "bold 11px system-ui, sans-serif", noInicio ? "#e8b23a" : "#8c7f6e");
   if (menuArmas) { desenharMenuArmas(); desenharNavegacao(); if (cartaDetalhe !== null) desenharDetalheCarta(cartaDetalhe); ctx.restore(); return; }
   if (menuPerfil) { desenharPerfil(); desenharNavegacao(); ctx.restore(); return; }
   if (menuHerois) { desenharSelecaoHeroi(); desenharNavegacao(); ctx.restore(); return; }
@@ -2142,12 +2253,11 @@ function desenharLobby() {
   ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 2; ctx.strokeRect(110, 485, 215, 72);
   textoCentral("BATALHAR", 217, 530, "bold 25px system-ui, sans-serif", "#fff0d2");
   ctx.restore();
-  desenharNavegacao();
+  ctx.save(); ctx.setTransform(baseTela); desenharNavegacao(); ctx.restore();   // a barra de baixo não acompanha o tremor nem o zoom
   if (novidadesAbertas) desenharNovidades();
   if (dificAberta) desenharJanelaDific();
   // A mesma engrenagem da partida, agora acessível no lobby antes de batalhar.
-  ctx.save();
-  pressao("engrenagemLobby", 4, 4, 36, 36);
+  pressao("engrenagemLobby", 4, 4, 36, 36);   // pressao() já abre o ctx.save(); um save extra aqui deixava 1 save sem restore por quadro (o tremor se acumulava)
   ctx.strokeStyle = "#cbbfa9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 8, 22 + Math.sin(a) * 8); ctx.lineTo(22 + Math.cos(a) * 11, 22 + Math.sin(a) * 11); }
   ctx.stroke(); ctx.restore();
