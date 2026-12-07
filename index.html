@@ -42,9 +42,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.32.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.32.4";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.32.4", itens: ["Engrenagem de configurações também disponível no lobby, antes de iniciar a partida."] },
   { versao: "1.32.3", itens: ["No lobby, a tela treme de leve quando o Dragão de Fogo solta a baforada."] },
   { versao: "1.32.2", itens: ["Baús azuis agora só trazem armas e desaparecem quando você já tem todas as armas (não viram baús dourados), deixando o final da partida mais difícil."] },
   { versao: "1.32.1", itens: ["Sopro de Dragão agora é Heróica e só é liberado no nível 42."] },
@@ -475,7 +476,7 @@ function botoesPainel() {
     linha("fps", 266, "Contador de FPS", () => { mostrarFps = !mostrarFps; guardar("fps", mostrarFps ? "1" : "0"); }, { chave: mostrarFps }),
     linha("estats", 320, "ESTATÍSTICAS ›", () => abrirPainel("estats")),
     mira("dedo", 64, "Seguir o dedo"), mira("joystick", 184, "Joystick"),
-    linha("voltar", 456, "VOLTAR", () => abrirPainel("pausa"), { destaque: true })
+    linha("voltar", 456, "VOLTAR", () => abrirPainel(tela === "jogo" ? "pausa" : false), { destaque: true })
   ];
 }
 let ajuda = false, paginaAjuda = 0;                 // tela de ajuda: abre sozinha na primeira vez em cada aparelho
@@ -490,6 +491,12 @@ function aoTocar(e) {                             // o que cada toque faz (menus
   iniciarAudio();
   const p = posToque(e);
   if (tela === "lobby") {
+    if (painel) {
+      const botao = botoesPainel().find(b => dentroDe(p, b));
+      if (botao) { if (botao.id !== confirmar) confirmar = null; botao.acao(); }
+      return;
+    }
+    if (p.x < 40 && p.y < 40) { abrirPainel("opcoes"); return; }   // engrenagem de configurações também no lobby
     if (cartaDetalhe !== null) {
       if (p.y >= 508 && p.y <= 552 && liberada(cartaDetalhe)) { cartaPendente = cartaDetalhe; aguardandoAlvo = true; avisoDeck = "Escolha a carta do deck que vai sair."; }   // já entra no modo de escolher quem sai
       cartaDetalhe = null; return;
@@ -2138,6 +2145,13 @@ function desenharLobby() {
   desenharNavegacao();
   if (novidadesAbertas) desenharNovidades();
   if (dificAberta) desenharJanelaDific();
+  // A mesma engrenagem da partida, agora acessível no lobby antes de batalhar.
+  ctx.save();
+  pressao("engrenagemLobby", 4, 4, 36, 36);
+  ctx.strokeStyle = "#cbbfa9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 8, 22 + Math.sin(a) * 8); ctx.lineTo(22 + Math.cos(a) * 11, 22 + Math.sin(a) * 11); }
+  ctx.stroke(); ctx.restore();
+  if (painel) desenharPainel();
   ctx.restore();
 }
 function desenharSelecaoHeroi() {
