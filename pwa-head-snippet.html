@@ -1,0 +1,21 @@
+<!-- 1) COLE NO <head>, logo após a meta "viewport" -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14110f">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Caçador">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- 2) COLE NO FIM, antes de </body> (ou no fim do <script> principal) -->
+<script>
+// PWA: registra o Service Worker (só em https/localhost) e procura atualização ao voltar para o jogo
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  const tinhaControle = !!navigator.serviceWorker.controller;
+  window.novaVersaoPronta = false;                       // vira true quando uma versão nova assume; vale na próxima abertura
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (tinhaControle) window.novaVersaoPronta = true; });
+  navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(reg => {
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
+</script>
