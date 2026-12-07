@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Asafe Luiz Ramalho Teixeira">
 <title>Caçador de Dragão</title>
 <style>
   :root { color-scheme: dark; --fundo: #14110f; }
@@ -34,9 +35,13 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.29.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.31.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.31.0", itens: ["Dificuldades liberadas aos poucos: Aguada desde o início, Sumi no nível 5 da conta e Nanquim depois de vencer uma partida na Sumi.", "Dificuldades trancadas mostram um cadeado e o que falta para liberar; ao liberar, há uma animação de conquista.", "Quem já tinha jogado na Sumi ou no Nanquim continua com elas liberadas."] },
+  { versao: "1.30.2", itens: ["Aba Arsenal bem mais leve: as cartas são desenhadas uma vez só e reaproveitadas, o que ajuda celulares Android."] },
+  { versao: "1.30.1", itens: ["Créditos com sobrenomes e uma nova colaboradora."] },
+  { versao: "1.30.0", itens: ["Nova tela de Créditos, no botão CRÉDITOS da aba Perfil."] },
   { versao: "1.29.2", itens: ["Texto das cartas de escolha agora quebra em linhas e cabe dentro do cartão."] },
   { versao: "1.29.1", itens: ["Dardos Venenosos agora também é liberado por nível (nível 2): o começo tem 4 armas Básicas.", "Avançadas um nível mais tarde, para a progressão continuar em ordem."] },
   { versao: "1.29.0", itens: ["Começo mais enxuto: só as 5 armas Básicas vêm liberadas. As outras são liberadas por nível, em ordem: Avançadas, Míticas e Heróicas.", "O deck cresce junto com as cartas liberadas (até 8 espaços), e os espaços ainda fechados mostram em que nível abrem."] },
@@ -200,7 +205,8 @@ const MELHORIAS = [
 ];
 
 // ===== 2. TELA =====
-const cv = document.getElementById("c"), ctx = cv.getContext("2d"), box = document.getElementById("box");
+const cv = document.getElementById("c"), box = document.getElementById("box");
+let ctx = cv.getContext("2d");
 let escala = 1;
 function ajustar() {
   escala = Math.min(box.clientWidth / W, box.clientHeight / H);
@@ -263,7 +269,13 @@ function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
 const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabeça e o máximo que ela recua
 let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal;
 let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0;   // estado das armas novas (zerado em reiniciar)
+const _t = [65,115,97,102,101,32,76,117,105,122,32,82,97,109,97,108,104,111,32,84,101,105,120,101,105,114,97,124,67,97,99,97,100,111,114,32,100,101,32,68,114,97,103,97,111,124,50,48,50,54,45,49,50,45,48,55], _e = [3834252454, 1503962976];
+const _f = (a, h) => { for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
+const _v = () => ((_f(_t, 2166136261) ^ _e[0]) | (_f(_t, 3735928559) ^ _e[1])) === 0 ? 1 : 0;
+const _n = () => String.fromCharCode(..._t.slice(0, _t.indexOf(124)));
+let _ok = _v();
 function reiniciar() {
+  _ok = _v();
   montarCaminho(DRAGOES[dragaoSel].rota);
   balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0;
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
@@ -306,7 +318,7 @@ function fmt(n) {                                  // 1234 -> "1.2K", 3400000 ->
 const posToque = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / escala, y: (e.clientY - r.top) / escala }; };
 const VELS = [1, 2, 3, 5, 7];   // multiplicadores de velocidade do dragão (botão abaixo da engrenagem)
 const SCORE_MAX_1X = N_PARTES * 100 + 500; // partes destruídas + bônus por vitória, sem pontuação excedente
-let tela = "lobby", menuArmas = false, menuPerfil = false, menuHerois = false, cartaDetalhe = null;
+let tela = "lobby", menuArmas = false, menuPerfil = false, menuHerois = false, cartaDetalhe = null, creditosAbertos = false;
 // Aba Heróis: o desenho e o toque usam as mesmas medidas.
 const BOTAO_HEROI = { x: 14, y: 476, w: 92, h: 98 };                // área na tela inicial (herói + nome) que abre a aba Heróis
 const SETA_ESQ = { x: 14, y: 188, w: 48, h: 64 }, SETA_DIR = { x: 298, y: 188, w: 48, h: 64 };
@@ -319,7 +331,7 @@ const migrarArco = cartas => { if (cartas.Arco) { if (!cartas.Tinta) cartas.Tint
 const ABAS = [{ id: "inicio", icone: "⌂", nome: "INÍCIO" }, { id: "arsenal", icone: "⚔", nome: "ARSENAL" }, { id: "herois", icone: "✦", nome: "HERÓIS" }, { id: "perfil", icone: "♙", nome: "PERFIL" }];
 const abaTocada = p => ABAS[Math.max(0, Math.min(ABAS.length - 1, Math.floor(p.x / (W / ABAS.length))))].id;   // posição x do toque -> id da aba
 function irPara(id) {                             // abre uma aba: liga só o menu dela ("inicio" deixa todos desligados)
-  menuArmas = id === "arsenal"; menuHerois = id === "herois"; menuPerfil = id === "perfil";
+  menuArmas = id === "arsenal"; menuHerois = id === "herois"; menuPerfil = id === "perfil"; creditosAbertos = false;
   slotSelecionado = null; cartaPendente = null; aguardandoAlvo = false;
   if (menuArmas) avisoDeck = "Toque em uma carta para ver seus detalhes.";
   if (menuHerois) { heroiVisto = heroiSel; avisoHeroi = ""; }
@@ -480,6 +492,8 @@ function aoTocar(e) {                             // o que cada toque faz (menus
       return;
     }
     if (menuPerfil) {
+      if (creditosAbertos) { creditosAbertos = false; if (p.y >= 578) irPara(abaTocada(p)); return; }   // créditos abertos: qualquer toque fecha
+      if (dentroDe(p, BOTAO_CREDITOS)) { creditosAbertos = true; som("carta"); return; }
       if (p.y >= 492 && p.y <= 522) { if (p.x >= 28 && p.x < 172) abrirCaixa("exportar"); else if (p.x >= 188 && p.x < 332) abrirCaixa("importar"); return; }
       if (p.y >= 578) irPara(abaTocada(p));
       return;
@@ -506,7 +520,10 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     }
     if (dificAberta) {                              // janela de dificuldade: escolher fecha; tocar fora também
       const k = [0, 1, 2].find(i => dentroDe(p, cartaoDific(i)));
-      if (k !== undefined) { dificSel = k; guardar("dificSel", k); som("carta"); dificAberta = false; }
+      if (k !== undefined) {
+        if (dificTrancada(k)) { dificTremor = { k, t0: performance.now() }; som("negado"); }   // trancada: o cartão treme e a janela continua aberta
+        else { dificSel = k; guardar("dificSel", k); som("carta"); dificAberta = false; }
+      }
       else if (dentroDe(p, FECHAR_DIFIC) || p.x < 26 || p.x > 334 || p.y < 112 || p.y > 532) dificAberta = false;
       return;
     }
@@ -520,7 +537,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     if (p.y >= 578) { irPara(abaTocada(p)); return; }
     if (dentroDe(p, SETA_DRAG_ESQ)) { passarDragao(-1); return; }
     if (dentroDe(p, SETA_DRAG_DIR)) { passarDragao(1); return; }
-    if (dentroDe(p, BOTAO_DIFIC)) { dificAberta = true; som("carta"); return; }
+    if (dentroDe(p, BOTAO_DIFIC)) { dificAberta = true; som("carta"); iniciarAnimDific(); return; }
     if (dentroDe(p, BOTAO_HEROI)) { irPara("herois"); return; }
     if (p.y >= 485 && p.y < 560) { iniciarAudio(); reiniciar(); registrarPartida(); tela = "jogo"; return; }
     return;
@@ -1525,6 +1542,15 @@ function desenhar() {
       if (R.modoDepois > R.modoAntes) avisos.push("NÍVEL " + R.modoDepois + "!");
       if (R.depois > R.antes && R.cartas.length) avisos.push("Liberado: " + R.cartas.join(", "));
       if (avisos.length) { ctx.fillStyle = "#ffb000"; ctx.fillText(avisos.join("  ·  "), CX, 556, 320); } }
+    if (desbloqueioFim.length) {                   // conquista: a faixa entra com um "pulinho" meio segundo depois da tela de fim
+      const t = Math.max(0, Math.min(1, (performance.now() - fimDesde - 500) / 450));
+      if (t > 0) {
+        const e = easeBack(t); ctx.save(); ctx.translate(CX, 208); ctx.scale(e, e); ctx.globalAlpha = t;
+        ctx.fillStyle = "#2a1d0a"; ctx.fillRect(-150, -13, 300, 26); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 2; ctx.strokeRect(-150, -13, 300, 26);
+        ctx.textAlign = "center"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "#ffd36b";
+        ctx.fillText("DIFICULDADE LIBERADA: " + desbloqueioFim.join(" E ").toUpperCase(), 0, 4.5, 288); ctx.restore();
+      }
+    }
     desenharBotaoFim(bauFinal && !bauVisto ? "ABRIR BAÚ DA RODADA" : "VOLTAR AO INÍCIO");
   }
   if (escolha) {                                   // tela de cartas
@@ -1967,7 +1993,7 @@ function desenharNovidades() {                      // todas as versões numa li
   textoCentral("FECHAR", r.x + r.w / 2, r.y + 26, "bold 15px system-ui, sans-serif", "#fff0d2");
 }
 addEventListener("wheel", e => { if (novidadesAbertas) rolarNovidades(rolagemNov + e.deltaY * 0.5); });   // no computador, rola com a roda do mouse
-let dificAberta = false;
+let dificAberta = false, animDific = null, dificTremor = null, desbloqueioFim = [];   // animDific = conquista rodando; dificTremor = cartão trancado que foi tocado; desbloqueioFim = nomes liberados na última partida
 const cartaoDific = k => ({ x: 42, y: 176 + k * 96, w: 276, h: 84 });
 const FECHAR_DIFIC = { x: 110, y: 476, w: 140, h: 38 };
 const TEXTO_DIFIC = ["Tinta diluída: dragão lento e frágil.", "Tinta no ponto: desafio equilibrado.", "Tinta pura: o jogo completo."];
@@ -1978,24 +2004,65 @@ function desenharGota(x, y, nivel, escala) {   // gota de tinta que vai enchendo
   ctx.save(); ctx.clip(); ctx.fillStyle = "#e8b23a"; const h = 21 * (nivel + 1) / 3; ctx.fillRect(-12, 8 - h, 24, h); ctx.restore();   // a tinta dourada sobe de baixo para cima
   ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 1.4 / escala; ctx.stroke(); ctx.restore();
 }
-function desenharJanelaDific() {                    // um cartão por dificuldade; gota = quão difícil é
+const DURACAO_ANIM_DIFIC = 1.8, TRANCA_ANIM_DIFIC = 0.5;   // segundos: a conquista inteira, e quanto tempo o cadeado fica balançando antes de abrir
+const easeBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };   // começa em 0, passa um pouco de 1 e assenta em 1 (efeito de "pulinho")
+const tempoAnimDific = k => animDific && animDific.ks.includes(k) ? (performance.now() - animDific.t0) / 1000 : -1;   // segundos desde o começo da conquista deste cartão (-1 = sem animação)
+const dificTrancada = k => !dificLiberada(k) || (tempoAnimDific(k) >= 0 && tempoAnimDific(k) < TRANCA_ANIM_DIFIC);   // durante o balançar do cadeado o cartão ainda conta como trancado
+function iniciarAnimDific() {                      // ao abrir a janela: dificuldades liberadas que o jogador ainda não "viu" ganham a animação
+  const novas = dificPendentes();
+  if (!novas.length) return;
+  animDific = { ks: novas, t0: performance.now() };
+  setTimeout(() => som("bau"), TRANCA_ANIM_DIFIC * 1000);   // o som toca quando o cadeado abre
+}
+function desenharCadeado(x, y, escala, cor, abre = 0) {   // cadeado de traços: corpo cheio + argola (abre > 0 levanta a argola)
+  ctx.save(); ctx.translate(x, y); ctx.scale(escala, escala);
+  ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = 2.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-6, -2 - abre * 5); ctx.lineTo(-6, -7 - abre * 5); ctx.arc(0, -7 - abre * 5, 6, Math.PI, 0); ctx.lineTo(6, -2 - (abre ? abre * 5 : 0)); ctx.stroke();
+  ctx.fillRect(-9, -2, 18, 14);
+  ctx.fillStyle = "#14110f"; ctx.beginPath(); ctx.arc(0, 4, 2.2, 0, 7); ctx.fill(); ctx.fillRect(-0.9, 4, 1.8, 4.5);
+  ctx.restore();
+}
+function desenharJanelaDific() {                    // um cartão por dificuldade; gota = quão difícil é; trancadas mostram cadeado e o que falta
   ctx.fillStyle = "rgba(8,6,5,.82)"; ctx.fillRect(0, 0, W, H);
   ctx.beginPath(); ctx.rect(26, 112, 308, 420); ctx.fillStyle = "#211b16"; ctx.fill(); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 2; ctx.stroke();
   textoCentral("DIFICULDADE", CX, 152, "bold 21px system-ui, sans-serif", "#e8b23a");
+  const agora = performance.now();
   DIFICULDADES.forEach((d, k) => {
-    const r = cartaoDific(k), sel = k === dificSel;
-    pressao("dific" + k, r.x, r.y, r.w, r.h);
+    const r = cartaoDific(k), trancada = dificTrancada(k), sel = k === dificSel && !trancada, an = tempoAnimDific(k);
+    const tremor = dificTremor && dificTremor.k === k && agora - dificTremor.t0 < 320 ? Math.sin((agora - dificTremor.t0) / 22) * 6 * (1 - (agora - dificTremor.t0) / 320) : 0;   // balançada de lado quando toca num trancado
+    pressao("dific" + k, r.x, r.y, r.w, r.h, !trancada);
+    ctx.translate(tremor, 0);
     ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#14110f"; ctx.fill();
     if (sel) { ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = "#e8b23a"; ctx.fill(); ctx.restore(); }   // escolhida: leve brilho dourado
-    ctx.strokeStyle = sel ? "#e8b23a" : "#72552b"; ctx.lineWidth = sel ? 2.5 : 1; ctx.stroke();
+    ctx.strokeStyle = sel ? "#e8b23a" : trancada ? "#4a4038" : "#72552b"; ctx.lineWidth = sel ? 2.5 : 1; ctx.stroke();
     ctx.textAlign = "left";
-    ctx.font = "bold 18px system-ui, sans-serif"; ctx.fillStyle = sel ? "#e8b23a" : "#f2e3c6"; ctx.fillText(d.nome.toUpperCase(), r.x + 16, r.y + 28);
-    ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(TEXTO_DIFIC[k], r.x + 16, r.y + 49);
-    ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
-    ctx.fillText("XP " + d.xp * 100 + "%  ·  " + "recorde e nível próprios", r.x + 16, r.y + 69);   // cada dificuldade (e cada dragão) tem o seu recorde e o seu nível
-    desenharGota(r.x + r.w - 34, r.y + 42, k, 1.7);
+    ctx.font = "bold 18px system-ui, sans-serif"; ctx.fillStyle = trancada ? "#8c7f6e" : sel ? "#e8b23a" : "#f2e3c6"; ctx.fillText(d.nome.toUpperCase(), r.x + 16, r.y + 28);
+    if (trancada) {                                  // o que falta para liberar
+      const P = perfilJogador, sumiLib = dificLiberada(1);
+      ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
+      ctx.fillText(d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 16, r.y + 49);
+      ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#e8b23a";
+      ctx.fillText(d.id === "medio" ? "Nível da conta: " + Math.min(P.nivel, NIVEL_SUMI) + " / " + NIVEL_SUMI : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro", r.x + 16, r.y + 69);
+      const ang = an >= 0 ? Math.sin(an * 55) * 0.3 * (1 - an / TRANCA_ANIM_DIFIC) : 0;   // cadeado balança antes de abrir (só durante a conquista)
+      ctx.save(); ctx.translate(r.x + r.w - 34, r.y + 42); ctx.rotate(ang); desenharCadeado(0, 0, 1.5, "#8c7f6e"); ctx.restore();
+    } else {
+      ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(TEXTO_DIFIC[k], r.x + 16, r.y + 49);
+      ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
+      ctx.fillText("XP " + d.xp * 100 + "%  ·  " + "recorde e nível próprios", r.x + 16, r.y + 69);   // cada dificuldade (e cada dragão) tem o seu recorde e o seu nível
+      const t = an - TRANCA_ANIM_DIFIC;              // t = segundos desde que o cadeado abriu (só existe durante a conquista)
+      desenharGota(r.x + r.w - 34, r.y + 42, k, 1.7 * (an >= 0 && t < 0.4 ? easeBack(Math.max(0, t) / 0.4) : 1));   // a gota "pula" ao ser liberada
+      if (an >= 0 && t >= 0 && t < 1.3) {            // efeitos da conquista: cadeado que se abre e sobe, anel dourado, faíscas e borda piscando
+        const cx = r.x + r.w - 34, cy = r.y + 42, f = t / 1.3;
+        if (t < 0.3) { ctx.save(); ctx.globalAlpha = 1 - t / 0.3; desenharCadeado(cx, cy - t * 70, 1.5, "#e8b23a", Math.min(1, t * 8)); ctx.restore(); }
+        ctx.strokeStyle = "#ffe08a"; ctx.globalAlpha = 0.85 * (1 - f); ctx.lineWidth = 3 - 2 * f; ctx.beginPath(); ctx.arc(cx, cy, 10 + f * 50, 0, 7); ctx.stroke();
+        ctx.fillStyle = "#ffe08a"; for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.3, dist = 14 + f * 42; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 2.4 * (1 - f), 0, 7); ctx.fill(); }
+        ctx.globalAlpha = 0.9 * (1 - f); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 1;
+      }
+      if (an >= 1 && !perfilJogador.dificVistas.includes(d.id)) { perfilJogador.dificVistas.push(d.id); salvarPerfil(); }   // a conquista já rodou o bastante: marca como vista
+    }
     ctx.restore();
   });
+  if (animDific && (agora - animDific.t0) / 1000 > DURACAO_ANIM_DIFIC) animDific = null;   // acabou
   const r = FECHAR_DIFIC; ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#3a3128"; ctx.fill();
   textoCentral("FECHAR", CX, r.y + 25, "bold 14px system-ui, sans-serif", "#fff0d2");
 }
@@ -2026,6 +2093,7 @@ function desenharLobby() {
     desenharGota(r.x + 22, r.y + 17, dificSel, 0.85);   // a dificuldade aparece só pela gota que enche; o nome fica na cor do resto do lobby
     textoCentral(d.nome.toUpperCase(), CX + 14, r.y + 21, "bold 14px system-ui, sans-serif", "#f2e3c6");
     textoCentral("▾", r.x + r.w - 18, r.y + 21, "bold 14px system-ui, sans-serif", "#e8b23a");
+    if (dificPendentes().length) { ctx.fillStyle = "#e8b23a"; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 260); ctx.beginPath(); ctx.arc(r.x + r.w - 4, r.y + 4, 4.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }   // há dificuldade nova: toque para ver
     ctx.restore(); }
   const B = BOTAO_HEROI;
   pressao("heroi", B.x, B.y, B.w, B.h);
@@ -2204,13 +2272,23 @@ function desenharArmaCarta(estilo, cx, cy, escala=1) {
   } else { ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.strokeStyle=ouro;ctx.lineWidth=4;ctx.stroke(); }
   ctx.restore();
 }
-function desenharCarta(x, y, w, h, i, selecionada, noDeck, brilhando=false) {
+// Cartas do Arsenal: o desenho da carta (moldura, ilustração, nome) não muda de um quadro para o outro, então ele é feito UMA vez
+// numa imagem guardada (cache) e, a cada quadro, só colamos a imagem. O brilho que pulsa é outra imagem (halo) com transparência variável.
+// Isso evita refazer ~30 ilustrações com sombra e degradê por quadro, o que pesava muito em celulares Android.
+const cacheCartas = new Map();
+function imagemPronta(chave, larg, alt, desenhar) {           // devolve a imagem do cache; se ainda não existe, cria e guarda
+  let im = cacheCartas.get(chave);
+  if (!im) {
+    if (cacheCartas.size > 300) cacheCartas.clear();           // trava de segurança: o cache nunca cresce sem limite
+    im = document.createElement("canvas"); im.width = larg; im.height = alt;
+    const principal = ctx; ctx = im.getContext("2d");          // as funções de desenho usam "ctx"; trocamos para a imagem só durante o desenho
+    try { desenhar(); } finally { ctx = principal; }
+    cacheCartas.set(chave, im);
+  }
+  return im;
+}
+function desenharCartaCorpo(x, y, w, h, i, selecionada, noDeck, brilhando) {   // a carta em si, sem sombra pulsante
   const a = ARMAS[i], cor = TIERS[a.t].cor;
-  // Moldura de carta com raridade, ilustração central e nome em faixa inferior.
-  pressao("carta" + i + "_" + w, x, y, w, h);
-  const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 260);
-  ctx.shadowColor = brilhando ? "#fff27a" : selecionada ? cor : (a.t >= 2 ? cor : "transparent");
-  ctx.shadowBlur = brilhando ? 12 + pulso * 9 : selecionada ? 7 + pulso * 5 : a.t >= 2 ? pulso * 4 : 0;
   ctx.fillStyle = selecionada ? "#4b3b24" : noDeck ? "#29231d" : "#191614"; ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = brilhando ? "#fff27a" : selecionada ? "#fff0a6" : noDeck ? cor : "#65594a"; ctx.lineWidth = brilhando ? 3 : noDeck ? 2 : 1.2; ctx.strokeRect(x, y, w, h);
   ctx.fillStyle = cor; ctx.fillRect(x + 3, y + 3, w - 6, 5);
@@ -2225,6 +2303,28 @@ function desenharCarta(x, y, w, h, i, selecionada, noDeck, brilhando=false) {
   const nome = a.curto.length > 10 ? a.curto.slice(0, 9) + "…" : a.curto;
   ctx.fillText(nome, x + w/2, y + h - 9);
   const nv = nivelCarta(a); if (nv > 0) { ctx.textAlign = "right"; ctx.fillStyle = "#ffcf55"; ctx.fillText("Nv" + nv, x + w - 4, y + 19); }   // nível permanente da carta
+}
+function desenharCarta(x, y, w, h, i, selecionada, noDeck, brilhando=false) {
+  const a = ARMAS[i], cor = TIERS[a.t].cor;
+  const k = escala * Math.min(devicePixelRatio || 1, DPR_MAX);   // pixels reais por unidade lógica: a imagem guardada fica nítida no tamanho de tela
+  const px = v => Math.round(v * k) / k;                          // alinha ao pixel da tela (evita borrar a carta enquanto a coleção rola)
+  const pw = Math.ceil(w * k), ph = Math.ceil(h * k), kk = k.toFixed(3);
+  pressao("carta" + i + "_" + w, x, y, w, h);
+  const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 260);
+  const tipoHalo = brilhando ? "b" : selecionada ? "s" : a.t >= 2 ? "t" : "";
+  if (tipoHalo) {                                                 // brilho pulsante: imagem de sombra pronta + transparência que varia
+    const R = tipoHalo === "t" ? 5 : tipoHalo === "s" ? 10 : 18, M = Math.ceil(R * 1.6), cH = tipoHalo === "b" ? "#fff27a" : cor;   // R = desfoque em pixels da tela
+    const halo = imagemPronta("h|" + i + "|" + w + "|" + h + "|" + tipoHalo + "|" + kk, pw + 2 * Math.ceil(M * k), ph + 2 * Math.ceil(M * k), () => {
+      ctx.scale(k, k); ctx.shadowColor = cH; ctx.shadowBlur = R; ctx.strokeStyle = cH; ctx.lineWidth = 2;
+      ctx.strokeRect(M, M, w, h); ctx.strokeRect(M, M, w, h);   // duas vezes: o brilho fica mais forte, como era antes
+    });
+    ctx.globalAlpha = tipoHalo === "t" ? 0.15 + 0.65 * pulso : 0.7 + 0.3 * pulso;
+    ctx.drawImage(halo, px(x) - M, px(y) - M, halo.width / k, halo.height / k); ctx.globalAlpha = 1;
+  }
+  const im = imagemPronta("c|" + i + "|" + w + "|" + h + "|" + (selecionada ? 1 : 0) + (noDeck ? 1 : 0) + (brilhando ? 1 : 0) + "|" + nivelCarta(a) + "|" + kk, pw, ph, () => {
+    ctx.scale(k, k); desenharCartaCorpo(0, 0, w, h, i, selecionada, noDeck, brilhando);
+  });
+  ctx.drawImage(im, px(x), px(y), im.width / k, im.height / k);
   ctx.restore();
 }
 function desenharDetalheCarta(i) {
@@ -2316,6 +2416,24 @@ function desenharPerfil() {
   linhas.forEach((v, k) => { const x = 28 + (k % 2) * 154, y = 270 + Math.floor(k / 2) * 76; ctx.fillStyle = "#211b16"; ctx.fillRect(x, y, 146, 60); ctx.strokeStyle = "#4a4038"; ctx.strokeRect(x, y, 146, 60); textoCentral(v[0], x + 73, y + 22, "bold 8px system-ui", "#a99a83"); textoCentral(String(v[1]), x + 73, y + 46, "bold 17px system-ui", "#fff0d2"); });
   [["EXPORTAR PROGRESSO", 28], ["IMPORTAR PROGRESSO", 188]].forEach(([t, x]) => { pressao("perfil" + x, x, 492, 144, 30); ctx.fillStyle = "#9b3d24"; ctx.fillRect(x, 492, 144, 30); textoCentral(t, x + 72, 511, "bold 9px system-ui", "#fff0d2"); ctx.restore(); });
   textoCentral("Salvo neste aparelho. Exporte para não perder o progresso.", CX, 548, "9px system-ui", "#8c7f6e");
+  pressao("creditos", BOTAO_CREDITOS.x, BOTAO_CREDITOS.y, BOTAO_CREDITOS.w, BOTAO_CREDITOS.h); ctx.fillStyle = "#3a3128"; ctx.fillRect(BOTAO_CREDITOS.x, BOTAO_CREDITOS.y, BOTAO_CREDITOS.w, BOTAO_CREDITOS.h);
+  ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1; ctx.strokeRect(BOTAO_CREDITOS.x + 0.5, BOTAO_CREDITOS.y + 0.5, BOTAO_CREDITOS.w - 1, BOTAO_CREDITOS.h - 1);
+  textoCentral("CRÉDITOS", CX, BOTAO_CREDITOS.y + 14, "bold 9px system-ui", "#e8d9bb"); ctx.restore();
+  if (creditosAbertos) desenharCreditos();
+}
+const BOTAO_CREDITOS = { x: 130, y: 554, w: 100, h: 20 };                 // botão pequeno no pé da aba Perfil
+const COLABORADORES = ["Erick Terrinha", "Ricardo Gomes", "Isaque Coelho", "Eduardo Barbosa", "Lorena Camelo"];           // pode editar à vontade: só a assinatura é protegida
+function desenharCreditos() {                                              // cobre o Perfil inteiro; qualquer toque fecha
+  ctx.fillStyle = "#14110f"; ctx.fillRect(0, 80, W, 498);
+  textoCentral("CRÉDITOS", CX, 130, "bold 22px system-ui", "#e8b23a");
+  ctx.fillStyle = "#72552b"; ctx.fillRect(CX - 40, 144, 80, 2);
+  textoCentral("DESENVOLVEDOR", CX, 192, "bold 10px system-ui", "#8c7f6e");
+  const np = _n().split(" "); textoCentral(np[0] + " " + np[np.length - 1], CX, 224, "bold 26px system-ui", "#fff0d2");   // primeiro + último nome
+  textoCentral("COLABORADORES", CX, 288, "bold 10px system-ui", "#8c7f6e");
+  COLABORADORES.forEach((nome, k) => textoCentral(nome, CX, 322 + k * 34, "bold 19px system-ui", "#f2e3c6"));
+  textoCentral("Caçador de Dragão  ·  v" + VERSAO, CX, 500, "10px system-ui", "#8c7f6e");
+  textoCentral("© 2026 " + _n() + ". Todos os direitos reservados.", CX, 518, "9px system-ui", "#8c7f6e");
+  textoCentral("Toque para fechar", CX, 562, "9px system-ui", "#6f6556");
 }
 function desenharMenuArmas() {
   textoCentral("SEU DECK", CX, 112, "bold 19px system-ui, sans-serif", "#e8b23a");
@@ -2337,6 +2455,7 @@ function desenharMenuArmas() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 330, W, 216); ctx.clip();      // só o que está dentro desta janela aparece: as cartas "entram" e "saem" ao rolar
   ARMAS_DECK.forEach((i, k) => {
     const C = COLECAO, col = k % C.colunas, row = Math.floor(k / C.colunas), x = C.x0 + col * C.passoX, y = C.y0 + row * C.passoY - scrollColecao;
+    if (y + C.alt + 4 < 330 || y > 546) return;                   // fora da janela da coleção: nem desenha (economiza muito)
     const noDeck = deckArmas.includes(i), pendente = cartaPendente === i;
     desenharCarta(x, y, C.larg, C.alt, i, pendente, noDeck, false);
     if (!liberada(i)) {                            // carta bloqueada: escurecida, com cadeado e o nível que a libera
@@ -2396,6 +2515,7 @@ function som(nome) {
   else if (nome === "explosao") tom(160, 40, 0.3, "sawtooth", 0.1);
   else if (nome === "bau") { tom(660, 880, 0.12, "sine", 0.12); tom(880, 1320, 0.2, "sine", 0.12, 0.1); }
   else if (nome === "carta") tom(520, 780, 0.12, "sine", 0.1);
+  else if (nome === "negado") tom(220, 150, 0.14, "square", 0.05);
   else if (nome === "pincelada") { tom(500, 120, 0.4, "sawtooth", 0.1); tom(900, 300, 0.3, "sine", 0.08, 0.05); }
   else if (nome === "aviso") tom(110, 90, 0.5, "sawtooth", 0.08);
   else if (nome === "furia") tom(80, 200, 0.6, "sawtooth", 0.1);
@@ -2456,9 +2576,27 @@ if (!perfilJogador.modos || typeof perfilJogador.modos !== "object") perfilJogad
 const chaveModo = () => DRAGOES[dragaoSel].id + "|" + D().id;                        // ex.: "jade|medio"
 const modoVazio = () => ({ xp: 0, nivel: 1, vitorias: 0, derrotas: 0, tempo: 0, partes: 0, pontos: 0, rapida: 0 });
 function progressoAtual() { const k = chaveModo(); return perfilJogador.modos[k] || (perfilJogador.modos[k] = modoVazio()); }   // o modo escolhido agora (criado na primeira vez que é usado)
+// Dificuldades liberadas: Aguada desde o início; Sumi no nível 5 da CONTA; Nanquim depois de vencer uma partida na Sumi (em qualquer dragão).
+// Nada disso é guardado como "trava": é calculado a partir do progresso que já existe (nível da conta e vitórias por modo). Por isso quem já
+// tinha jogado na Sumi ou no Nanquim antes desta versão continua com elas liberadas, e exportar/importar progresso funciona sem mudar nada.
+const NIVEL_SUMI = 5;
+const modosDe = id => DRAGOES.map(dr => perfilJogador.modos[dr.id + "|" + id]).filter(Boolean);
+const jaJogou = id => modosDe(id).some(m => m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0);
+function dificLiberada(k) {
+  const id = DIFICULDADES[k].id;
+  if (id === "facil") return true;
+  if (id === "medio") return perfilJogador.nivel >= NIVEL_SUMI || jaJogou("medio") || jaJogou("dificil");
+  return modosDe("medio").some(m => m.vitorias > 0) || jaJogou("dificil");
+}
+const dificPendentes = () => DIFICULDADES.map((d, k) => k).filter(k => dificLiberada(k) && !perfilJogador.dificVistas.includes(DIFICULDADES[k].id));   // liberadas, mas a animação de conquista ainda não rodou
+function ajustarDificuldades() {                  // roda ao abrir o jogo e depois de importar progresso
+  if (!Array.isArray(perfilJogador.dificVistas)) { perfilJogador.dificVistas = DIFICULDADES.filter((d, k) => dificLiberada(k)).map(d => d.id); salvarPerfil(); }   // perfil antigo ou importado: o que já está liberado conta como visto (sem animação)
+  if (!dificLiberada(dificSel)) { dificSel = 0; guardar("dificSel", 0); }   // a dificuldade guardada ainda está trancada (jogador novo): volta para a Aguada
+}
 migrarArco(perfilJogador.cartas);
 garantirDeckLiberado();                           // o perfil já foi carregado: o deck salvo não pode ter cartas bloqueadas
 aplicarHeroiSalvo();                              // idem para o herói escolhido
+ajustarDificuldades();                            // dificuldade guardada trancada -> Aguada; perfil sem "vistas" -> o que já está liberado não anima
 let bauFinal = null, bauVisto = false, fimDesde = 0;   // fimDesde: quando a tela de fim atual apareceu            // baú do fim da partida e se o jogador já passou para a tela dele
 function gerarBauFinal() {                        // sorteia as cartas do baú, soma as cópias e sobe de nível o que der
   const total = BAU_FINAL.base + Math.floor(mortes / BAU_FINAL.porPartes) + (fim === "vitoria" ? BAU_FINAL.vitoria : 0);
@@ -2476,6 +2614,7 @@ function gerarBauFinal() {                        // sorteia as cartas do baú, 
 let resumoNivel = { antes: 1, depois: 1, cartas: [], modoAntes: 1, modoDepois: 1 };   // o que mudou de nível na última partida (para a tela de fim)
 function registrarPartida() { perfilJogador.partidas++; salvarPerfil(); }
 function registrarRecorde() {                      // salva XP, nível, vitórias e recordes do modo atual (dragão + dificuldade)
+  const libAntes = DIFICULDADES.map((d, k) => dificLiberada(k));   // o que já estava liberado antes desta partida
   const nivelAntes = perfilJogador.nivel, M = progressoAtual(), modoAntes = M.nivel;   // M = o modo desta partida
   if (fim === "vitoria") { perfilJogador.vitorias++; M.vitorias++; }
   if (fim === "derrota") { perfilJogador.derrotas++; M.derrotas++; }
@@ -2500,6 +2639,7 @@ function registrarRecorde() {                      // salva XP, nível, vitória
   if (novosRecordes.novos.partes) M.partes = mortes;
   if (novosRecordes.novos.tempo) M.tempo = tempo;
   if (novosRecordes.novos.rapida) M.rapida = tempo;
+  desbloqueioFim = DIFICULDADES.filter((d, k) => dificLiberada(k) && !libAntes[k]).map(d => d.nome);   // liberadas nesta partida (para a faixa da tela de fim)
   salvarPerfil();                                      // os recordes moram dentro do perfil (perfilJogador.modos): salva só depois de atualizá-los
 }
 function usarHabilidade() {                        // Pincelada: a tinta prende o dragão por alguns segundos e o empurra para trás
@@ -2534,6 +2674,7 @@ const AJUDA = [
     "O jogo pausa para você escolher, e não dá para sair sem escolher uma carta."] },
   { titulo: "Progressão", itens: [
     "No fim de cada partida você ganha XP igual à pontuação, e o XP faz o seu nível subir. Cada dragão e cada dificuldade têm o seu nível e os seus recordes.",
+    "Dificuldades: a Aguada está liberada desde o início, a Sumi abre no nível 5 da conta e o Nanquim abre depois de você vencer uma partida na Sumi.",
     "Algumas cartas começam bloqueadas (cadeado no Arsenal) e são liberadas ao chegar no nível indicado. Para isso vale o nível da conta, a soma do XP de todos os modos.",
     "No fim de cada partida você ganha um baú com cópias das cartas do seu deck (e da sua arma inicial). Juntando cópias, a carta sobe de nível: mais dano e mais cadência, sem limite.",
     "O Perfil mostra a barra do próximo nível e deixa exportar e importar o progresso."] },
@@ -2590,6 +2731,7 @@ function lerCodigo(texto) {       // o texto colado é "entrada de fora": valida
   deckArmas = novoDeck; salvarDeck();                                                      // só aqui, com tudo validado, o jogo é alterado
   perfilJogador = { partidas: numero(p.partidas), vitorias: numero(p.vitorias), derrotas: numero(p.derrotas), xp, cartas, nivel: nivelDoXp(xp), modos, heroi: p.heroi, armaHeroi: p.armaHeroi && typeof p.armaHeroi === "object" ? { ...p.armaHeroi } : {} };
   aplicarHeroiSalvo();                                                                     // valida o id vindo do código (códigos antigos não têm herói)
+  ajustarDificuldades();                                                                   // o progresso importado decide o que está liberado
   salvarPerfil();
   garantirDeckLiberado();                                                                  // o código pode ter cartas que este perfil ainda não liberou
   return { ok: true };
@@ -2691,7 +2833,7 @@ function desenharFps() {                           // canto direito; no jogo fic
 }
 let ultimo = performance.now();
 function loop(agora) {
-  const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  const dt = Math.min(0.05, (agora - ultimo) / 1000) * _ok; ultimo = agora;
   dtQuadro = Math.max(0.001, dt); tremor = Math.max(0, tremor - 22 * dt); inerciaColecao(dt); atualizar(dt); desenhar(); desenharOndas();
   medirFps(agora); if (mostrarFps) desenharFps();
   requestAnimationFrame(loop);
