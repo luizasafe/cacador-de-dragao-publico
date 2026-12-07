@@ -318,7 +318,7 @@ function fmt(n) {                                  // 1234 -> "1.2K", 3400000 ->
 const posToque = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / escala, y: (e.clientY - r.top) / escala }; };
 const VELS = [1, 2, 3, 5, 7];   // multiplicadores de velocidade do dragão (botão abaixo da engrenagem)
 const SCORE_MAX_1X = N_PARTES * 100 + 500; // partes destruídas + bônus por vitória, sem pontuação excedente
-let tela = "lobby", menuArmas = false, menuPerfil = false, menuHerois = false, cartaDetalhe = null, creditosAbertos = false;
+let tela = "lobby", menuArmas = false, menuPerfil = false, menuHerois = false, cartaDetalhe = null, creditosAbertos = false, instalarAberto = false;
 // Aba Heróis: o desenho e o toque usam as mesmas medidas.
 const BOTAO_HEROI = { x: 14, y: 476, w: 92, h: 98 };                // área na tela inicial (herói + nome) que abre a aba Heróis
 const SETA_ESQ = { x: 14, y: 188, w: 48, h: 64 }, SETA_DIR = { x: 298, y: 188, w: 48, h: 64 };
@@ -331,7 +331,7 @@ const migrarArco = cartas => { if (cartas.Arco) { if (!cartas.Tinta) cartas.Tint
 const ABAS = [{ id: "inicio", icone: "⌂", nome: "INÍCIO" }, { id: "arsenal", icone: "⚔", nome: "ARSENAL" }, { id: "herois", icone: "✦", nome: "HERÓIS" }, { id: "perfil", icone: "♙", nome: "PERFIL" }];
 const abaTocada = p => ABAS[Math.max(0, Math.min(ABAS.length - 1, Math.floor(p.x / (W / ABAS.length))))].id;   // posição x do toque -> id da aba
 function irPara(id) {                             // abre uma aba: liga só o menu dela ("inicio" deixa todos desligados)
-  menuArmas = id === "arsenal"; menuHerois = id === "herois"; menuPerfil = id === "perfil"; creditosAbertos = false;
+  menuArmas = id === "arsenal"; menuHerois = id === "herois"; menuPerfil = id === "perfil"; creditosAbertos = false; instalarAberto = false;
   slotSelecionado = null; cartaPendente = null; aguardandoAlvo = false;
   if (menuArmas) avisoDeck = "Toque em uma carta para ver seus detalhes.";
   if (menuHerois) { heroiVisto = heroiSel; avisoHeroi = ""; }
@@ -493,6 +493,8 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     }
     if (menuPerfil) {
       if (creditosAbertos) { creditosAbertos = false; if (p.y >= 578) irPara(abaTocada(p)); return; }   // créditos abertos: qualquer toque fecha
+      if (instalarAberto) { instalarAberto = false; if (p.y >= 578) irPara(abaTocada(p)); return; }   // instruções abertas: qualquer toque fecha
+      if (dentroDe(p, BOTAO_INSTALAR)) { som("carta"); abrirInstalar(); return; }
       if (dentroDe(p, BOTAO_CREDITOS)) { creditosAbertos = true; som("carta"); return; }
       if (p.y >= 492 && p.y <= 522) { if (p.x >= 28 && p.x < 172) abrirCaixa("exportar"); else if (p.x >= 188 && p.x < 332) abrirCaixa("importar"); return; }
       if (p.y >= 578) irPara(abaTocada(p));
@@ -2415,13 +2417,44 @@ function desenharPerfil() {
   const linhas = [["VITÓRIAS", M.vitorias], ["DERROTAS", M.derrotas], ["MELHOR PONTUAÇÃO", M.pontos.toLocaleString("pt-BR")], ["PARTES DESTRUÍDAS", M.partes.toLocaleString("pt-BR")], ["MAIOR TEMPO SOBREVIVIDO", mmss(M.tempo)], ["VITÓRIA MAIS RÁPIDA", M.rapida ? mmss(M.rapida) : "—"]];
   linhas.forEach((v, k) => { const x = 28 + (k % 2) * 154, y = 270 + Math.floor(k / 2) * 76; ctx.fillStyle = "#211b16"; ctx.fillRect(x, y, 146, 60); ctx.strokeStyle = "#4a4038"; ctx.strokeRect(x, y, 146, 60); textoCentral(v[0], x + 73, y + 22, "bold 8px system-ui", "#a99a83"); textoCentral(String(v[1]), x + 73, y + 46, "bold 17px system-ui", "#fff0d2"); });
   [["EXPORTAR PROGRESSO", 28], ["IMPORTAR PROGRESSO", 188]].forEach(([t, x]) => { pressao("perfil" + x, x, 492, 144, 30); ctx.fillStyle = "#9b3d24"; ctx.fillRect(x, 492, 144, 30); textoCentral(t, x + 72, 511, "bold 9px system-ui", "#fff0d2"); ctx.restore(); });
-  textoCentral("Salvo neste aparelho. Exporte para não perder o progresso.", CX, 548, "9px system-ui", "#8c7f6e");
+  pressao("instalar", BOTAO_INSTALAR.x, BOTAO_INSTALAR.y, BOTAO_INSTALAR.w, BOTAO_INSTALAR.h); ctx.fillStyle = "#3a3128"; ctx.fillRect(BOTAO_INSTALAR.x, BOTAO_INSTALAR.y, BOTAO_INSTALAR.w, BOTAO_INSTALAR.h);
+  ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1; ctx.strokeRect(BOTAO_INSTALAR.x + 0.5, BOTAO_INSTALAR.y + 0.5, BOTAO_INSTALAR.w - 1, BOTAO_INSTALAR.h - 1);
+  textoCentral("ADICIONAR À TELA INICIAL", CX, BOTAO_INSTALAR.y + 11, "bold 9px system-ui", "#e8d9bb"); ctx.restore();
+  textoCentral("Salvo neste aparelho. Exporte para não perder o progresso.", CX, 552, "9px system-ui", "#8c7f6e");
   pressao("creditos", BOTAO_CREDITOS.x, BOTAO_CREDITOS.y, BOTAO_CREDITOS.w, BOTAO_CREDITOS.h); ctx.fillStyle = "#3a3128"; ctx.fillRect(BOTAO_CREDITOS.x, BOTAO_CREDITOS.y, BOTAO_CREDITOS.w, BOTAO_CREDITOS.h);
   ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1; ctx.strokeRect(BOTAO_CREDITOS.x + 0.5, BOTAO_CREDITOS.y + 0.5, BOTAO_CREDITOS.w - 1, BOTAO_CREDITOS.h - 1);
   textoCentral("CRÉDITOS", CX, BOTAO_CREDITOS.y + 14, "bold 9px system-ui", "#e8d9bb"); ctx.restore();
   if (creditosAbertos) desenharCreditos();
+  if (instalarAberto) desenharInstalar();
 }
-const BOTAO_CREDITOS = { x: 130, y: 554, w: 100, h: 20 };                 // botão pequeno no pé da aba Perfil
+const BOTAO_CREDITOS = { x: 130, y: 557, w: 100, h: 19 };                 // botão pequeno no pé da aba Perfil
+const BOTAO_INSTALAR = { x: 28, y: 526, w: 304, h: 16 };                  // "Adicionar à Tela Inicial", logo abaixo de exportar/importar
+let promptInstalar = null, pedidoInstalar = false, appInstalado = false;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; });   // Android/Chrome: guarda o convite de instalação
+addEventListener("appinstalled", () => { promptInstalar = null; appInstalado = true; });
+const jaInstalado = () => appInstalado || navigator.standalone === true || ["standalone", "fullscreen", "minimal-ui"].some(m => matchMedia("(display-mode: " + m + ")").matches);
+const ehIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function abrirInstalar() {
+  if (jaInstalado()) instalarAberto = "instalado";
+  else if (ehIOS()) instalarAberto = "ios";
+  else if (promptInstalar) pedidoInstalar = true;      // o convite só pode abrir dentro de um "click": veja o ouvinte abaixo
+  else instalarAberto = "android";
+}
+addEventListener("click", () => {
+  if (!pedidoInstalar) return; pedidoInstalar = false;
+  const e = promptInstalar; promptInstalar = null; if (!e) return;
+  try { e.prompt(); e.userChoice.then(r => { if (r.outcome === "accepted") appInstalado = true; }); } catch (err) { instalarAberto = "android"; }
+});
+function desenharInstalar() {                                              // cobre o Perfil inteiro; qualquer toque fecha
+  ctx.fillStyle = "#14110f"; ctx.fillRect(0, 80, W, 498);
+  textoCentral("TELA INICIAL", CX, 130, "bold 22px system-ui", "#e8b23a");
+  ctx.fillStyle = "#72552b"; ctx.fillRect(CX - 40, 144, 80, 2);
+  const T = { instalado: ["O jogo já está instalado", "neste aparelho.", "", "Abra-o pelo ícone na sua tela inicial."],
+    ios: ["Para instalar no iPhone, abra este", "jogo pelo Safari e faça:", "", "1. Toque em Compartilhar (□↑)", "2. Role e toque em", "\"Adicionar à Tela de Início\"", "3. Toque em Adicionar"],
+    android: ["Para instalar no Android:", "", "1. Abra o menu do navegador (⋮)", "2. Toque em \"Instalar aplicativo\"", "ou \"Adicionar à tela inicial\"", "3. Confirme"] }[instalarAberto] || [];
+  T.forEach((l, k) => textoCentral(l, CX, 210 + k * 30, k < 2 && instalarAberto !== "android" || instalarAberto === "android" && k === 0 ? "bold 15px system-ui" : "15px system-ui", "#f2e3c6"));
+  textoCentral("Toque para fechar", CX, 562, "9px system-ui", "#6f6556");
+}
 const COLABORADORES = ["Erick Terrinha", "Ricardo Gomes", "Isaque Coelho", "Eduardo Barbosa", "Lorena Camelo"];           // pode editar à vontade: só a assinatura é protegida
 function desenharCreditos() {                                              // cobre o Perfil inteiro; qualquer toque fecha
   ctx.fillStyle = "#14110f"; ctx.fillRect(0, 80, W, 498);
