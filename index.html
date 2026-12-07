@@ -35,9 +35,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.31.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.32.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.32.0", itens: ["Nova opção \"Adicionar à Tela Inicial\" na aba Perfil: instala o jogo direto no Android (quando disponível) ou mostra o passo a passo no iPhone e no Android."] },
   { versao: "1.31.0", itens: ["Dificuldades liberadas aos poucos: Aguada desde o início, Sumi no nível 5 da conta e Nanquim depois de vencer uma partida na Sumi.", "Dificuldades trancadas mostram um cadeado e o que falta para liberar; ao liberar, há uma animação de conquista.", "Quem já tinha jogado na Sumi ou no Nanquim continua com elas liberadas."] },
   { versao: "1.30.2", itens: ["Aba Arsenal bem mais leve: as cartas são desenhadas uma vez só e reaproveitadas, o que ajuda celulares Android."] },
   { versao: "1.30.1", itens: ["Créditos com sobrenomes e uma nova colaboradora."] },
