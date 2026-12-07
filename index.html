@@ -3,12 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14110f">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Caçador de Dragão">
-<link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>Caçador de Dragão</title>
 <style>
   :root { color-scheme: dark; --fundo: #14110f; }
@@ -2703,16 +2697,6 @@ function loop(agora) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-</script>
-<script>
-// Registro PWA: não altera o sistema de save do jogo (localStorage).
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js').catch(err => {
-      console.warn('Não foi possível registrar o modo offline:', err);
-    });
-  });
-}
 </script>
 </body>
 </html>
