@@ -35,9 +35,12 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.32.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.32.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.32.3", itens: ["No lobby, a tela treme de leve quando o Dragão de Fogo solta a baforada."] },
+  { versao: "1.32.2", itens: ["Baús azuis agora só trazem armas e desaparecem quando você já tem todas as armas (não viram baús dourados), deixando o final da partida mais difícil."] },
+  { versao: "1.32.1", itens: ["Sopro de Dragão agora é Heróica e só é liberado no nível 42."] },
   { versao: "1.32.0", itens: ["Nova opção \"Adicionar à Tela Inicial\" na aba Perfil: instala o jogo direto no Android (quando disponível) ou mostra o passo a passo no iPhone e no Android."] },
   { versao: "1.31.0", itens: ["Dificuldades liberadas aos poucos: Aguada desde o início, Sumi no nível 5 da conta e Nanquim depois de vencer uma partida na Sumi.", "Dificuldades trancadas mostram um cadeado e o que falta para liberar; ao liberar, há uma animação de conquista.", "Quem já tinha jogado na Sumi ou no Nanquim continua com elas liberadas."] },
   { versao: "1.30.2", itens: ["Aba Arsenal bem mais leve: as cartas são desenhadas uma vez só e reaproveitadas, o que ajuda celulares Android."] },
@@ -109,7 +112,7 @@ const ARMAS = [
   { nome: "Balista", estilo: "balista", curto: "Balista", t: 1, cad: 1.5, dano: 5, vel: 700, n: 1, abre: 0, vida: 2, atravessa: 3, larg: 5, desc: "Tiro lento, muito dano" },
   { nome: "Besta Repetidora", estilo: "virote", curto: "Besta", t: 1, cad: 0.15, dano: 0.9, vel: 620, n: 1, abre: 0.08, vida: 2, desc: "Rajada rápida e precisa" },
   { nome: "Cajado de Fogo", estilo: "bola", fogo: true, curto: "Cajado", t: 2, cad: 1.2, dano: 3, vel: 320, n: 1, abre: 0.04, vida: 2.5, explode: 46, larg: 5, desc: "Bola de fogo em área" },
-  { nome: "Sopro de Dragão", estilo: "chama", fogo: true, curto: "Sopro", t: 2, cad: 0.2, dano: 0.6, vel: 480, n: 5, abre: 0.5, vida: 0.28, atravessa: 3, desc: "Chamas que furam 3 partes" },
+  { nome: "Sopro de Dragão", estilo: "chama", fogo: true, curto: "Sopro", t: 3, cad: 0.2, dano: 0.6, vel: 480, n: 5, abre: 0.5, vida: 0.28, atravessa: 3, desc: "Chamas que furam 3 partes" },
   { nome: "Corrente de Raios", estilo: "raio", curto: "Raios", t: 2, cad: 0.6, dano: 1.5, vel: 1100, n: 1, abre: 0.05, vida: 0.5, atravessa: 10, desc: "Raio que atravessa tudo" },
   { nome: "Dez Anéis", curto: "Anéis", t: 3, orbita: true, desc: "Dez anéis giram e cortam o dragão" },
   { nome: "Lâmina Sagrada", estilo: "lamina", curto: "Lâmina", t: 3, cad: 1.1, dano: 6, vel: 600, n: 1, abre: 0, vida: 2, atravessa: 12, larg: 9, desc: "Onda enorme que fura 12 partes" },
@@ -366,8 +369,8 @@ const ARMAS_DECK = ARMAS.map((a, i) => i).filter(i => ARMAS[i].t >= 0).sort((a, 
 // Progressão: nível do jogador necessário para usar cada carta. O deck tem até 8 espaços, mas só cresce conforme as cartas são liberadas.
 const DESBLOQUEIO = {   // Quem não aparece aqui já vem liberada no nível 1: as 4 Básicas iniciais. Cada classe é liberada em ordem: Avançadas, depois Míticas, depois Heróicas.
   "Dardos Venenosos": 2, "Lança de Caça": 3, "Balista": 4, "Besta Repetidora": 5, "Lança de Gelo": 6, "Flecha Dividida": 8, "Minas de Tinta": 10,                                                                   // Avançadas
-  "Cajado de Fogo": 12, "Sopro de Dragão": 14, "Corrente de Raios": 16, "Buraco Negro": 18, "Nuvem Tóxica": 20, "Chakram de Hélios": 22, "Raio Solar": 24, "Espíritos Caçadores": 26,   // Míticas
-  "Dez Anéis": 28, "Lâmina Sagrada": 30, "Chuva de Meteoros": 32, "Onda de Choque": 34, "Fênix": 36, "Pincelada Divina": 38, "Ira de Zeus": 40                                          // Heróicas
+  "Cajado de Fogo": 12, "Corrente de Raios": 16, "Buraco Negro": 18, "Nuvem Tóxica": 20, "Chakram de Hélios": 22, "Raio Solar": 24, "Espíritos Caçadores": 26,   // Míticas
+  "Dez Anéis": 28, "Lâmina Sagrada": 30, "Chuva de Meteoros": 32, "Onda de Choque": 34, "Fênix": 36, "Pincelada Divina": 38, "Ira de Zeus": 40, "Sopro de Dragão": 42                                          // Heróicas
 };
 // Nível das cartas (permanente): ao fim de cada partida um baú dá cópias das cartas do deck (e da arma inicial). Juntando cópias a carta sobe de nível, sem limite.
 const linhasColecao = () => Math.ceil(ARMAS_DECK.length / COLECAO.colunas);
@@ -688,6 +691,7 @@ function explodir(x, y, r, d, est) {   // est (opcional): "tinta" (minas) ou "bu
   for (const p of partes) if (p.viva && Math.hypot(p.x - x, p.y - y) < r + raio(p)) ferir(p, d, false, est);
 }
 // Sorteia uma arma: primeiro a classe (pelas porcentagens de CHANCE_CLASSE), depois uma arma dessa classe que você ainda não tem
+const armasCompletas = () => meus.length >= MAX_ARMAS || !deckArmas.some(i => !meus.includes(i));   // não há mais nenhuma arma para pegar nesta partida
 function sortearArma(naTela) {
   if (meus.length >= MAX_ARMAS) return null;
   const livres = deckArmas.filter(i => !meus.includes(i) && !naTela.includes(i));
@@ -718,6 +722,7 @@ function montarEscolha(q) {
   if (q.tipo !== "arma" && semClassica >= PIEDADE) { const ip = pool.findIndex(c => c.principal); if (ip >= 0) cartas.push(pool.splice(ip, 1)[0]); }
   for (let k = cartas.length; k < 3; k++) {
     const i = q.tipo === "arma" ? sortearArma(naTela) : null;   // baú de arma: cartas de arma; baú de melhoria: cartas de melhoria
+    if (q.tipo === "arma" && i === null) break;                // baú azul só tem armas: se faltarem armas, mostra menos cartas (nunca melhorias)
     if (i !== null) {
       naTela.push(i); const a = ARMAS[i];
       cartas.push({ rotulo: "Arma " + TIERS[a.t].nome, nome: a.nome, desc: a.desc, cor: TIERS[a.t].cor, aplicar() { meus.push(i); } });
@@ -726,7 +731,8 @@ function montarEscolha(q) {
     }
   }
   if (q.tipo !== "arma") semClassica = cartas.some(c => c.principal) ? 0 : semClassica + 1;     // conta baús de melhoria seguidos sem clássica
-  return { titulo: naTela.length === 3 ? "Escolha uma arma" : naTela.length === 0 ? "Escolha uma melhoria" : "Escolha uma carta", cartas };
+  if (!cartas.length) return null;                             // baú azul sem nenhuma arma para oferecer: não abre
+  return { titulo: q.tipo === "arma" ? "Escolha uma arma" : naTela.length === 3 ? "Escolha uma arma" : naTela.length === 0 ? "Escolha uma melhoria" : "Escolha uma carta", cartas };
 }
 // Dez Anéis: giram em volta do herói e o raio de giro abre e fecha, varrendo as voltas do dragão
 function posAneis(atraso = 0) {                  // atraso: quanto tempo para trás (usado no rastro de luz)
@@ -1023,6 +1029,7 @@ function desenharArmasNovas() {
 // ===== 7. ATUALIZAÇÃO =====
 function atualizar(dt) {
   if (tela !== "jogo") { tempo += dt; return; }
+  if (armasCompletas()) for (const p of partes) if (p.tipo === "arma") p.tipo = "normal";   // já tem todas as armas: os baús azuis que sobraram somem (viram partes normais, sem trocar por dourados)
   if (!escolha && !fim && fila.length) escolha = montarEscolha(fila.shift());
   if (ondaTinta > 0) { ondaTinta += dt; if (ondaTinta > 0.7) ondaTinta = 0; }   // onda de tinta da habilidade
   if (fim || painel || escolha || ajuda) return;           // painel ou cartas abertos = jogo pausado
@@ -1578,13 +1585,19 @@ function desenhar() {
     ctx.fillStyle = "rgba(10,8,6,.97)"; ctx.fillRect(-20, -20, W + 40, H + 40);
     ctx.textAlign = "center"; ctx.fillStyle = "#e8b23a"; ctx.font = "bold 22px system-ui, sans-serif"; ctx.fillText(pg.titulo, CX, 74);
     ctx.textAlign = "right"; ctx.fillStyle = "#8c7f6e"; ctx.font = "20px system-ui, sans-serif"; ctx.fillText("✕", 340, 36);
-    ctx.textAlign = "left"; ctx.font = "15px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    let tam = 15, esp = 22, gap = 10, blocos;            // se o texto da página não couber acima das bolinhas, diminui a letra até caber
+    for (; ; tam--) {
+      ctx.font = tam + "px system-ui, sans-serif"; esp = Math.round(tam * 1.47); gap = Math.round(tam * 0.67);
+      blocos = pg.itens.map(item => quebrar(item, 280));
+      if (118 + blocos.reduce((t, ls) => t + ls.length * esp + gap, 0) - gap <= 530 || tam <= 10) break;
+    }
     let y = 118;
-    for (const item of pg.itens) {
+    for (const ls of blocos) {
       ctx.fillStyle = "#e8b23a"; ctx.fillText("•", 28, y);
       ctx.fillStyle = "#f2e3c6";
-      for (const l of quebrar(item, 280)) { ctx.fillText(l, 44, y); y += 22; }
-      y += 10;
+      for (const l of ls) { ctx.fillText(l, 44, y); y += esp; }
+      y += gap;
     }
     for (let k = 0; k < AJUDA.length; k++) {       // bolinhas: em que página você está
       ctx.fillStyle = k === paginaAjuda ? "#e8b23a" : "#4a4038"; ctx.beginPath(); ctx.arc(CX + (k - (AJUDA.length - 1) / 2) * 16, 548, 4, 0, 7); ctx.fill();
@@ -2071,6 +2084,10 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
 }
 function desenharLobby() {
   ctx.save();
+  if (!menuArmas && !menuPerfil && !menuHerois && dragLobby && dragLobby.id === "fogo" && dragLobby.fase === "baforada") {   // a baforada faz a tela tremer um pouquinho
+    const u = dragLobby.relogio / CACA_FOGO.baforada, f = Math.max(0, Math.min(1, u * 5 - 0.6, (1 - u) * 3));   // mesma força do jato: sobe, segura e some
+    ctx.translate((Math.random() - 0.5) * 3 * f, (Math.random() - 0.5) * 3 * f);
+  }
   if (menuArmas || menuPerfil || menuHerois) {
     ctx.fillStyle = "#14110f"; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = "rgba(232,178,58,.10)"; ctx.lineWidth = 1;
@@ -2703,7 +2720,7 @@ const AJUDA = [
     "O número que sobe quando você acerta é o dano. Número grande e vermelho é acerto crítico!"] },
   { titulo: "Baús", itens: [
     "Algumas partes do dragão carregam um baú. Destrua a parte para pegar o prêmio.",
-    "Baú azul: você escolhe 1 entre 3 armas.",
+    "Baú azul: você escolhe 1 entre 3 armas. Quando você já tem todas as armas, os baús azuis desaparecem.",
     "Baú dourado: você escolhe 1 entre 3 melhorias (dano, cadência, recuo do dragão, perfuração).",
     "O jogo pausa para você escolher, e não dá para sair sem escolher uma carta."] },
   { titulo: "Progressão", itens: [
