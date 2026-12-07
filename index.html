@@ -45,9 +45,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.34.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.34.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.34.1", itens: ["Aviso automático de novidades: quando o jogo é atualizado, esta janela abre sozinha uma vez e o botão ganha uma bolinha ● até você ver."] },
   { versao: "1.34.0", itens: ["Dragão de Jade dançando, com sprint antes de pegar a pérola e enrolar mais rápido: ele persegue a pérola sem encostar, entra em espiral e se enrola com movimento contínuo (aceleração e freio suaves, sem trancos). A cabeça só toca a pérola no último bote, antes do brilho, que se expande em velocidade constante."] },
   { versao: "1.33.0", itens: ["Dragão de Jade: agora ele persegue a pérola de verdade. Ela dispara para longe, ele a alcança e se enrola em volta dela, no meio da tela; recua como uma mola, dá o bote no brilhinho e a pérola explode em luz que se espalha do centro até as bordas, empurrando a névoa e os vaga-lumes."] },
   { versao: "1.32.5", itens: ["Corrigida a faixa laranja na lateral do lobby depois da baforada do Dragão de Fogo.", "A barra de baixo não balança mais com o tremor da tela.", "Corrigido um acúmulo de memória no desenho do lobby (engrenagem).", "Corrigida a faixa branca abaixo da barra de baixo no iPhone."] },
@@ -2089,7 +2090,9 @@ const LISTA_NOV = { y: 145, h: 350 };               // área visível da lista (
 // Versão que o jogador já viu: se for diferente da atual, as Novidades abrem sozinhas uma vez (quem joga pela 1ª vez não vê o aviso). Não mexe nos saves.
 const CHAVE_VISTA = "cacador-versao-vista";
 let versaoVista = null; try { versaoVista = localStorage.getItem(CHAVE_VISTA); } catch (e) {}
-if (versaoVista === null) { try { localStorage.setItem(CHAVE_VISTA, VERSAO); versaoVista = VERSAO; } catch (e) {} }
+if (versaoVista === null) {                       // sem registro: quem já jogou antes (tem saves) é jogador antigo e vê o aviso; instalação nova só registra a versão
+  try { const antigo = ["ajudaVista", "deckArmas", "dragaoSel", "dificSel", "modoMira"].some(k => localStorage.getItem(k) !== null); if (!antigo) { localStorage.setItem(CHAVE_VISTA, VERSAO); versaoVista = VERSAO; } else versaoVista = "antes"; } catch (e) {}
+}
 const marcarVista = () => { versaoVista = VERSAO; try { localStorage.setItem(CHAVE_VISTA, VERSAO); } catch (e) {} };
 const temNovidade = () => versaoVista !== null && versaoVista !== VERSAO;
 let novidadesAbertas = temNovidade(), rolagemNov = 0, maxRolagemNov = 0, arrastoNov = null;   // arrastoNov = { y do dedo, rolagem no começo do arrasto }
