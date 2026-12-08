@@ -45,9 +45,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.35.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.36.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.36.0", itens: ["Deck com limite: no máximo 3 cartas Míticas (roxas) e 2 Heróicas (douradas) ao mesmo tempo. Básicas e Avançadas continuam sem limite. Ao passar do limite aparece um aviso, a tela treme e as cartas que podem ser trocadas piscam em vermelho."] },
   { versao: "1.35.1", itens: ["Sopro de Dragão enfraquecido: o dano de cada chama caiu pela metade (50%)."] },
   { versao: "1.35.0", itens: ["Dragão de Jade agora começa trancado e adormecido (enrolado, de olhos fechados, dormindo): ele acorda depois que você derrotar o Dragão de Fogo no Nanquim. Quem já jogou com o Jade continua com ele liberado."] },
   { versao: "1.34.1", itens: ["Aviso automático de novidades: quando o jogo é atualizado, esta janela abre sozinha uma vez e o botão ganha uma bolinha ● até você ver."] },
@@ -404,10 +405,16 @@ const nivelDoXp = xp => Math.max(1, Math.floor(Math.sqrt(xp / 500)) + 1);   // a
 const nivelDe = i => DESBLOQUEIO[ARMAS[i].nome] || 1;          // nível que libera a carta i
 const liberada = i => perfilJogador.nivel >= nivelDe(i);       // o jogador já pode usar a carta i?
 const tamanhoDeck = () => Math.min(TAMANHO_DECK, ARMAS_DECK.filter(liberada).length);   // o deck cresce junto com as cartas liberadas, até o máximo de 8
+const LIMITE_CLASSE = { 2: 3, 3: 2 };                          // limite no deck por raridade: até 3 Míticas (roxas) e até 2 Heróicas (douradas); Básicas e Avançadas não têm limite
+const nomeClasse = { 2: "Míticas", 3: "Heróicas" };
+const limiteDe = i => LIMITE_CLASSE[ARMAS[i].t];               // undefined = sem limite
+const qtdClasse = (lista, t) => lista.filter(i => ARMAS[i].t === t).length;
 function garantirDeckLiberado() {                              // tira do deck as cartas ainda bloqueadas e preenche os espaços novos com cartas liberadas
   const livres = ARMAS_DECK.filter(i => liberada(i) && !deckArmas.includes(i)), antes = deckArmas.join();
   deckArmas = deckArmas.map(i => liberada(i) ? i : livres.shift()).filter(i => i !== undefined);   // bloqueada vira uma carta liberada (se não houver, o espaço some)
   while (deckArmas.length < tamanhoDeck() && livres.length) deckArmas.push(livres.shift());        // espaço novo: entra uma carta recém-liberada
+  const comuns = ARMAS_DECK.filter(i => liberada(i) && limiteDe(i) === undefined && !deckArmas.includes(i)), vistas = {};   // deck acima do limite (save antigo ou código importado): as cartas que passam dele viram cartas sem limite
+  deckArmas = deckArmas.map(i => { const t = ARMAS[i].t; if (limiteDe(i) === undefined) return i; vistas[t] = (vistas[t] || 0) + 1; return vistas[t] > LIMITE_CLASSE[t] ? comuns.shift() : i; }).filter(i => i !== undefined);
   if (deckArmas.join() !== antes) salvarDeck();
 }
 // Medidas da grade da coleção: o desenho e o toque usam estas mesmas medidas, então nunca ficam fora de sincronia
@@ -416,6 +423,13 @@ const COLECAO = { colunas: 6, x0: 6, passoX: 58, larg: 54, y0: 332, passoY: 108,
 const TAMANHO_DECK = 8;
 let deckArmas = ARMAS_DECK.filter(i => nivelDe(i) <= 1).slice(0, TAMANHO_DECK);   // deck inicial: as cartas liberadas no nível 1 (as 4 Básicas iniciais)
 let slotSelecionado = null, cartaPendente = null, aguardandoAlvo = false;
+let avisoRapido = null;                          // aviso rápido no topo do Arsenal: { t (raridade), texto, sub, t0 }; a tela também treme
+const DURACAO_AVISO = 2.6;
+function avisarLimiteDeck(t) {
+  avisoRapido = { t, texto: "LIMITE DE " + LIMITE_CLASSE[t] + " " + nomeClasse[t].toUpperCase() + " NO DECK", sub: "Só dá para trocar uma " + (t === 3 ? "Heróica" : "Mítica") + " por outra carta.", t0: performance.now() };
+  som("negado");
+}
+const idadeAviso = () => avisoRapido ? (performance.now() - avisoRapido.t0) / 1000 : 99;
 let avisoDeck = "Toque em uma carta da coleção para ver a opção de substituir.";
 try {
   const salvas = JSON.parse(localStorage.getItem("deckArmas"));
@@ -435,6 +449,12 @@ function salvarDeck() { try { localStorage.setItem("deckArmas", JSON.stringify(d
 function trocarCartaDeck(slot, carta) {
   if (slot < 0 || slot >= deckArmas.length || !ARMAS_DECK.includes(carta) || !liberada(carta)) return;
   const outro = deckArmas.indexOf(carta);
+  const t = ARMAS[carta].t;
+  if (outro === -1 && limiteDe(carta) !== undefined && ARMAS[deckArmas[slot]].t !== t && qtdClasse(deckArmas, t) >= LIMITE_CLASSE[t]) {   // passaria do limite da raridade: não deixa
+    avisoDeck = "Limite de " + LIMITE_CLASSE[t] + " cartas " + nomeClasse[t] + " no deck. Troque uma delas.";
+    avisarLimiteDeck(t);
+    return;
+  }
   if (outro !== -1 && outro !== slot) {
     const antiga = deckArmas[slot]; deckArmas[slot] = carta; deckArmas[outro] = antiga;
   } else deckArmas[slot] = carta;
@@ -2246,6 +2266,10 @@ function desenharLobby() {
     tremX = (Math.random() - 0.5) * 3 * f; tremY = (Math.random() - 0.5) * 3 * f;
     ctx.translate(tremX, tremY);
   }
+  if (menuArmas && idadeAviso() < 0.4) {               // aviso de limite: a tela treme um instante para mostrar que está errado
+    const u = idadeAviso() / 0.4, f = (1 - u) * (1 - u);
+    ctx.translate(Math.sin(idadeAviso() * 70) * 7 * f, 0);
+  }
   if (!menuArmas && !menuPerfil && !menuHerois && dragLobby && dragLobby.id === "jade" && dragLobby.respira > 0) {   // a pérola faz a tela "respirar": zoom bem leve
     const z = 1 + 0.012 * dragLobby.respira; ctx.translate(CX, CY); ctx.scale(z, z); ctx.translate(-CX, -CY);
   }
@@ -2257,7 +2281,11 @@ function desenharLobby() {
   textoCentral("CAÇADOR DE DRAGÃO", CX, 48, "bold 22px system-ui, sans-serif", "#e8b23a");
   const noInicio = !menuArmas && !menuPerfil && !menuHerois;
   textoCentral("v" + VERSAO + (noInicio ? (temNovidade() ? "  ·  ● NOVIDADES ›" : "  ·  NOVIDADES ›") : ""), CX, 68, "bold 11px system-ui, sans-serif", noInicio ? "#e8b23a" : "#8c7f6e");
-  if (menuArmas) { desenharMenuArmas(); desenharNavegacao(); if (cartaDetalhe !== null) desenharDetalheCarta(cartaDetalhe); ctx.restore(); return; }
+  if (menuArmas) {
+    desenharMenuArmas(); ctx.save(); ctx.setTransform(baseTela); desenharNavegacao(); ctx.restore();   // a barra de baixo não treme
+    if (cartaDetalhe !== null) desenharDetalheCarta(cartaDetalhe);
+    ctx.save(); ctx.setTransform(baseTela); desenharAvisoRapido(); ctx.restore(); ctx.restore(); return;
+  }
   if (menuPerfil) { desenharPerfil(); desenharNavegacao(); ctx.restore(); return; }
   if (menuHerois) { desenharSelecaoHeroi(); desenharNavegacao(); ctx.restore(); return; }
   ctx.fillStyle = "#211b16"; ctx.fillRect(35, 82, 290, 60); ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1.5; ctx.strokeRect(35, 82, 290, 60);
@@ -2663,9 +2691,21 @@ function desenharCreditos() {                                              // co
   textoCentral("© 2026 " + _n() + ". Todos os direitos reservados.", CX, 518, "9px system-ui", "#8c7f6e");
   textoCentral("Toque para fechar", CX, 562, "9px system-ui", "#6f6556");
 }
+function desenharAvisoRapido() {                  // faixa vermelha que desce do topo, fica um pouco e some
+  const idade = idadeAviso(); if (!avisoRapido || idade > DURACAO_AVISO) return;
+  const entra = Math.min(1, idade / 0.18), sai = Math.min(1, (DURACAO_AVISO - idade) / 0.35), y = 14 - 70 * (1 - (1 - (1 - entra) * (1 - entra)));
+  ctx.save(); ctx.globalAlpha = sai; ctx.translate(0, y);
+  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 12; ctx.fillStyle = "#7a2a24"; ctx.fillRect(14, 0, 332, 56); ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#f2c45b"; ctx.lineWidth = 2; ctx.strokeRect(14, 0, 332, 56);
+  ctx.fillStyle = "#f2c45b"; ctx.beginPath(); ctx.moveTo(34, 14); ctx.lineTo(46, 38); ctx.lineTo(22, 38); ctx.closePath(); ctx.fill();   // triângulo de alerta
+  ctx.fillStyle = "#7a2a24"; ctx.fillRect(33, 22, 2.4, 9); ctx.fillRect(33, 33, 2.4, 2.4);
+  ctx.textAlign = "left"; ctx.fillStyle = "#fff2d5"; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillText(avisoRapido.texto, 58, 24);
+  ctx.fillStyle = "#f0d9b5"; ctx.font = "10px system-ui, sans-serif"; ctx.fillText(avisoRapido.sub, 58, 42);
+  ctx.restore();
+}
 function desenharMenuArmas() {
   textoCentral("SEU DECK", CX, 112, "bold 19px system-ui, sans-serif", "#e8b23a");
-  textoCentral(deckArmas.length + " / " + TAMANHO_DECK + " CARTAS EQUIPADAS", CX, 130, "bold 9px system-ui, sans-serif", "#cbbfa9");
+  textoCentral(deckArmas.length + " / " + TAMANHO_DECK + " CARTAS EQUIPADAS  ·  MÍTICAS " + qtdClasse(deckArmas, 2) + "/" + LIMITE_CLASSE[2] + "  ·  HERÓICAS " + qtdClasse(deckArmas, 3) + "/" + LIMITE_CLASSE[3], CX, 130, "bold 9px system-ui, sans-serif", "#cbbfa9");
   // Deck em duas fileiras de quatro. Os espaços brilham quando a substituição está ativa.
   const abre = ARMAS_DECK.map(nivelDe).sort((a, b) => a - b);          // abre[k] = nível em que o espaço k do deck passa a existir
   for (let slot = 0; slot < TAMANHO_DECK; slot++) {
@@ -2677,6 +2717,10 @@ function desenharMenuArmas() {
     }
     desenharCarta(x, y, 78, 68, i, false, true, aguardandoAlvo);
     ctx.fillStyle = "#cbbfa9"; ctx.font = "bold 8px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("" + (slot + 1), x + 3, y + 10);
+    if (avisoRapido && idadeAviso() < DURACAO_AVISO && ARMAS[i].t === avisoRapido.t) {   // as cartas dessa raridade pulsam em vermelho: são as que podem ser trocadas
+      const a = 0.5 + 0.5 * Math.sin(idadeAviso() * 9), fade = Math.min(1, DURACAO_AVISO - idadeAviso());
+      ctx.save(); ctx.globalAlpha = fade; ctx.strokeStyle = `rgba(255,${90 + 60 * a | 0},70,${0.6 + 0.4 * a})`; ctx.lineWidth = 3; ctx.strokeRect(x - 1.5, y - 1.5, 81, 71); ctx.restore();
+    }
   }
   textoCentral("COLEÇÃO", CX, 321, "bold 14px system-ui, sans-serif", "#e8b23a");
   scrollColecao = Math.max(0, Math.min(maxScrollColecao(), scrollColecao));
