@@ -56,9 +56,11 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.38.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.40.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.40.0", itens: ["Progressão dos dragões: o Dragão Branco agora acorda depois que você derrotar o Dragão de Jade no Nanquim (Fogo → Jade → Branco). Quem já tinha o Branco continua com ele, com níveis e recordes.", "Dragão Branco mais difícil: vida das partes ×5 (o Jade agora é ×3), calmaria mais curta, sprints mais rápidos e, às vezes, um segundo sprint curto.", "Novo ataque: Rugido Celestial. A juba se abre com energia celestial, anéis se fecham na cabeça e uma onda de energia varre a tela, dissipando seus tiros. Depois ele fica exausto: quase para e leva mais dano. A Pincelada interrompe o rugido."] },
+  { versao: "1.39.0", itens: ["Novo dragão: o Dragão Branco, um dragão-leão do Oriente com juba volumosa de chamas brancas, chifres de marfim e bigodes longos. Ele tem lobby, cenário de batalha, botão BATALHAR e clima próprios: aurora, lua, montanhas de neve e nevasca. No lobby, de tempos em tempos, ele ruge: a juba se abre e um anel de luz atravessa a tela.", "Terraço de Neve, o cenário da batalha: lanternas de pedra, geada e aurora suave, com juba esvoaçando nos cantos.", "O Dragão Branco já começa liberado e tem nível e recordes próprios, como os outros."] },
   { versao: "1.38.0", itens: ["Transições suaves em todo o jogo: as abas empurram uma à outra, com a barra de baixo parada, e as janelas abrem com um leve efeito de mola.", "Troca de dragão com nuvens rápidas no meio do caminho: elas escondem a troca e, quando abrem, chegam as brasas do Dragão de Fogo ou a névoa do Dragão de Jade.", "No Arsenal, ao substituir uma carta, a nova voa da coleção até o espaço do deck e dá um pulinho ao pousar.", "Entrar é rápido e voltar é mais calmo. Respeita a opção \"reduzir movimento\" do aparelho."] },
   { versao: "1.37.1", itens: ["Botão BATALHAR centralizado na tela (o atalho do herói saiu daqui: a aba HERÓIS, embaixo, continua para trocar de herói). Botão BATALHAR com design único para cada dragão: no Fogo, uma placa de magma com chifres, veias de lava correndo e labaredas; no Jade, um tablete de jade marmorizado com nuvens ruyi, filete de ouro e uma pérola de luz que percorre a borda."] },
   { versao: "1.37.0", itens: ["Visual de batalha com o estilo de cada dragão: o Dragão de Fogo ganha moldura de brasas pulsando e interface em tons de lava; o Dragão de Jade ganha névoa esmeralda, pinceladas de tinta nos cantos e interface em tons de jade."] },
@@ -282,8 +284,10 @@ function montarCaminho(rota) {                     // monta a curva do dragão e
 // Dragões: cada um é um bloco de dados (rota + visual). vida = multiplicador extra da vida das partes, somado à dificuldade escolhida (omitido = 1; o de Jade é 5, ou seja, 5x mais difícil de destruir). d1/d2 = tracejados de sombra e escamas (traço + vão iguais nos dois); galhada = cabeça com galhos no lugar de chifres e bigodes.
 const DRAGOES = [
   { id: "fogo", nome: "Dragão de Fogo", rota: ROTA, cores: { contorno: "#2a0e0a", pele: "#b8341e", brilho: "#e0663a", ouro: "#e8b23a", sombra: "rgba(60,10,5,.28)", perna: "#8a2716", pernas: true, cabeca: "#c0391f", focinho: "#e8793f", olho: "#ffd84a", d1: [2, 9], d2: [3, 8], larg2: 4, galhada: false } },
-  { id: "jade", nome: "Dragão de Jade", vida: 5, rota: [[360,663],[338,603],[308,538],[277,529],[215,529],[172,518],[142,480],[142,431],[160,392],[191,380],[228,386],[271,391],[314,382],[346,338],[347,274],[331,225],[314,175],[310,123],[319,110],[320,71],[338,40],[335,9],[311,-2],[262,8],[237,37],[220,77],[202,100],[166,102],[123,92],[77,86],[37,100],[8,126],[2,166],[8,206],[46,215],[98,215],[132,203],[166,178],[200,174],[207,195],[182,218],[132,235],[77,260],[35,300],[25,342],[32,359],[38,369],[49,406],[40,443],[17,498],[9,554],[18,606],[49,648],[105,664],[149,646],[160,603],[145,578],[102,538],[75,489],[68,440],[92,394],[96,348],[102,311],[123,301],[145,311],[180,320]], cores: { contorno: "#06241c", pele: "#1d8a62", brilho: "#4fd49a", ouro: "#f2e08a", sombra: "rgba(2,30,20,.30)", perna: "#14543c", pernas: false, cabeca: "#23a074", focinho: "#7be8b4", olho: "#7ff5ff", d1: [2, 6], d2: [3, 5], larg2: 5, galhada: true } }
+  { id: "jade", nome: "Dragão de Jade", vida: 3, rota: [[360,663],[338,603],[308,538],[277,529],[215,529],[172,518],[142,480],[142,431],[160,392],[191,380],[228,386],[271,391],[314,382],[346,338],[347,274],[331,225],[314,175],[310,123],[319,110],[320,71],[338,40],[335,9],[311,-2],[262,8],[237,37],[220,77],[202,100],[166,102],[123,92],[77,86],[37,100],[8,126],[2,166],[8,206],[46,215],[98,215],[132,203],[166,178],[200,174],[207,195],[182,218],[132,235],[77,260],[35,300],[25,342],[32,359],[38,369],[49,406],[40,443],[17,498],[9,554],[18,606],[49,648],[105,664],[149,646],[160,603],[145,578],[102,538],[75,489],[68,440],[92,394],[96,348],[102,311],[123,301],[145,311],[180,320]], cores: { contorno: "#06241c", pele: "#1d8a62", brilho: "#4fd49a", ouro: "#f2e08a", sombra: "rgba(2,30,20,.30)", perna: "#14543c", pernas: false, cabeca: "#23a074", focinho: "#7be8b4", olho: "#7ff5ff", d1: [2, 6], d2: [3, 5], larg2: 5, galhada: true } }
 ];
+// Dragão Branco (dragão-leão): o percurso é o do Jade espelhado, para ter um traçado próprio. Para mudar o nome, é só trocar o campo "nome" (o id "branco" não muda: ele é usado nos recordes).
+DRAGOES.push({ id: "branco", nome: "Dragão Branco", vida: 5, sprint: { calmo: [6, 10], prep: 0.8, mult: 4, base: 0.9, amp: 0.3, amp2: 0.12, dupla: 0.35, prepDupla: 0.65 }, rugido: { intervalo: [24, 34], primeiro: 26, aviso: 1.6, onda: 0.9, vuln: 4.2, bonus: 1.6, avanco: 1.6 }, rota: DRAGOES[1].rota.map(([x, y]) => [360 - x, y]), cores: { contorno: "#25314b", pele: "#e4ecf5", brilho: "#ffffff", ouro: "#e9c65f", sombra: "rgba(60,85,125,.26)", perna: "#b9c8da", pernas: false, cabeca: "#f6f1e6", focinho: "#fffaf0", olho: "#7fe3ff", d1: [2, 6], d2: [3, 5], larg2: 4, galhada: false, juba: true } });
 // Dificuldades: vida = vida das partes, cresce = quanto a vida cresce com o tempo e as mortes, vel = velocidade do dragão, sprint = força do sprint, xp = XP e pontuação. Nanquim (id "dificil") = o jogo original. A cor é a mesma para todas (dourado): quem diferencia é a gota que vai enchendo. Os ids não mudam (são usados nos recordes).
 const DIFICULDADES = [
   { id: "facil", nome: "Aguada", cor: "#e8b23a", vida: 0.4, cresce: 0.5, vel: 0.7, sprint: 0.5, xp: 0.5 },
@@ -291,7 +295,7 @@ const DIFICULDADES = [
   { id: "dificil", nome: "Nanquim", cor: "#e8b23a", vida: 1, cresce: 1, vel: 1, sprint: 1, xp: 1 }
 ];
 let dragaoSel = 0, dificSel = 2;                   // escolhas do lobby (salvas no aparelho); o padrão é o jogo de sempre: Dragão de Fogo no Difícil
-try { const a = parseInt(localStorage.getItem("dragaoSel")), b = parseInt(localStorage.getItem("dificSel")); if (a >= 0 && a < DRAGOES.length) dragaoSel = a; if (b >= 0 && b < DIFICULDADES.length) dificSel = b; } catch (e) {}
+try { const a = parseInt(localStorage.getItem("dragaoSel")), b = parseInt(localStorage.getItem("dificSel")); if (a >= 0 && a < DRAGOES.length) dragaoSel = a; if (a === 2) localStorage.setItem("brancoLib", "1"); if (b >= 0 && b < DIFICULDADES.length) dificSel = b; } catch (e) {}
 const D = () => DIFICULDADES[dificSel];
 function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
   d = Math.max(0, Math.min(d, TOTAL));
@@ -305,6 +309,8 @@ function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
 const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabeça e o máximo que ela recua
 let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal;
 let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0;   // estado das armas novas (zerado em reiniciar)
+let rug = { est: 0, t: 0, prox: 30, hx: 0, hy: 0, raio: 0 }, duplaFeita = false, prepAtual = SPRINT.prep;   // Rugido Celestial do Branco (est: 0 nada, 1 anúncio, 2 onda, 3 vulnerável) e sprint duplo
+const sprDe = () => Object.assign({}, SPRINT, DRAGOES[dragaoSel].sprint || {});   // sprint do dragão atual: o padrão, com os ajustes próprios dele
 const _t = [65,115,97,102,101,32,76,117,105,122,32,82,97,109,97,108,104,111,32,84,101,105,120,101,105,114,97,124,67,97,99,97,100,111,114,32,100,101,32,68,114,97,103,97,111,124,50,48,50,54,45,49,50,45,48,55], _e = [3834252454, 1503962976];
 const _f = (a, h) => { for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; };
 const _v = () => ((_f(_t, 2166136261) ^ _e[0]) | (_f(_t, 3735928559) ^ _e[1])) === 0 ? 1 : 0;
@@ -316,7 +322,7 @@ function reiniciar() {
   balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0;
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
   meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0];   // armas que você já pegou; começa com a arma inicial escolhida para o herói
-  nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = SKILL.cargas; congelado = 0; nivArma = {}; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
+  nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = SKILL.cargas; congelado = 0; nivArma = {}; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
   partes = [];
   // As POSIÇÕES dos baús seguem o esquema BAUS, mas qual baú é de arma e qual é de melhoria é sorteado a cada partida
   // (a quantidade de cada tipo continua a mesma). Só garantimos 1 baú de arma entre os 3 primeiros, para a partida não começar sem nenhuma arma nova.
@@ -733,7 +739,7 @@ function ferir(p, d, crit, modo) {   // modo (opcional) = dano contínuo/em áre
   if (!modo) som(crit ? "critico" : "acerto");
   p.flash = modo ? 0.05 : 0.1; maiorDano = Math.max(maiorDano, d * NUM);   // a parte pisca ao ser atingida
   if (textos.length < 40 && (!modo || (textos.length < 26 && Math.random() < 0.4))) textos.push({ x: p.x + (Math.random() - 0.5) * 12, y: p.y - 8, txt: fmt(d * NUM), t: crit ? 0.95 : 0.7, grande: d * NUM >= 500, crit, cor: modo ? COR_DOT[modo] : undefined });   // número de dano que sobe e some
-  p.vida -= d / fatorVida();   // quanto mais partes mortas, mais dano é preciso (vida efetiva maior)
+  p.vida -= d / fatorVida() * (rug.est === 3 ? DRAGOES[dragaoSel].rugido.bonus : 1);   // quanto mais partes mortas, mais dano é preciso (vida efetiva maior)
   if (p.vida <= 0 && p.viva) {
     p.viva = false; mortes++; pontuacao += 100 * VELS[velIdx];
     respingo(p.x, p.y); som("morte"); tremor = Math.max(tremor, 1.6);   // respingo de tinta, som e tremida leve
@@ -1091,26 +1097,44 @@ function atualizar(dt) {
   if (fim || painel || escolha || ajuda) return;           // painel ou cartas abertos = jogo pausado
   mira += Math.atan2(Math.sin(miraAlvo - mira), Math.cos(miraAlvo - mira)) * Math.min(1, dt * 16);
   // Dragão: cada parte viva busca a sua vaga (0, 1, 2... entre as vivas). Se a cabeça chega ao herói, você perde.
-  tempo += dt; pontuacao += dt * 10 * VELS[velIdx]; if (congelado > 0) congelado -= dt; else ciclo -= dt;   // ritmo: calmaria -> preparação (recua) -> sprint -> calmaria...
-  const calma = () => (SPRINT.calmo[0] + Math.random() * (SPRINT.calmo[1] - SPRINT.calmo[0])) * (1 + SPRINT.inicio.extra * Math.max(0, 1 - tempo / SPRINT.inicio.duracao));   // calmaria mais longa no início, encurtando até o normal
+  tempo += dt; pontuacao += dt * 10 * VELS[velIdx]; if (congelado > 0) congelado -= dt; else if (!rug.est) ciclo -= dt;   // ritmo: calmaria -> preparação (recua) -> sprint -> calmaria...
+  const S = sprDe(), calma = () => (S.calmo[0] + Math.random() * (S.calmo[1] - S.calmo[0])) * (1 + S.inicio.extra * Math.max(0, 1 - tempo / SPRINT.inicio.duracao));   // calmaria mais longa no início, encurtando até o normal
   if (fase !== 2 && ciclo <= 0) {
     fase = (fase + 1) % 3;
-    if (fase === 1 && compVisivel * SPRINT.frac < 20) fase = 0;                 // dragão curto demais na tela: sem sprint desta vez
+    if (fase === 1 && compVisivel * S.frac < 20) fase = 0;                 // dragão curto demais na tela: sem sprint desta vez
     if (fase === 1) som("aviso");
     else if (fase === 2) {                                                       // o sprint avança no máximo uma fração do comprimento que aparece na tela
       som("furia"); tremor = Math.max(tremor, 5);
-      sprintRestante = Math.min(SPRINT.max, compVisivel * SPRINT.frac);
+      sprintRestante = Math.min(S.max, compVisivel * S.frac * (duplaFeita ? 0.6 : 1));
     }
-    ciclo = fase === 1 ? SPRINT.prep : calma();
+    ciclo = fase === 1 ? S.prep : calma(); if (fase === 1) prepAtual = S.prep;
   }
-  const alvoVel = (congelado > 0 ? 0 : [0.8 + 0.25 * Math.sin(tempo * 1.3), -0.6, 1 + (SPRINT.mult - 1) * D().sprint][fase]) * (lentoT > 0 && fase !== 1 ? 0.5 : 1);   // Lança de Gelo: metade da velocidade enquanto durar a lentidão   // na calmaria a velocidade "respira"
+  const R = DRAGOES[dragaoSel].rugido;
+  if (R) {                                                                       // Rugido Celestial: anúncio -> onda -> janela de vulnerabilidade
+    if (rug.est === 0) { rug.prox -= dt; if (rug.prox <= 0 && fase === 0 && ciclo > 4 && compVisivel > 150 && congelado <= 0) { rug.est = 1; rug.t = R.aviso; som("aviso"); } }
+    else {
+      rug.t -= dt;
+      if (rug.est === 1 && congelado > 0) { rug.est = 3; rug.t = R.vuln * 0.6; som("pincelada"); textos.push({ x: CX, y: 150, txt: "Rugido interrompido!", t: 1.2, grande: false, crit: false, cor: "#bfe3ff" }); }   // a Pincelada interrompe o anúncio
+      else if (rug.est === 1 && rug.t <= 0) { const hp = partes.find(p => p.viva && p.cab); rug.est = 2; rug.t = R.onda; rug.hx = hp ? hp.x : CX; rug.hy = hp ? hp.y : 0; rug.raio = 0; som("furia"); tremor = Math.max(tremor, 6); }
+      else if (rug.est === 2) {
+        rug.raio = (1 - Math.max(0, rug.t) / R.onda) * 430;
+        balas = balas.filter(b => b.lob || Math.abs(Math.hypot(b.x - rug.hx, b.y - rug.hy) - rug.raio) > 22);   // a frente da onda dissipa os tiros que toca
+        if (rug.t <= 0) { rug.est = 3; rug.t = R.vuln; }
+      } else if (rug.est === 3 && rug.t <= 0) { rug.est = 0; rug.prox = R.intervalo[0] + Math.random() * (R.intervalo[1] - R.intervalo[0]); ciclo = Math.max(ciclo, 3); }
+    }
+  }
+  const rv = !R ? null : rug.est === 1 ? -0.5 : rug.est === 2 ? 1 + R.avanco * D().sprint : rug.est === 3 ? 0.12 : null;   // recua ao inspirar, avança com o rugido, quase para quando vulnerável
+  const alvoVel = (congelado > 0 ? 0 : rv !== null ? rv : [(S.base !== undefined ? S.base : 0.8) + (S.amp !== undefined ? S.amp : 0.25) * Math.sin(tempo * 1.3) + (S.amp2 || 0) * Math.sin(tempo * 0.43), -0.6, 1 + (S.mult - 1) * D().sprint][fase]) * (lentoT > 0 && fase !== 1 && rug.est !== 1 ? 0.5 : 1);   // Lança de Gelo: metade da velocidade enquanto durar a lentidão   // na calmaria a velocidade "respira"
   velMult += (alvoVel - velMult) * Math.min(1, dt * 4);                            // troca de ritmo aos poucos, sem trancos
   const antes = cabeca;
   cabeca = Math.max(CAB_MIN, Math.min(TOTAL, cabeca + VEL * D().vel * VELS[velIdx] * velMult * dt));
   if (fase === 2) {                                                              // conta quanto o sprint já avançou
     sprintRestante -= Math.max(0, cabeca - antes);
     const freio = Math.max(0, velMult - 0.8) * VEL * VELS[velIdx] / 4;           // distância extra que ele ainda anda até desacelerar
-    if (sprintRestante <= freio || cabeca >= TOTAL) { fase = 0; ciclo = calma(); }
+    if (sprintRestante <= freio || cabeca >= TOTAL) {
+      if (S.dupla && !duplaFeita && cabeca < TOTAL && Math.random() < S.dupla) { duplaFeita = true; fase = 1; ciclo = prepAtual = S.prepDupla; som("aviso"); }   // Branco: às vezes dá um segundo sprint, mais curto, com aviso mais rápido
+      else { duplaFeita = false; fase = 0; ciclo = calma(); }
+    }
   }
   let rank = 0, cMin = Infinity, cMax = -Infinity;
   for (const p of partes) {
@@ -1193,9 +1217,36 @@ const PALETAS = [   // cores dos cristais: [face escura (base, topo), face clara
   { e: ["#2a1d44", "#6a4aa0"], d: ["#8a62c8", "#dcc4ff"], p: ["#e0ccff", "#f6eeff"], luz: "190,150,255" }    // 5 jade lavanda
 ];
 const CRISTAIS = [];   // cristais de jade do lago: removidos a pedido (a versão com eles está em 2index_com_cristais.html); a lista vazia desliga todo o código dos cristais. Formato de cada um: [x, y da base, [[comprimento, largura, inclinação em rad], ...], índice em PALETAS]
+function fundoBrancoBatalha(b, l) {                 // Terraço de Neve: pedra azulada sob a aurora, lanternas de pedra nas laterais, geada e luz suave (o brilho "l" leva aurora e a luz das lanternas)
+  const sf = sorteioFixo, man = (g, x, y, r, cor, a) => { const m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, `rgba(${cor},${a})`); m.addColorStop(1, `rgba(${cor},0)`); g.fillStyle = m; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  const gr = b.createLinearGradient(0, 0, 0, H); ["#080d17", "#0d1524", "#16233a"].forEach((c, i) => gr.addColorStop(i / 2, c)); b.fillStyle = gr; b.fillRect(0, 0, W, H);
+  for (let k = 0; k < 11; k++) man(b, W * sf(k + 3), H * sf(k + 13), 80 + 90 * sf(k + 23), k % 2 ? "150,180,225" : "0,0,0", k % 2 ? 0.05 : 0.30);   // névoa fria e sombras
+  b.save(); b.translate(CX, 330); b.strokeStyle = "rgba(170,205,245,0.07)"; b.lineWidth = 1;   // mandala de floco de neve gravada no chão
+  for (const r of [58, 104, 150]) { b.beginPath(); b.arc(0, 0, r, 0, 7); b.stroke(); }
+  for (let k = 0; k < 6; k++) { b.save(); b.rotate(k * Math.PI / 3); b.beginPath(); b.moveTo(0, 0); b.lineTo(165, 0); for (const d of [70, 110]) { b.moveTo(d, 0); b.lineTo(d + 16, 22); b.moveTo(d, 0); b.lineTo(d + 16, -22); } b.stroke(); b.restore(); }
+  b.beginPath(); for (let k = 0; k <= 6; k++) { const a = k * Math.PI / 3; k ? b.lineTo(Math.cos(a) * 80, Math.sin(a) * 80) : b.moveTo(80, 0); } b.stroke(); b.restore();
+  for (const s of [-1, 1]) { const x0 = s < 0 ? 0 : W, gd = b.createLinearGradient(x0, 0, x0 - s * 54, 0); gd.addColorStop(0, "rgba(80,108,150,0.38)"); gd.addColorStop(1, "rgba(80,108,150,0)"); b.fillStyle = gd; b.fillRect(s < 0 ? 0 : W - 54, 0, 54, H); }   // neve acumulada nas bordas
+  for (let k = 0; k < 16; k++) for (const [g, al] of [[b, 0.15], [l, 0.09]]) {   // veios de gelo que entram pelas laterais
+    let x = sf(k + 500) < 0.5 ? 0 : W, y = H * sf(k + 520); const sg = x ? -1 : 1; g.strokeStyle = `rgba(165,205,248,${al})`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 6; j++) { x += sg * (6 + 9 * sf(k * 7 + j)); y += (sf(k * 11 + j + 3) - 0.5) * 26; g.lineTo(x, y); } g.stroke();
+  }
+  for (const s of [-1, 1]) for (const y of [110, 290, 470]) {   // lanternas de pedra, com a janelinha acesa
+    const x = s < 0 ? 20 : 340;
+    b.fillStyle = "#1a2640"; b.strokeStyle = "#324a72"; b.lineWidth = 1; b.fillRect(x - 9, y + 14, 18, 6); b.fillRect(x - 3, y - 2, 6, 16); b.fillRect(x - 8, y - 16, 16, 15); b.strokeRect(x - 8, y - 16, 16, 15);
+    b.fillStyle = "#6fa8e0"; b.globalAlpha = 0.55; b.fillRect(x - 4, y - 12, 8, 7); b.globalAlpha = 1;
+    b.fillStyle = "#222f4c"; b.beginPath(); b.moveTo(x - 14, y - 16); b.lineTo(x, y - 27); b.lineTo(x + 14, y - 16); b.closePath(); b.fill(); b.stroke();
+    b.fillStyle = "rgba(225,238,255,0.55)"; b.beginPath(); b.moveTo(x - 9, y - 19); b.quadraticCurveTo(x, y - 29, x + 9, y - 19); b.quadraticCurveTo(x, y - 23, x - 9, y - 19); b.fill();   // neve no telhado
+    man(l, x, y - 9, 36, "130,190,255", 0.35); l.fillStyle = "rgba(190,225,255,0.55)"; l.fillRect(x - 4, y - 12, 8, 7);
+  }
+  l.lineCap = "round"; [["120,240,215", 36], ["170,150,255", 70], ["120,190,255", 104]].forEach(([c, y0], j) => {   // aurora suave no alto
+    for (const [lw, al] of [[34, 0.04], [18, 0.06], [7, 0.08]]) { l.strokeStyle = `rgba(${c},${al})`; l.lineWidth = lw; l.beginPath(); for (let x = -10; x <= W + 10; x += 12) { const y = y0 + Math.sin(x * 0.02 + j * 2) * 18 + Math.sin(x * 0.05 - j) * 8; x < 0 ? l.moveTo(x, y) : l.lineTo(x, y); } l.stroke(); }
+  });
+  man(b, CX, 330, 230, "0,0,0", 0.2);
+}
 function criarFundoBatalha(id) {
   const E = 2, nova = () => { const c = document.createElement("canvas"); c.width = W * E; c.height = H * E; const g = c.getContext("2d"); g.scale(E, E); g.lineCap = g.lineJoin = "round"; return [c, g]; };
   const [cb, b] = nova(), [cl, l] = nova(), fogo = id === "fogo";
+  if (id === "branco") { fundoBrancoBatalha(b, l); return [cb, cl]; }
   const gr = b.createLinearGradient(0, 0, 0, H);
   (fogo ? ["#0f0a09", "#150d0b", "#24100a"] : ["#080e0d", "#0a1713", "#0e2a21"]).forEach((c, i) => gr.addColorStop(i / 2, c));
   b.fillStyle = gr; b.fillRect(0, 0, W, H);
@@ -1287,6 +1338,7 @@ const TEMAS_BATALHA = {
   padrao: { acento: "#e8b23a", destaque: "#ffd36b", ativo: "#ffb000", texto: "#cbbfa9", painel: "rgba(42,35,29,.78)", painel2: "#2a231d", borda: "#4a4038", luz: null },
   fogo:   { acento: "#ff8a3d", destaque: "#ffb35a", ativo: "#ff6a2a", texto: "#e6c7b0", painel: "rgba(58,26,18,.84)", painel2: "#3a1a12", borda: "#7a3a28", luz: "255,96,34" },
   jade:   { acento: "#7fe0c0", destaque: "#b4f2dc", ativo: "#5fe0b0", texto: "#bcd8cf", painel: "rgba(18,46,44,.84)", painel2: "#122e2c", borda: "#2f6a60", luz: "86,214,180" },
+  branco: { acento: "#bfe3ff", destaque: "#e8f6ff", ativo: "#8fd0ff", texto: "#c9d8e6", painel: "rgba(24,34,52,.84)", painel2: "#18233a", borda: "#4a6488", luz: "150,200,255" },
 };
 const temaB = () => TEMA_BATALHA_ATIVO ? (TEMAS_BATALHA[DRAGOES[dragaoSel].id] || TEMAS_BATALHA.padrao) : TEMAS_BATALHA.padrao;
 const vinhetasBatalha = {};                        // gradientes das bordas, criados uma vez por dragão
@@ -1301,6 +1353,11 @@ function desenharAtmosferaBatalha() {              // moldura viva do dragão: b
     const gb = ctx.createLinearGradient(0, H, 0, H - 110); gb.addColorStop(0, `rgba(${t.luz},0.30)`); gb.addColorStop(1, `rgba(${t.luz},0)`);
     ctx.globalAlpha = 0.65 + 0.35 * Math.sin(T * 2.1 + 1); ctx.fillStyle = gb; ctx.fillRect(0, H - 110, W, 110);                  // brasa mais forte embaixo
     ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(255,150,60,${0.30 + 0.15 * Math.sin(T * 2.6)})`; ctx.lineWidth = 2; ctx.strokeRect(3, 3, W - 6, H - 6);   // fio de brasa na moldura
+  } else if (id === "branco") {                    // geada nas bordas e juba de chamas brancas esvoaçando nos cantos de cima
+    ctx.globalAlpha = 0.16 + 0.05 * Math.sin(T * 0.7); ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(${t.luz},${0.26 + 0.1 * Math.sin(T * 0.9)})`; ctx.lineWidth = 1.5; ctx.strokeRect(3, 3, W - 6, H - 6);
+    ctx.globalCompositeOperation = "source-over";
+    for (const s of [-1, 1]) for (let k = 0; k < 5; k++) tufo(s < 0 ? 2 : W - 2, 2, (s < 0 ? 0.35 + k * 0.2 : Math.PI - 0.35 - k * 0.2) + Math.sin(T * 1.4 + k + s) * 0.08, 38 - k * 3, 4, s * 0.18, k % 2 ? "rgba(214,232,255,.5)" : "rgba(255,255,255,.42)", null);
   } else {
     ctx.globalAlpha = 0.16 + 0.05 * Math.sin(T * 0.7); ctx.fillRect(0, 0, W, H);                                                  // névoa esmeralda nas bordas
     ctx.globalAlpha = 1; ctx.strokeStyle = `rgba(${t.luz},${0.26 + 0.1 * Math.sin(T * 0.9)})`; ctx.lineWidth = 1.5; ctx.strokeRect(3, 3, W - 6, H - 6);
@@ -1325,6 +1382,12 @@ function desenharFundoBatalha() {
       ctx.globalAlpha = Math.sin(Math.PI * t) * (brasa ? 0.45 * (0.5 + 0.5 * Math.sin(T * 5 + k)) : 0.28);
       ctx.fillStyle = brasa ? "#ff7a1e" : "#a89c92"; ctx.beginPath(); ctx.arc(x, y, brasa ? 0.9 + 0.9 * a : 1.1 + 1.2 * a, 0, 7); ctx.fill();
     }
+    ctx.globalAlpha = 1;
+  }
+  if (id === "branco") {                           // nevasca calma, só pelas laterais (o centro fica limpo)
+    const T = tempo, sf = sorteioFixo;
+    for (let k = 0; k < 34; k++) { const a = sf(k + 1), b = sf(k + 101), c = sf(k + 201), t = (T / (9 + 8 * a) + b) % 1, x = (c < 0.5 ? c * 2 * 90 : 270 + (c - 0.5) * 2 * 90) + Math.sin(T * (0.4 + 0.4 * a) + k) * 14;
+      ctx.globalAlpha = Math.sin(Math.PI * t) * (0.3 + 0.25 * a); ctx.fillStyle = "#eaf4ff"; ctx.beginPath(); ctx.arc(x, -10 + t * (H + 20), 0.9 + 1.4 * b, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
   if (id === "jade") {                             // marolas de tinta e carpas distantes, tudo calculado pelo tempo (nada é guardado)
@@ -1453,6 +1516,15 @@ function desenhar() {
     const a = vis[Math.max(0, k - 1)], b = vis[Math.min(vis.length - 1, k + 1)];
     ctx.lineWidth = 18; ctx.strokeStyle = `rgba(255,255,255,${p.flash * 6})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   }
+  if (rug.est === 3) {                                                           // vulnerável: o corpo todo brilha em dourado
+    ctx.save(); ctx.globalAlpha = 0.2 + 0.14 * Math.sin(tempo * 10); ctx.lineWidth = 22; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#ffe9a0"; ctx.beginPath();
+    vis.forEach((p, k) => { if (k === 0 || !liga(vis[k - 1], p)) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }); ctx.stroke(); ctx.restore();
+  }
+  if (K.juba) for (let k = 1; k < vis.length - 1; k++) {   // Dragão Branco: tufos de juba ao longo das costas
+    const p = vis[k]; if (p.i % 9 !== 4 || !liga(vis[k - 1], p) || !liga(p, vis[k + 1])) continue;
+    const tx = vis[k - 1].x - vis[k + 1].x, ty = vis[k - 1].y - vis[k + 1].y, l = Math.hypot(tx, ty) || 1, ux = tx / l, uy = ty / l, sw = Math.sin(tempo * 2 + p.i) * 0.15;
+    for (const s of [-1, 1]) tufo(p.x - uy * s * 4, p.y + ux * s * 4, Math.atan2(-uy * s * 0.8 - ux * 0.7, ux * s * 0.8 - uy * 0.7) + sw, 9, 2.4, 0.15, "#f2f6fb", K.contorno);
+  }
   const cauda = vis[vis.length - 1];
   if (cauda && vis.length > 1 && cauda.rank === restantes - 1) {                 // ponta da cauda: nadadeira dourada
     const q = vis[vis.length - 2];
@@ -1474,7 +1546,15 @@ function desenhar() {
   if (h && h.cab) {                                                              // cabeça: vira para a direção em que o dragão anda
     const alvoA = vis[1] && liga(h, vis[1]) ? Math.atan2(h.y - vis[1].y, h.x - vis[1].x) : Math.atan2(CY - h.y, CX - h.x);
     angCab = angCab === null ? alvoA : angCab + Math.atan2(Math.sin(alvoA - angCab), Math.cos(alvoA - angCab)) * 0.25;
-    desenharCabeca(h, angCab);
+    const Rg = DRAGOES[dragaoSel].rugido, flare = !Rg ? 0 : rug.est === 1 ? suave((1 - rug.t / Rg.aviso) * 1.4) : rug.est === 2 ? 1 : rug.est === 3 ? 0.2 + 0.8 * suave(rug.t / 1.4) : 0, jf = jubaFlare, jt = jubaTam;
+    if (flare > 0) { jubaFlare = flare; jubaTam = jt + 0.3 * flare; }              // a juba se abre e cresce
+    if (flare > 0 && rug.est !== 3) {                                              // energia celestial em volta da cabeça
+      const g = ctx.createRadialGradient(h.x, h.y, 4, h.x, h.y, 30 + 50 * flare); g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(0.45, "rgba(150,210,255,.45)"); g.addColorStop(1, "rgba(150,210,255,0)");
+      ctx.save(); ctx.globalAlpha = 0.5 + 0.5 * flare; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(h.x, h.y, 30 + 50 * flare, 0, 7); ctx.fill();
+      if (rug.est === 1) { const u = 1 - rug.t / Rg.aviso; for (let k = 0; k < 3; k++) { const q = (u * 1.6 + k / 3) % 1; ctx.globalAlpha = 0.7 * q; ctx.strokeStyle = k % 2 ? "#ffe9a0" : "#ffffff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(h.x, h.y, 14 + 70 * (1 - q), 0, 7); ctx.stroke(); } }   // anéis de energia fechando na cabeça
+      ctx.restore();
+    }
+    desenharCabeca(h, angCab); jubaFlare = jf; jubaTam = jt;
   }
   for (const g of gotas) {                         // respingos de tinta
     ctx.globalAlpha = Math.min(1, g.t * 2); ctx.fillStyle = g.cor; ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1;
@@ -1564,15 +1644,35 @@ function desenhar() {
     ctx.fillStyle = "rgba(15,10,7,.88)"; ctx.fillRect(66, 82, 228, 43);
     ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(66, 82, 228, 43);
     ctx.fillStyle = cor; ctx.font = "bold 15px system-ui, sans-serif";
-    ctx.fillText(fase === 1 ? `SPRINT EM ${Math.max(0, ciclo).toFixed(1)}s` : "DRAGÃO EM FÚRIA!", CX, 100);
+    ctx.fillText(fase === 1 ? `${duplaFeita ? "SEGUNDO SPRINT" : "SPRINT"} EM ${Math.max(0, ciclo).toFixed(1)}s` : "DRAGÃO EM FÚRIA!", CX, 100);
     // barra de preparação que esvazia até o disparo
     if (fase === 1) {
-      const progresso = Math.max(0, Math.min(1, ciclo / SPRINT.prep));
+      const progresso = Math.max(0, Math.min(1, ciclo / prepAtual));
       ctx.fillStyle = "#49351a"; ctx.fillRect(83, 109, 194, 5);
       ctx.fillStyle = cor; ctx.fillRect(83, 109, 194 * progresso, 5);
     } else {
       ctx.globalAlpha = 0.55 + pulso * 0.45; ctx.fillStyle = cor; ctx.fillRect(83, 109, 194, 5);
     }
+    ctx.restore(); ctx.textAlign = "left";
+  }
+  if (rug.est && !fim && !escolha) {                     // Rugido Celestial: aviso, onda de energia e janela de vulnerabilidade
+    const Rg = DRAGOES[dragaoSel].rugido, pul = 0.55 + 0.45 * Math.sin(tempo * (rug.est === 1 ? 12 : 16)), cor = rug.est === 3 ? "#ffd86a" : "#9fd8ff";
+    ctx.save();
+    if (rug.est === 2) {                                 // a onda: dois anéis saindo da boca, um branco e um dourado
+      const u = rug.raio / 430;
+      ctx.globalAlpha = 0.9 * (1 - u * 0.7); ctx.strokeStyle = "#e8f6ff"; ctx.lineWidth = 12 * (1 - u) + 3; ctx.beginPath(); ctx.arc(rug.hx, rug.hy, Math.max(1, rug.raio), 0, 7); ctx.stroke();
+      ctx.globalAlpha = 0.6 * (1 - u); ctx.strokeStyle = "#ffe9a0"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(rug.hx, rug.hy, Math.max(1, rug.raio * 0.84), 0, 7); ctx.stroke();
+      ctx.globalAlpha = 0.16 * (1 - u); ctx.fillStyle = "#cfe9ff"; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.globalAlpha = (rug.est === 1 ? 0.14 : rug.est === 2 ? 0.3 : 0.12) + pul * 0.18; ctx.strokeStyle = cor; ctx.lineWidth = 7; ctx.strokeRect(4, 4, W - 8, H - 8);
+    ctx.globalAlpha = 1; ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(10,16,28,.88)"; ctx.fillRect(66, 82, 228, 43); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(66, 82, 228, 43);
+    ctx.fillStyle = cor; ctx.font = "bold 14px system-ui, sans-serif";
+    ctx.fillText(rug.est === 1 ? `RUGIDO CELESTIAL EM ${Math.max(0, rug.t).toFixed(1)}s` : rug.est === 2 ? "RUGIDO!" : "ABERTURA! ATAQUE!", CX, 100);
+    const prog = rug.est === 1 ? rug.t / Rg.aviso : rug.est === 3 ? rug.t / Rg.vuln : 1;
+    ctx.fillStyle = "#1c2a44"; ctx.fillRect(83, 106, 194, 5); ctx.fillStyle = cor; ctx.globalAlpha = rug.est === 2 ? 0.55 + pul * 0.45 : 1; ctx.fillRect(83, 106, 194 * Math.max(0, Math.min(1, prog)), 5);
+    ctx.globalAlpha = 1; ctx.font = "bold 9px system-ui, sans-serif"; ctx.fillStyle = "#c9d8e6";
+    ctx.fillText(rug.est === 3 ? `dano ×${Rg.bonus} enquanto o dragão está exausto` : rug.est === 1 && cargas > 0 ? "a Pincelada interrompe o rugido" : rug.est === 1 ? "prepare-se: ele vai avançar" : "", CX, 121);
     ctx.restore(); ctx.textAlign = "left";
   }
   if (ondaTinta > 0) {                                   // onda de tinta da Pincelada
@@ -1711,7 +1811,7 @@ function desenharSelo() {                           // mancha de tinta / terra q
   ctx.save(); ctx.lineJoin = "round"; ctx.beginPath();
   for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, r = 33 + 3.5 * sorteioFixo(k % 24 + 300), x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }   // borda irregular, como uma mancha
   ctx.closePath(); ctx.fillStyle = fogo ? "#0a0605" : "#050708"; ctx.fill();
-  ctx.strokeStyle = fogo ? "rgba(200,70,20,.30)" : "rgba(150,180,190,.26)"; ctx.lineWidth = 2; ctx.stroke();   // contorno com a cor do cenário
+  ctx.strokeStyle = fogo ? "rgba(200,70,20,.30)" : DRAGOES[dragaoSel].id === "branco" ? "rgba(175,210,255,.30)" : "rgba(150,180,190,.26)"; ctx.lineWidth = 2; ctx.stroke();   // contorno com a cor do cenário
   ctx.strokeStyle = "rgba(232,178,58,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(CX, CY, 26, 0, 7); ctx.stroke();   // anel dourado, como o herói
   ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.39; ctx.moveTo(CX + Math.cos(a) * 28, CY + Math.sin(a) * 28); ctx.lineTo(CX + Math.cos(a) * 31, CY + Math.sin(a) * 31); }
   ctx.stroke(); ctx.restore();
@@ -1990,21 +2090,33 @@ function dormirDragao(D) {                          // trancado = adormecido: en
   }
   D.vis = 0; D.onda = null; D.respira = 0; D.carga = 0; D.fase = "voo"; D.relogio = 0; D.mira = false; D.m = 1; D.pv = 1;
 }
+// Branco: passeia devagar, majestoso, pelo meio da tela. De tempos em tempos ele RUGE: quase para, a juba se abre toda e um anel de luz atravessa a tela.
+const CICLO_BRANCO = { primeiro: 3.5, calma: [8, 13], rugido: 3.4, vel: 0.85, velRugido: 0.12 };
+function iniciarBranco() { iniciarDragaoLobby(); Object.assign(dragLobby, { id: "branco", fase: "ronda", relogio: 0, prox: CICLO_BRANCO.primeiro, juba: 0, vm: CICLO_BRANCO.vel, onda: null, ox: 0, oy: 0 }); }
+function rugidoBranco(D, h, dt) {
+  dt = Math.min(dt, 0.1); D.relogio += dt; const C = CICLO_BRANCO;
+  D.vm += ((D.fase === "rugido" ? C.velRugido : C.vel) - D.vm) * Math.min(1, dt * 3);   // freia e acelera sem trancos
+  if (D.fase === "ronda") { D.juba = 0; D.onda = null; if (D.relogio > D.prox) { D.fase = "rugido"; D.relogio = 0; D.ox = h.x; D.oy = h.y; } return; }
+  const t = D.relogio, u = (t - 0.35) / (C.rugido - 0.35);
+  D.juba = suave(Math.min(t / 0.5, (C.rugido - t) / 1.2));
+  D.onda = u > 0 && u < 1 ? { x: D.ox, y: D.oy, r: u * 320, f: Math.sin(Math.PI * u) } : null;
+  if (t >= C.rugido) { D.fase = "ronda"; D.relogio = 0; D.prox = C.calma[0] + Math.random() * (C.calma[1] - C.calma[0]); D.juba = 0; D.onda = null; }
+}
 function moverDragaoLobby(dt) {                     // o dragão escolhe um destino ao acaso, anda até ele (curvando aos poucos) e então escolhe outro
   const id = DRAGOES[dragaoSel].id;
   const dorme = !dragaoLiberado(dragaoSel);          // adormecido: o dragão ainda está trancado
-  if (!dragLobby || dragLobby.id !== id || (dragLobby.adormecido && !dorme)) { if (id === "jade") iniciarVooJade(); else iniciarDragaoLobby(); }   // trocou de dragão (ou ele acabou de acordar): recomeça a animação dele
+  if (!dragLobby || dragLobby.id !== id || (dragLobby.adormecido && !dorme)) { if (id === "jade") iniciarVooJade(); else if (id === "branco") iniciarBranco(); else iniciarDragaoLobby(); }   // trocou de dragão (ou ele acabou de acordar): recomeça a animação dele
   const D = dragLobby, { centro, rx, ry, vel, giroMax } = LOBBY_ANDA, c = D.corpo, n = c.length - 1, h = c[n];
   D.adormecido = dorme;
   if (D.adormecido) { dormirDragao(D); return; }
   if (id === "jade") {                              // voo em 8: a cabeça segue a curva
     cacarJade(D, h, dt);
-  } else if (!cacarFogo(D, h, dt)) {
+  } else if (id === "branco" ? (rugidoBranco(D, h, dt), true) : !cacarFogo(D, h, dt)) {
   if (!D.alvo || Math.hypot(D.alvo.x - h.x, D.alvo.y - h.y) < 30) D.alvo = novoAlvoLobby(h);   // chegou perto: sorteia outro destino
   D.giro += -1.1 * D.giro * dt + (Math.random() - 0.5) * 2.2 * Math.sqrt(dt);                  // balanço aleatório pequeno, só para o andar não ficar certinho demais
   const ate = Math.atan2(D.alvo.y - h.y, D.alvo.x - h.x), dif = Math.atan2(Math.sin(ate - D.ang), Math.cos(ate - D.ang));   // quanto falta virar para olhar o destino
   D.ang += Math.max(-giroMax, Math.min(giroMax, dif * 2.5 + D.giro * 0.6)) * dt;
-  const v = vel * (1 + 0.25 * Math.sin(tempo * 0.8));   // anda numa velocidade que varia de leve
+  const v = vel * (id === "branco" ? D.vm : 1) * (1 + 0.25 * Math.sin(tempo * 0.8));   // anda numa velocidade que varia de leve
   h.x += Math.cos(D.ang) * v * dt; h.y += Math.sin(D.ang) * v * dt;
   const ex = (h.x - centro[0]) / rx, ey = (h.y - centro[1]) / ry, d = ex * ex + ey * ey;
   if (d > 1.15) { const k = Math.sqrt(1.15 / d); h.x = centro[0] + (h.x - centro[0]) * k; h.y = centro[1] + (h.y - centro[1]) * k; }   // trava de segurança: a cabeça nunca sai da área
@@ -2076,12 +2188,17 @@ function desenharDragaoLobby() {                   // o dragão escolhido, passe
     ctx.fillStyle = K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, -9, 22, -3); ctx.quadraticCurveTo(14, 0, 22, 3); ctx.quadraticCurveTo(10, 9, 0, 0); ctx.fill(); ctx.stroke();
     ctx.restore(); }
+  if (K.juba) { const a = P[0], b = P[3], base = Math.atan2(a.y - b.y, a.x - b.x);   // pincel de juba na ponta da cauda, balançando
+    for (let k = 0; k < 9; k++) { const f = (k - 4) / 4, sw = Math.sin(T * 2.2 + k * 0.8) * 0.18; tufo(a.x, a.y, base + f * 0.95 + sw, 24 + 12 * (1 - Math.abs(f)), 3.6, f * 0.22, k % 2 ? "#dfe8f4" : "#ffffff", K.contorno); } }
   // 5) corpo em pedaços, da cauda para a cabeça: o pedaço mais perto da cabeça fica por cima (cada pedaço invade 1 ponto do próximo, para não aparecer emenda)
   for (let a = 0; a < n; a += C) {
     const b = Math.min(n, a + C + 1);
     for (let i = a; i < Math.min(n, a + C); i++) {   // espinhos nas costas (um a cada 7 pontos); saem por baixo do corpo
-      if (i < 9 || i >= n - 14 || i % 7 !== 0) continue;
+      if (i < 9 || i >= n - 14 || i % (K.juba ? 4 : 7) !== 0) continue;
       const p = P[i], [ux, uy] = TG[i], nx = -uy, ny = ux, w = larg(i) / 2 + 1, tam = 3 + 4 * Math.min(1, i / 50);
+      if (K.juba) { const sw = Math.sin(T * 2 + i * 0.5) * 0.16, L = 7 + 8 * Math.min(1, i / 50);   // Dragão Branco: tufos de juba nas costas, em vez de espinhos
+        for (const s of [-1, 1]) tufo(p.x + nx * s * (w - 2.5), p.y + ny * s * (w - 2.5), Math.atan2(ny * s * 0.8 - uy * 0.7, nx * s * 0.8 - ux * 0.7) + sw, L, 2.6, 0.15, i % 8 ? "#f2f6fb" : K.ouro, K.contorno);
+        continue; }
       ctx.lineWidth = 1.2; ctx.strokeStyle = K.contorno; ctx.fillStyle = K.ouro;
       ctx.beginPath(); ctx.moveTo(p.x + nx * w - ux * 3.5, p.y + ny * w - uy * 3.5); ctx.lineTo(p.x + nx * (w + tam) - ux * 6, p.y + ny * (w + tam) - uy * 6); ctx.lineTo(p.x + nx * w + ux * 3.5, p.y + ny * w + uy * 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
@@ -2098,19 +2215,19 @@ function desenharDragaoLobby() {                   // o dragão escolhido, passe
     ha = D.cab;
   }
   const dorme = !!D.adormecido, hAng = ha + (dorme ? 0 : Math.sin(T * 1.5) * 0.07) + treme, hEsc = LOBBY_ANDA.cabeca * (1 + (dorme ? 0.012 : 0.025) * Math.sin(T * (dorme ? 1.1 : 2.2)));
-  olhosFechados = dorme; ctx.save(); ctx.translate(hp.x, hp.y); ctx.scale(hEsc, hEsc); desenharCabeca({ x: 0, y: 0 }, hAng); ctx.restore(); olhosFechados = false;
+  olhosFechados = dorme; jubaFlare = D.juba || 0; jubaTam = 1; ctx.save(); ctx.translate(hp.x, hp.y); ctx.scale(hEsc, hEsc); desenharCabeca({ x: 0, y: 0 }, hAng); ctx.restore(); olhosFechados = false; jubaFlare = 0; jubaTam = 0.62;
   if (dorme) {                                      // "Z z Z" subindo da cabeça
     ctx.save(); ctx.textAlign = "center";
     for (let k = 0; k < 3; k++) { const c = T / 3.2 + k / 3, t = c - Math.floor(c); ctx.globalAlpha = Math.sin(Math.PI * t) * 0.9; ctx.fillStyle = "#e8f6ee"; ctx.font = `bold ${10 + 9 * t}px system-ui, sans-serif`; ctx.fillText(k % 2 ? "z" : "Z", hp.x + 22 + t * 22 + Math.sin(t * 6 + k) * 3, hp.y - 14 - t * 46); }
     ctx.restore();
   }
   // 8) fumaça/brasas saindo do focinho (Fogo = brasas laranja; Jade = bolhinhas verdes)
-  { const bx = hp.x + Math.cos(hAng) * 43, by = hp.y + Math.sin(hAng) * 43, fogo = !K.galhada;
+  { const bx = hp.x + Math.cos(hAng) * 43, by = hp.y + Math.sin(hAng) * 43, fogo = !K.galhada && !K.juba;
     ctx.globalCompositeOperation = "lighter";
     for (let k = 0; k < (dorme ? 0 : 7); k++) {
       const c = T / 1.7 + k / 7, t = c - Math.floor(c), s = Math.sin(Math.floor(c) * 12.9898 + k * 78.233) * 43758.5453, r = s - Math.floor(s) - 0.5;   // r: número "aleatório" fixo de cada baforada
       const x = bx + Math.cos(hAng) * t * 28 - Math.sin(hAng) * r * t * 22, y = by + Math.sin(hAng) * t * 28 + Math.cos(hAng) * r * t * 22 - t * 16;
-      ctx.globalAlpha = 0.75 * (1 - t); ctx.fillStyle = fogo ? (t < 0.45 ? "#ffc15a" : "#ff6a2a") : (t < 0.45 ? "#d4fff0" : "#5fe0b0");
+      ctx.globalAlpha = 0.75 * (1 - t); ctx.fillStyle = fogo ? (t < 0.45 ? "#ffc15a" : "#ff6a2a") : K.juba ? (t < 0.45 ? "#ffffff" : "#a9d8ff") : (t < 0.45 ? "#d4fff0" : "#5fe0b0");
       ctx.beginPath(); ctx.arc(x, y, (fogo ? 1.4 : 1.2) + 2 * t, 0, 7); ctx.fill();
     }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
@@ -2137,7 +2254,49 @@ function brilhoRedondo(x, y, r, cor, alfa) {        // mancha de luz que some na
   g.addColorStop(0, `rgba(${cor},${alfa})`); g.addColorStop(1, `rgba(${cor},0)`);
   ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
+function desenharClimaBranco() {                   // lobby do Dragão Branco: madrugada de aurora sobre montanhas de neve, lua grande, pagode distante e nevasca; o rugido acende tudo
+  const T = tempo, CHAO = 578, sf = sorteioFixo, D = dragLobby && dragLobby.id === "branco" ? dragLobby : null, F = D ? D.juba : 0;
+  const g = ctx.createLinearGradient(0, 0, 0, CHAO); [[0, "#080e1c"], [0.5, "#142748"], [0.82, "#3a5a88"], [1, "#8fb0d4"]].forEach(([p, c]) => g.addColorStop(p, c));
+  ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.save(); ctx.fillStyle = "#e8f2ff";
+  for (let k = 0; k < 46; k++) { ctx.globalAlpha = (0.25 + 0.6 * Math.max(0, Math.sin(T * (0.8 + sf(k + 5)) + k * 1.9))) * (1 - sf(k + 61) * 0.5); ctx.beginPath(); ctx.arc(W * sf(k + 1), 330 * Math.pow(sf(k + 61), 1.3), 0.6 + 0.9 * sf(k + 9), 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  brilhoRedondo(270, 175, 120, "190,220,255", 0.16 + 0.04 * Math.sin(T * 0.5) + 0.1 * F);   // lua grande, com halo
+  ctx.fillStyle = "#eef5ff"; ctx.beginPath(); ctx.arc(270, 175, 22, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(170,190,220,.45)"; for (const [dx, dy, r] of [[-7, -5, 5], [6, 4, 7], [-3, 9, 3.5], [8, -9, 3]]) { ctx.beginPath(); ctx.arc(270 + dx, 175 + dy, r, 0, 7); ctx.fill(); }
+  ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";   // aurora: três cortinas de luz que ondulam devagar
+  [["110,240,215", 215, 0.4], ["170,150,255", 262, 0.3], ["120,190,255", 306, 0.5]].forEach(([c, y0, v], j) => {
+    for (const [lw, al] of [[44, 0.03], [22, 0.045], [8, 0.06]]) { ctx.strokeStyle = `rgba(${c},${al * (1 + 0.7 * F)})`; ctx.lineWidth = lw; ctx.beginPath();
+      for (let x = -10; x <= W + 10; x += 12) { const y = y0 + Math.sin(x * 0.018 + T * v + j * 2) * 22 + Math.sin(x * 0.05 - T * 0.2 + j) * 8; x < 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+  });
+  ctx.globalCompositeOperation = "source-over";
+  const cume = (base, amp, f1, f2, ph) => x => base - amp * (0.55 * Math.abs(Math.sin(x * f1 + ph)) + 0.45 * Math.abs(Math.sin(x * f2 + ph * 2)));
+  const serra = (fn, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(-10, CHAO + 2); for (let x = -10; x <= W + 10; x += 6) ctx.lineTo(x, fn(x)); ctx.lineTo(W + 10, CHAO + 2); ctx.closePath(); ctx.fill(); };
+  const longe = cume(468, 78, 0.021, 0.047, 1.1), meio = cume(520, 52, 0.032, 0.071, 2.3);
+  serra(longe, "#2b4670");
+  { const px = 64, py = longe(px) + 3; ctx.fillStyle = "#1c3153";   // pagode de três andares no alto da serra distante
+    for (let k = 0; k < 3; k++) { const w = 17 - k * 4, y = py - k * 11; ctx.fillRect(px - w * 0.4, y - 9, w * 0.8, 9); ctx.beginPath(); ctx.moveTo(px - w, y - 8); ctx.quadraticCurveTo(px - w * 0.4, y - 8, px, y - 15); ctx.quadraticCurveTo(px + w * 0.4, y - 8, px + w, y - 8); ctx.quadraticCurveTo(px, y - 5, px - w, y - 8); ctx.fill(); }
+    ctx.fillStyle = `rgba(255,215,140,${0.5 + 0.3 * Math.sin(T * 1.3)})`; ctx.fillRect(px - 1.5, py - 6, 3, 4); }
+  serra(meio, "#6f93bd");
+  const perto = x => 560 - 12 * Math.abs(Math.sin(x * 0.012 + 0.6)) - 5 * Math.sin(x * 0.05);
+  const gn = ctx.createLinearGradient(0, 540, 0, CHAO); gn.addColorStop(0, "#e4eef9"); gn.addColorStop(1, "#b9cde4"); serra(perto, gn);
+  ctx.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 8; k++) { const r = 80 + 60 * sf(k + 11), vai = (T * (5 + 8 * sf(k + 111)) * (k % 2 ? 1 : -1) + sf(k + 211) * (W + 2 * r)) % (W + 2 * r), x = (vai + W + 2 * r) % (W + 2 * r) - r;   // faixas de névoa gelada
+    ctx.save(); ctx.translate(x, 330 + k * 28 + Math.sin(T * 0.4 + k) * 10); ctx.scale(1, 0.42); brilhoRedondo(0, 0, r, "190,215,255", 0.06 + 0.07 * (k / 7)); ctx.restore(); }
+  if (F > 0) brilhoRedondo(CX, 290, 260, "200,225,255", 0.12 * F);
+  const o = D && D.onda;   // anel de luz do rugido
+  if (o) { brilhoRedondo(o.x, o.y, 90 + o.r * 0.3, "210,232,255", 0.16 * o.f); for (const [m, al] of [[1, 0.5], [0.78, 0.26]]) { ctx.lineWidth = m === 1 ? 3 : 2; ctx.strokeStyle = `rgba(215,235,255,${al * o.f})`; ctx.beginPath(); ctx.arc(o.x, o.y, o.r * m, 0, 7); ctx.stroke(); } }
+  ctx.globalCompositeOperation = "source-over";
+  for (let k = 0; k < 54; k++) {                    // nevasca: flocos que caem balançando (alguns são cristais de seis pontas)
+    const a = sf(k + 311), b = sf(k + 411), c = sf(k + 511), x = ((a * W + T * (5 + 9 * b) + Math.sin(T * 0.5 + k) * 18) % W + W) % W, y = ((T * (14 + 22 * c) + b * 900) % (CHAO + 20)) - 10;
+    ctx.globalAlpha = 0.35 + 0.5 * c; ctx.fillStyle = ctx.strokeStyle = "#f2f8ff";
+    if (k % 7 === 0) { ctx.lineWidth = 0.8; ctx.beginPath(); for (let s = 0; s < 3; s++) { const an = s * Math.PI / 3 + T * 0.4 + k; ctx.moveTo(x - Math.cos(an) * 3.2, y - Math.sin(an) * 3.2); ctx.lineTo(x + Math.cos(an) * 3.2, y + Math.sin(an) * 3.2); } ctx.stroke(); }
+    else { ctx.beginPath(); ctx.arc(x, y, 0.8 + 1.3 * b, 0, 7); ctx.fill(); }
+  }
+  ctx.restore();
+}
 function desenharClimaLobby() {
+  if (DRAGOES[dragaoSel].id === "branco") { desenharClimaBranco(); return; }
   const T = tempo, fogo = DRAGOES[dragaoSel].id === "fogo", CHAO = 578;   // CHAO = topo das abas
   const g = ctx.createLinearGradient(0, 0, 0, CHAO);
   (fogo ? ["#120c0b", "#1d100c", "#45170b"] : ["#0a1110", "#0c1c17", "#10382a"]).forEach((c, i) => g.addColorStop(i / 2, c));
@@ -2325,7 +2484,7 @@ function pontoRetanguloRedondo(u, x0, y0, x1, y1, r) {   // ponto que anda (u de
   const a = Math.PI + d / r; return [x0 + r + Math.cos(a) * r, y0 + r + Math.sin(a) * r];
 }
 function desenharBotaoBatalha(trancado) {          // botão BATALHAR: um design próprio para cada dragão (TEMA_BATALHA_ATIVO = false volta ao botão de antes)
-  const X = 72, Y = 485, L = 215, A = 72, T = tempo, id = DRAGOES[dragaoSel].id, tema = TEMA_BATALHA_ATIVO && (id === "fogo" || id === "jade") ? id : "padrao";
+  const X = 72, Y = 485, L = 215, A = 72, T = tempo, id = DRAGOES[dragaoSel].id, tema = TEMA_BATALHA_ATIVO && (id === "fogo" || id === "jade" || id === "branco") ? id : "padrao";
   const pulso = 0.5 + 0.5 * Math.sin(T * 3), esc = ctx.getTransform().a, dim = trancado ? 0.45 : 1;
   if (tema === "padrao") {                          // botão original
     ctx.save(); ctx.shadowColor = `rgba(255,170,50,${0.55 + 0.45 * pulso})`; ctx.shadowBlur = (10 + 22 * pulso) * esc;
@@ -2374,6 +2533,26 @@ function desenharBotaoBatalha(trancado) {          // botão BATALHAR: um design
     ctx.globalAlpha = 1; if (trancado) { ctx.fillStyle = "rgba(14,11,9,0.5)"; placa(); ctx.fill(); }
     if (!trancado) { ctx.shadowColor = "rgba(255,120,40,0.95)"; ctx.shadowBlur = 10 * esc; }
     textoCentral("BATALHAR", 179.5, 530, "bold 25px system-ui, sans-serif", trancado ? "#8c7f6e" : "#fff4d8");
+  } else if (tema === "branco") {
+    // ===== BRANCO: PLACA DE GEADA — pedra de neve com moldura de ouro, juba de chamas brancas nas duas pontas e cintilar de gelo =====
+    const cy = Y + A / 2, placa = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X + 14, Y + 4, L - 28, A - 8, 18) : ctx.rect(X + 14, Y + 4, L - 28, A - 8); };
+    ctx.globalAlpha = dim;
+    for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {   // juba: tufos saindo das pontas, ondulando
+      const f = (k - 4) / 4, sw = Math.sin(T * 1.9 + k * 0.9 + (s > 0 ? 2 : 0)) * 0.14;
+      tufo(s < 0 ? X + 20 : X + L - 20, cy + f * 15, (s < 0 ? Math.PI - f * 1.1 : f * 1.1) + sw * s, 22 + 9 * (1 - Math.abs(f)) + 2 * Math.sin(T * 2.4 + k), 4.2, f * 0.2 * s, k % 2 ? "#cfdcee" : "#ffffff", "#2a3a58");
+    }
+    ctx.save(); ctx.shadowColor = `rgba(160,215,255,${(0.5 + 0.4 * pulso) * dim})`; ctx.shadowBlur = (10 + 18 * pulso) * esc; ctx.strokeStyle = "#25314b"; ctx.lineWidth = 6.5; placa(); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#e9c65f"; ctx.lineWidth = 3; placa(); ctx.stroke();
+    const g = ctx.createLinearGradient(X, Y, X + L, Y + A); g.addColorStop(0, "#bcd0e6"); g.addColorStop(0.5, "#fbfdff"); g.addColorStop(1, "#b4cbe4"); ctx.fillStyle = g; placa(); ctx.fill(); ctx.restore();
+    ctx.save(); placa(); ctx.clip(); ctx.translate(X, Y); ctx.lineCap = "round"; ctx.strokeStyle = "rgba(110,150,200,0.22)"; ctx.lineWidth = 1;
+    for (let k = 0; k < 5; k++) { ctx.beginPath(); for (let x = 10; x <= L - 10; x += 8) { const y = 12 + k * 12 + 5 * Math.sin(x * 0.05 + T * 0.3 + k * 1.7); x === 10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }   // veios de gelo na pedra
+    const sx = -50 + ((T * 34) % (L + 120)), sh = ctx.createLinearGradient(sx, 0, sx + 40, A * 0.6); sh.addColorStop(0, "rgba(255,255,255,0)"); sh.addColorStop(0.5, "rgba(255,255,255,0.7)"); sh.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = sh; ctx.fillRect(0, 0, L, A);
+    ctx.strokeStyle = "rgba(233,198,95,0.8)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(11, 9, L - 22, A - 18, 13) : ctx.rect(11, 9, L - 22, A - 18); ctx.stroke();
+    ctx.restore();
+    if (!trancado) for (let k = 0; k < 3; k++) { const u = (T / 2.6 + k / 3) % 1, px = X + 30 + (L - 60) * ((k * 0.37 + 0.13) % 1), py = Y + 12 + (A - 24) * ((k * 0.61 + 0.2) % 1), r = 6 * Math.sin(Math.PI * u);   // cintilar de gelo
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.9 * Math.sin(Math.PI * u); ctx.beginPath(); ctx.moveTo(px - r, py); ctx.lineTo(px + r, py); ctx.moveTo(px, py - r); ctx.lineTo(px, py + r); ctx.stroke(); }
+    ctx.globalAlpha = 1; if (trancado) { ctx.fillStyle = "rgba(14,11,9,0.55)"; placa(); ctx.fill(); }
+    textoCentral("BATALHAR", 179.5, 530, "bold 25px system-ui, sans-serif", trancado ? "#8c7f6e" : "#17304f");
   } else {
     // ===== JADE: TABLETE DE JADE — pedra marmorizada, nuvens ruyi nas pontas, moldura de ouro e uma pérola de luz que percorre a borda =====
     const lobos = [[X + 22, Y + A / 2, 26], [X + L - 22, Y + A / 2, 26], [X + 30, Y + 15, 16], [X + 30, Y + A - 15, 16], [X + L - 30, Y + 15, 16], [X + L - 30, Y + A - 15, 16]];
@@ -2462,7 +2641,7 @@ function desenharLobby() {
   if (dragTrancado) {                               // dragão ainda trancado: escurece, mostra o cadeado e o que falta
     desenharCadeado(CX, 172, 1.2, "#e8b23a");
     textoCentral("ADORMECIDO", CX, 358, "bold 12px system-ui, sans-serif", "#f2e3c6");
-    textoCentral("Derrote o Dragão de Fogo no Nanquim para acordá-lo", CX, 374, "bold 9px system-ui, sans-serif", "#cbbfa9");
+    textoCentral(DRAGOES[dragaoSel].id === "branco" ? "Derrote o Dragão de Jade no Nanquim para acordá-lo" : "Derrote o Dragão de Fogo no Nanquim para acordá-lo", CX, 374, "bold 9px system-ui, sans-serif", "#cbbfa9");
   }
   textoCentral(DRAGOES[dragaoSel].nome.toUpperCase() + "  ·  " + (dragaoSel + 1) + "/" + DRAGOES.length, CX, 395, "bold 11px system-ui, sans-serif", "#f2e3c6");
   { const r = BOTAO_DIFIC, d = D();
@@ -2957,11 +3136,52 @@ function respingo(x, y) {                          // gotas de tinta que voam qu
 
 let angCab = null;                                 // direção suavizada da cabeça
 let olhosFechados = false;                         // ligado só enquanto o dragão adormecido do lobby é desenhado
+let jubaFlare = 0, jubaTam = 0.62;                  // jubaFlare 0..1 = quanto a juba se abre (rugido); jubaTam = tamanho (menor na batalha, para não cobrir o jogo)
+function tufo(x0, y0, ang, len, larg, curva, cor, borda) {   // tufo de chama/pelo curvo: base em (x0,y0), aponta para "ang" e entorta para o lado de "curva"
+  const c = Math.cos(ang), s = Math.sin(ang), px = -s, py = c, k = curva * len;
+  ctx.beginPath(); ctx.moveTo(x0 + px * larg, y0 + py * larg);
+  ctx.quadraticCurveTo(x0 + c * len * 0.6 + px * (larg + k * 0.9), y0 + s * len * 0.6 + py * (larg + k * 0.9), x0 + c * len + px * k, y0 + s * len + py * k);
+  ctx.quadraticCurveTo(x0 + c * len * 0.5 + px * (k * 0.2 - larg), y0 + s * len * 0.5 + py * (k * 0.2 - larg), x0 - px * larg, y0 - py * larg);
+  ctx.closePath(); ctx.fillStyle = cor; ctx.fill(); if (borda) { ctx.strokeStyle = borda; ctx.lineWidth = 0.9; ctx.stroke(); }
+}
+function jubaCabeca(K) {                           // juba em 4 camadas, chifres de marfim e bigodes longos (atrás do crânio)
+  const T = tempo, F = jubaFlare, A0 = 0.75;
+  ctx.save(); ctx.scale(jubaTam, jubaTam);
+  [[20, 11, 36, "#9fb4d0", K.contorno, 0], [17, 9.5, 29, "#dfe8f4", null, 0.5], [13, 8, 20, "#ffffff", null, 0.25], [10, 6, 12, K.ouro, null, 0.6]].forEach(([n, r0, len, cor, borda, off], c) => {
+    for (let i = 0; i < n; i++) {
+      const a = A0 + (i + off) / (n - 1) * (2 * Math.PI - 2 * A0), sg = a < Math.PI ? 1 : -1, sw = Math.sin(T * 1.7 + i * 0.75 + c * 1.3) * 0.12;
+      const L = len * (0.8 + 0.3 * sorteioFixo(i * 3 + c * 17)) * (1 + 0.45 * F) + Math.sin(T * 2.3 + i) * 1.5;
+      tufo(Math.cos(a) * r0, Math.sin(a) * r0 * 0.95, a + sg * 0.42 + sw, L, len * 0.16 + 1.6, sg * 0.16, cor, borda);
+    }
+  });
+  ctx.lineCap = "round";
+  for (const s of [-1, 1]) {                       // chifres de marfim curvos, com ramo e pontas douradas
+    ctx.beginPath(); ctx.moveTo(2, s * 8); ctx.quadraticCurveTo(-10, s * 18, -22, s * 14); ctx.quadraticCurveTo(-31, s * 10, -39, s * 16);
+    ctx.moveTo(-14, s * 16); ctx.lineTo(-21, s * 26);
+    ctx.strokeStyle = K.contorno; ctx.lineWidth = 5.4; ctx.stroke(); ctx.strokeStyle = "#f6efdc"; ctx.lineWidth = 3.4; ctx.stroke();
+    ctx.strokeStyle = K.ouro; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-31, s * 10.6); ctx.quadraticCurveTo(-35, s * 11, -39, s * 16); ctx.moveTo(-18.4, s * 22); ctx.lineTo(-21, s * 26); ctx.stroke();
+  }
+  for (const s of [-1, 1]) {                       // bigodes: saem do focinho, abrem e voltam em S pelos lados
+    const bal = Math.sin(T * 2.2 + s) * 4 + F * 7;
+    ctx.beginPath(); ctx.moveTo(20, s * 5); ctx.bezierCurveTo(38, s * 8, 44, s * (30 + bal), 18, s * (44 + bal)); ctx.bezierCurveTo(10, s * (48 + bal), -4, s * (46 + bal), -18, s * (54 + bal * 1.4));
+    ctx.strokeStyle = K.contorno; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "#f3f7fc"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.restore();
+}
+function jubaRosto(K) {                            // sobrancelhas grossas, nariz largo de leão, marca dourada na testa e bochechas peludas
+  ctx.lineCap = "round";
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(1, s * 10.5); ctx.quadraticCurveTo(7, s * 14, 13, s * 10); ctx.strokeStyle = K.contorno; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "#dfe8f4"; ctx.lineWidth = 2.2; ctx.stroke(); tufo(10, s * 11, s * 2.1, 10, 2.8, -s * 0.2, "#ffffff", K.contorno); }
+  ctx.fillStyle = K.cabeca; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(26, 0, 4.8, 5.4, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3a2a2a"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(27.5, s * 2.2, 1.4, 1, 0, 0, 7); ctx.fill(); }
+  const p = 0.5 + 0.5 * Math.sin(tempo * 2.4), g = ctx.createRadialGradient(-2, 0, 0, -2, 0, 9); g.addColorStop(0, `rgba(255,225,130,${0.55 + 0.3 * p})`); g.addColorStop(1, "rgba(255,225,130,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-2, 0, 9, 0, 7); ctx.fill();
+  ctx.fillStyle = K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-2, -3.2); ctx.lineTo(2, 0); ctx.lineTo(-2, 3.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
 function desenharCabeca(h, ang) {                  // crânio, focinho, presas, chifres (ou galhada), olhos e bigodes (tudo desenhado "de lado", depois girado)
   const K = DRAGOES[dragaoSel].cores;
   ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(ang);
   ctx.strokeStyle = K.ouro; ctx.lineWidth = 1.6; ctx.lineCap = "round";
-  if (K.galhada) {                                 // Dragão de Jade: galhos ramificados e dois bigodes curtos
+  if (K.juba) { jubaCabeca(K); } else if (K.galhada) {                                 // Dragão de Jade: galhos ramificados e dois bigodes curtos
     ctx.lineWidth = 2.6;
     for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-2, s * 8); ctx.lineTo(-13, s * 14); ctx.lineTo(-26, s * 17); ctx.moveTo(-13, s * 14); ctx.lineTo(-23, s * 8); ctx.moveTo(-19, s * 16); ctx.lineTo(-25, s * 25); ctx.stroke(); }
     ctx.lineWidth = 1.6;
@@ -2977,7 +3197,8 @@ function desenharCabeca(h, ang) {                  // crânio, focinho, presas, 
   ctx.fillStyle = K.cabeca; ctx.strokeStyle = K.contorno; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(2, 0, 15, 12, 0, 0, 7); ctx.fill(); ctx.stroke();      // crânio
   ctx.beginPath(); ctx.ellipse(16, 0, 11, 7, 0, 0, 7); ctx.fill(); ctx.stroke();      // focinho
-  ctx.fillStyle = K.focinho; ctx.beginPath(); ctx.ellipse(14, 0, 8, 3, 0, 0, 7); ctx.fill();   // brilho no focinho
+  ctx.fillStyle = K.focinho; ctx.beginPath(); ctx.ellipse(14, 0, 8, 3, 0, 0, 7); ctx.fill();
+  if (K.juba) jubaRosto(K);   // brilho no focinho
   ctx.fillStyle = "#fff";
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(22, s * 3); ctx.lineTo(25, s * 5.5); ctx.lineTo(20, s * 5.5); ctx.fill(); }   // presas
   for (const s of [-1, 1]) {                       // olhos com pupila vertical (fechados = um traço curvo, quando o dragão dorme)
@@ -3015,7 +3236,11 @@ function dificLiberada(k) {
   return modosDe("medio").some(m => m.vitorias > 0) || jaJogou("dificil");
 }
 // Dragão de Jade: liberado depois de derrotar o Dragão de Fogo no Nanquim. Também calculado do progresso (quem já jogou com o Jade antes continua com ele).
-const dragaoLiberado = k => DRAGOES[k].id !== "jade" || DIFICULDADES.some(d => { const m = perfilJogador.modos["jade|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["fogo|dificil"] && perfilJogador.modos["fogo|dificil"].vitorias > 0);
+const dragaoLiberado = k => DRAGOES[k].id === "branco" ? brancoLiberado() : DRAGOES[k].id !== "jade" || DIFICULDADES.some(d => { const m = perfilJogador.modos["jade|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["fogo|dificil"] && perfilJogador.modos["fogo|dificil"].vitorias > 0);
+// Dragão Branco: liberado depois de derrotar o Dragão de Jade no Nanquim. Quem já tinha o Branco (progresso nele, ou ele escolhido na 1.39.0) continua com ele: a liberação fica gravada.
+const brancoLiberado = () => { let ok = false; try { ok = localStorage.getItem("brancoLib") === "1"; } catch (e) {}
+  if (!ok) ok = DIFICULDADES.some(d => { const m = perfilJogador.modos["branco|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["jade|dificil"] && perfilJogador.modos["jade|dificil"].vitorias > 0);
+  if (ok) guardar("brancoLib", "1"); return ok; };
 const dificPendentes = () => DIFICULDADES.map((d, k) => k).filter(k => dificLiberada(k) && !perfilJogador.dificVistas.includes(DIFICULDADES[k].id));   // liberadas, mas a animação de conquista ainda não rodou
 function ajustarDificuldades() {                  // roda ao abrir o jogo e depois de importar progresso
   if (!Array.isArray(perfilJogador.dificVistas)) { perfilJogador.dificVistas = DIFICULDADES.filter((d, k) => dificLiberada(k)).map(d => d.id); salvarPerfil(); }   // perfil antigo ou importado: o que já está liberado conta como visto (sem animação)
@@ -3109,6 +3334,7 @@ const AJUDA = [
     "O Perfil mostra a barra do próximo nível e deixa exportar e importar o progresso."] },
   { titulo: "O dragão", itens: [
     "De tempos em tempos ele recua e depois dispara num sprint. Aparece um aviso antes. Nos primeiros 90 segundos os sprints são mais espaçados.",
+    "O Dragão Branco é mais resistente (vida ×5; o Jade é ×3), às vezes dá um segundo sprint e usa o Rugido Celestial: a juba se abre, uma onda dissipa seus tiros e ele avança. Depois do rugido ele fica exausto e leva mais dano. A Pincelada interrompe o rugido.",
     "A vida das partes cresce com o tempo e a cada parte destruída. O “Vida ×” no topo mostra o quanto.",
     "O número branco em cima de uma parte é a vida que falta nela."] },
   { titulo: "Botões", itens: [
@@ -3308,8 +3534,9 @@ function prepararFaixas(y0, y1, k) {                 // laterais borradas: camB 
 function prepararClima(id) {                        // partículas sorteadas uma vez por troca: brasas (Fogo) ou vaga-lumes na névoa (Jade)
   const ps = [];
   if (id === "fogo") for (let j = 0; j < 30; j++) ps.push({ x: 20 + Math.random() * 320, y: 340 + Math.random() * 250, v: 110 + Math.random() * 230, r: 1.2 + Math.random() * 2.4, f: Math.random() * 6.28 });
+  else if (id === "branco") for (let j = 0; j < 26; j++) ps.push({ x: 20 + Math.random() * 320, y: 40 + Math.random() * 330, v: 14 + Math.random() * 34, r: 1.2 + Math.random() * 2, f: Math.random() * 6.28 });
   else if (id === "jade") for (let j = 0; j < 16; j++) ps.push({ x: 20 + Math.random() * 320, y: 150 + Math.random() * 380, v: 18 + Math.random() * 40, r: 1.5 + Math.random() * 2, f: Math.random() * 6.28 });
-  const k = cv.width / W, sw = 260, sh = 130, spr = [], cor = id === "fogo" ? ["255,228,205", "196,112,72"] : ["226,255,243", "104,188,162"];   // nuvem clara + sombra, tingidas pelo dragão que chega
+  const k = cv.width / W, sw = 260, sh = 130, spr = [], cor = id === "fogo" ? ["255,228,205", "196,112,72"] : id === "branco" ? ["240,248,255", "150,182,214"] : ["226,255,243", "104,188,162"];   // nuvem clara + sombra, tingidas pelo dragão que chega
   for (let n = 0; n < 3; n++) {                     // 3 formatos de nuvem, feitos com bolhas macias; desenhados uma vez e reaproveitados em todos os quadros
     const c = document.createElement("canvas"); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const x = c.getContext("2d"); x.scale(k, k);
     [[cor[1], 8], [cor[0], 0]].forEach(([rgb, baixo]) => { for (let j = 0; j < 7; j++) { const t = j / 6, cx = sw * (0.16 + 0.68 * t), cy = sh * (0.58 - 0.22 * Math.sin(Math.PI * t) * (0.7 + 0.3 * Math.random())) + baixo, r = sh * (0.22 + 0.2 * Math.random()), g = x.createRadialGradient(cx, cy, 1, cx, cy, r); g.addColorStop(0, `rgba(${rgb},.9)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); } });
@@ -3431,6 +3658,10 @@ function climaTroca(m, u) {                         // clima do dragão que cheg
     const g = ctx.createRadialGradient(CX, 330, 10, CX, 330, 290); g.addColorStop(0, `rgba(255,170,70,${0.5 * pico})`); g.addColorStop(0.5, `rgba(210,70,20,${0.26 * pico})`); g.addColorStop(1, "rgba(120,20,0,0)");
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 578);
     cl.ps.forEach(p => { ctx.fillStyle = `rgba(255,${130 + (p.f * 20 | 0)},50,${0.9 * pico})`; ctx.beginPath(); ctx.arc(p.x + Math.sin(p.f + tt * 7) * 10, p.y - p.v * tt, p.r, 0, 7); ctx.fill(); });
+  } else if (cl.id === "branco") {                 // clarão de aurora e neve caindo
+    const g = ctx.createRadialGradient(CX, 250, 10, CX, 250, 300); g.addColorStop(0, `rgba(215,235,255,${0.34 * pico})`); g.addColorStop(1, "rgba(120,160,230,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 578);
+    ctx.globalCompositeOperation = "lighter";
+    cl.ps.forEach(p => { ctx.fillStyle = `rgba(235,245,255,${0.85 * pico})`; ctx.beginPath(); ctx.arc(p.x + Math.sin(p.f + tt * 2) * 12 + dir * p.v * tt * 0.6, (p.y + p.v * tt * 3.2) % 578, p.r, 0, 7); ctx.fill(); });
   } else if (cl.id === "jade") {
     for (let b = 0; b < 3; b++) {                   // três bancos de névoa atravessam a tela no sentido da troca
       const cx = dir > 0 ? -120 + (W + 240) * e + b * 40 - 40 : W + 120 - (W + 240) * e - b * 40 + 40, cy = 230 + b * 110, g = ctx.createRadialGradient(cx, cy, 8, cx, cy, 190);
