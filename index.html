@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.40.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.40.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.40.3", itens: ["Dragão de Jade adormecido: corrigida a queda forte de FPS no Chrome (PC e Android)."] },
   { versao: "1.40.2", itens: ["Ajustes de desempenho e de atualização do jogo (lobby mais leve no Chrome e no Android)."] },
   { versao: "1.40.0", itens: ["Progressão dos dragões: o Dragão Branco agora acorda depois que você derrotar o Dragão de Jade no Nanquim (Fogo → Jade → Branco). Quem já tinha o Branco continua com ele, com níveis e recordes.", "Dragão Branco mais difícil: vida das partes ×5 (o Jade agora é ×3), calmaria mais curta, sprints mais rápidos e, às vezes, um segundo sprint curto.", "Novo ataque: Rugido Celestial. A juba se abre com energia celestial, anéis se fecham na cabeça e uma onda de energia varre a tela, dissipando seus tiros. Depois ele fica exausto: quase para e leva mais dano. A Pincelada interrompe o rugido."] },
   { versao: "1.39.0", itens: ["Novo dragão: o Dragão Branco, um dragão-leão do Oriente com juba volumosa de chamas brancas, chifres de marfim e bigodes longos. Ele tem lobby, cenário de batalha, botão BATALHAR e clima próprios: aurora, lua, montanhas de neve e nevasca. No lobby, de tempos em tempos, ele ruge: a juba se abre e um anel de luz atravessa a tela.", "Terraço de Neve, o cenário da batalha: lanternas de pedra, geada e aurora suave, com juba esvoaçando nos cantos.", "O Dragão Branco já começa liberado e tem nível e recordes próprios, como os outros."] },
@@ -2634,7 +2635,7 @@ function desenharLobby() {
   const base = Math.min(M.pontos, SCORE_MAX_1X), pct = Math.min(100, base / SCORE_MAX_1X * 100), extra = Math.max(0, M.pontos - SCORE_MAX_1X);
   textoCentral("RECORDE 1X  " + base.toLocaleString("pt-BR") + " / " + SCORE_MAX_1X.toLocaleString("pt-BR") + "  ·  " + pct.toFixed(1).replace(".", ",") + "%", CX, 121, "bold 10px system-ui, sans-serif", "#cbbfa9");
   textoCentral("PONTUAÇÃO EXTRA  +" + extra.toLocaleString("pt-BR"), CX, 135, "bold 10px system-ui, sans-serif", "#e8b23a");
-  const dragTrancado = !dragaoLiberado(dragaoSel), temFiltro = typeof ctx.filter === "string";
+  const dragTrancado = !dragaoLiberado(dragaoSel), temFiltro = false;   // ctx.filter é lento no Chrome (PC e Android) e o Safari ignora: o escurecimento vem só do gradiente abaixo
   ctx.save(); if (dragTrancado && temFiltro) ctx.filter = "brightness(0.55) saturate(0.55)";   // adormecido: apagadinho (escuro e sem muita cor)
   desenharDragaoLobby();
   ctx.restore();
