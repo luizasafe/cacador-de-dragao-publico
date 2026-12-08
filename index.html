@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.40.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.40.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.40.2", itens: ["Ajustes de desempenho e de atualização do jogo (lobby mais leve no Chrome e no Android)."] },
   { versao: "1.40.0", itens: ["Progressão dos dragões: o Dragão Branco agora acorda depois que você derrotar o Dragão de Jade no Nanquim (Fogo → Jade → Branco). Quem já tinha o Branco continua com ele, com níveis e recordes.", "Dragão Branco mais difícil: vida das partes ×5 (o Jade agora é ×3), calmaria mais curta, sprints mais rápidos e, às vezes, um segundo sprint curto.", "Novo ataque: Rugido Celestial. A juba se abre com energia celestial, anéis se fecham na cabeça e uma onda de energia varre a tela, dissipando seus tiros. Depois ele fica exausto: quase para e leva mais dano. A Pincelada interrompe o rugido."] },
   { versao: "1.39.0", itens: ["Novo dragão: o Dragão Branco, um dragão-leão do Oriente com juba volumosa de chamas brancas, chifres de marfim e bigodes longos. Ele tem lobby, cenário de batalha, botão BATALHAR e clima próprios: aurora, lua, montanhas de neve e nevasca. No lobby, de tempos em tempos, ele ruge: a juba se abre e um anel de luz atravessa a tela.", "Terraço de Neve, o cenário da batalha: lanternas de pedra, geada e aurora suave, com juba esvoaçando nos cantos.", "O Dragão Branco já começa liberado e tem nível e recordes próprios, como os outros."] },
   { versao: "1.38.0", itens: ["Transições suaves em todo o jogo: as abas empurram uma à outra, com a barra de baixo parada, e as janelas abrem com um leve efeito de mola.", "Troca de dragão com nuvens rápidas no meio do caminho: elas escondem a troca e, quando abrem, chegam as brasas do Dragão de Fogo ou a névoa do Dragão de Jade.", "No Arsenal, ao substituir uma carta, a nova voa da coleção até o espaço do deck e dá um pulinho ao pousar.", "Entrar é rápido e voltar é mais calmo. Respeita a opção \"reduzir movimento\" do aparelho."] },
@@ -244,7 +245,7 @@ const MELHORIAS = [
 
 // ===== 2. TELA =====
 const cv = document.getElementById("c"), box = document.getElementById("box");
-let ctx = cv.getContext("2d");
+let ctx = cv.getContext("2d", { alpha: false });   // tela principal opaca (todo quadro pinta o fundo inteiro): o Chrome/Android não precisa misturar o canvas com a página. Para desfazer: tire o { alpha: false }
 let escala = 1;
 function ajustar() {
   escala = Math.min(box.clientWidth / W, box.clientHeight / H);

@@ -2,7 +2,7 @@
  * A cada deploy, mude VERSAO_SW (use a mesma VERSAO do index.html).
  * O navegador só procura atualização quando os bytes deste arquivo mudam.
  * Este arquivo NÃO acessa nem apaga localStorage: os saves ficam intactos. */
-const VERSAO_SW = "1.40.0";
+const VERSAO_SW = "1.40.2";
 const PREFIXO = "cacador-";
 const CACHE = PREFIXO + VERSAO_SW;
 const BASE = new URL("./", self.registration.scope).href;      // funciona em /cacador-de-dragao-publico/
@@ -14,7 +14,7 @@ const PRECACHE = ["", "index.html", "manifest.webmanifest",
 self.addEventListener("install", e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.all(PRECACHE.map(u => c.add(new Request(u, { cache: "reload" })))))
+      .then(c => Promise.all(PRECACHE.map((u, k) => c.add(new Request(u, { cache: "reload" })).catch(err => { if (k < 2) throw err; }))))   // só a página (os 2 primeiros) é obrigatória: se um ícone ou o manifest faltar no servidor, a instalação não falha mais e a versão nova assume
       .then(() => self.skipWaiting())
   );
 });
