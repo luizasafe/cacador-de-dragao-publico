@@ -56,9 +56,16 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.40.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.45.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.45.1", itens: ["Equilíbrio da dificuldade: o Dragão de Jade agora tem o dobro da vida do Dragão de Fogo (antes era o triplo), e o Dragão Celestial tem o dobro da vida do Jade (4x a do Fogo, antes era 5x). Vale em todas as dificuldades."] },
+  { versao: "1.45.0", itens: ["Dragão Celestial com dificuldades próprias: ele acorda depois que você derrota o Dragão de Jade no Nanquim, mas começa só na Aguada. A Sumi abre depois de vencer o Celestial na Aguada, e o Nanquim depois de vencê-lo na Sumi. Quem já tinha jogado o Celestial na Sumi ou no Nanquim continua com elas liberadas."] },
+  { versao: "1.44.1", itens: ["Juba do Dragão Celestial mais cheia no meio: mais mechas no centro, logo atrás da cabeça."] },
+  { versao: "1.44.0", itens: ["Dragão Celestial com juba de pelo fluido: fios finos e compridos, varridos para trás e ondulando ao vento, em branco perolado; bigodes longos em curvas e fios nas bochechas. Mantém as estrelas e a auréola."] },
+  { versao: "1.43.0", itens: ["Dragão Celestial sem chifres e com a juba mais esbelta: fios finos e compridos de luz, abertos para trás da cabeça."] },
+  { versao: "1.42.0", itens: ["Dragão Celestial remodelado: juba de luz estelar em violeta e dourado, auréola dourada com estrelas em órbita, chifres dourados, bigodes de luz, lua crescente na testa, olhos de estrela e estrelas piscando pelo corpo e na ponta da cauda. Lobby e cenário continuam como estavam."] },
+  { versao: "1.41.0", itens: ["O Dragão Branco agora é o Dragão Celestial: novo nome e cores de céu noturno (pele de luar com tom lilás, contorno índigo e escamas douradas). O resto do jogo continua igual, e os recordes são mantidos."] },
   { versao: "1.40.3", itens: ["Dragão de Jade adormecido: corrigida a queda forte de FPS no Chrome (PC e Android)."] },
   { versao: "1.40.2", itens: ["Ajustes de desempenho e de atualização do jogo (lobby mais leve no Chrome e no Android)."] },
   { versao: "1.40.0", itens: ["Progressão dos dragões: o Dragão Branco agora acorda depois que você derrotar o Dragão de Jade no Nanquim (Fogo → Jade → Branco). Quem já tinha o Branco continua com ele, com níveis e recordes.", "Dragão Branco mais difícil: vida das partes ×5 (o Jade agora é ×3), calmaria mais curta, sprints mais rápidos e, às vezes, um segundo sprint curto.", "Novo ataque: Rugido Celestial. A juba se abre com energia celestial, anéis se fecham na cabeça e uma onda de energia varre a tela, dissipando seus tiros. Depois ele fica exausto: quase para e leva mais dano. A Pincelada interrompe o rugido."] },
@@ -283,13 +290,13 @@ function montarCaminho(rota) {                     // monta a curva do dragão e
   for (let i = 1; i < caminho.length; i++) acum.push(acum[i-1] + Math.hypot(caminho[i][0] - caminho[i-1][0], caminho[i][1] - caminho[i-1][1]));
   TOTAL = acum[acum.length - 1];
 }
-// Dragões: cada um é um bloco de dados (rota + visual). vida = multiplicador extra da vida das partes, somado à dificuldade escolhida (omitido = 1; o de Jade é 5, ou seja, 5x mais difícil de destruir). d1/d2 = tracejados de sombra e escamas (traço + vão iguais nos dois); galhada = cabeça com galhos no lugar de chifres e bigodes.
+// Dragões: cada um é um bloco de dados (rota + visual). vida = multiplicador extra da vida das partes, somado à dificuldade escolhida (omitido = 1; o de Jade é 2, o Celestial é 4 (2x o do Jade)). d1/d2 = tracejados de sombra e escamas (traço + vão iguais nos dois); galhada = cabeça com galhos no lugar de chifres e bigodes.
 const DRAGOES = [
   { id: "fogo", nome: "Dragão de Fogo", rota: ROTA, cores: { contorno: "#2a0e0a", pele: "#b8341e", brilho: "#e0663a", ouro: "#e8b23a", sombra: "rgba(60,10,5,.28)", perna: "#8a2716", pernas: true, cabeca: "#c0391f", focinho: "#e8793f", olho: "#ffd84a", d1: [2, 9], d2: [3, 8], larg2: 4, galhada: false } },
-  { id: "jade", nome: "Dragão de Jade", vida: 3, rota: [[360,663],[338,603],[308,538],[277,529],[215,529],[172,518],[142,480],[142,431],[160,392],[191,380],[228,386],[271,391],[314,382],[346,338],[347,274],[331,225],[314,175],[310,123],[319,110],[320,71],[338,40],[335,9],[311,-2],[262,8],[237,37],[220,77],[202,100],[166,102],[123,92],[77,86],[37,100],[8,126],[2,166],[8,206],[46,215],[98,215],[132,203],[166,178],[200,174],[207,195],[182,218],[132,235],[77,260],[35,300],[25,342],[32,359],[38,369],[49,406],[40,443],[17,498],[9,554],[18,606],[49,648],[105,664],[149,646],[160,603],[145,578],[102,538],[75,489],[68,440],[92,394],[96,348],[102,311],[123,301],[145,311],[180,320]], cores: { contorno: "#06241c", pele: "#1d8a62", brilho: "#4fd49a", ouro: "#f2e08a", sombra: "rgba(2,30,20,.30)", perna: "#14543c", pernas: false, cabeca: "#23a074", focinho: "#7be8b4", olho: "#7ff5ff", d1: [2, 6], d2: [3, 5], larg2: 5, galhada: true } }
+  { id: "jade", nome: "Dragão de Jade", vida: 2, rota: [[360,663],[338,603],[308,538],[277,529],[215,529],[172,518],[142,480],[142,431],[160,392],[191,380],[228,386],[271,391],[314,382],[346,338],[347,274],[331,225],[314,175],[310,123],[319,110],[320,71],[338,40],[335,9],[311,-2],[262,8],[237,37],[220,77],[202,100],[166,102],[123,92],[77,86],[37,100],[8,126],[2,166],[8,206],[46,215],[98,215],[132,203],[166,178],[200,174],[207,195],[182,218],[132,235],[77,260],[35,300],[25,342],[32,359],[38,369],[49,406],[40,443],[17,498],[9,554],[18,606],[49,648],[105,664],[149,646],[160,603],[145,578],[102,538],[75,489],[68,440],[92,394],[96,348],[102,311],[123,301],[145,311],[180,320]], cores: { contorno: "#06241c", pele: "#1d8a62", brilho: "#4fd49a", ouro: "#f2e08a", sombra: "rgba(2,30,20,.30)", perna: "#14543c", pernas: false, cabeca: "#23a074", focinho: "#7be8b4", olho: "#7ff5ff", d1: [2, 6], d2: [3, 5], larg2: 5, galhada: true } }
 ];
-// Dragão Branco (dragão-leão): o percurso é o do Jade espelhado, para ter um traçado próprio. Para mudar o nome, é só trocar o campo "nome" (o id "branco" não muda: ele é usado nos recordes).
-DRAGOES.push({ id: "branco", nome: "Dragão Branco", vida: 5, sprint: { calmo: [6, 10], prep: 0.8, mult: 4, base: 0.9, amp: 0.3, amp2: 0.12, dupla: 0.35, prepDupla: 0.65 }, rugido: { intervalo: [24, 34], primeiro: 26, aviso: 1.6, onda: 0.9, vuln: 4.2, bonus: 1.6, avanco: 1.6 }, rota: DRAGOES[1].rota.map(([x, y]) => [360 - x, y]), cores: { contorno: "#25314b", pele: "#e4ecf5", brilho: "#ffffff", ouro: "#e9c65f", sombra: "rgba(60,85,125,.26)", perna: "#b9c8da", pernas: false, cabeca: "#f6f1e6", focinho: "#fffaf0", olho: "#7fe3ff", d1: [2, 6], d2: [3, 5], larg2: 4, galhada: false, juba: true } });
+// Dragão Celestial (id "branco", dragão-leão): o percurso é o do Jade espelhado, para ter um traçado próprio. Para mudar o nome, é só trocar o campo "nome" (o id "branco" não muda: ele é usado nos recordes).
+DRAGOES.push({ id: "branco", nome: "Dragão Celestial", vida: 4, sprint: { calmo: [6, 10], prep: 0.8, mult: 4, base: 0.9, amp: 0.3, amp2: 0.12, dupla: 0.35, prepDupla: 0.65 }, rugido: { intervalo: [24, 34], primeiro: 26, aviso: 1.6, onda: 0.9, vuln: 4.2, bonus: 1.6, avanco: 1.6 }, rota: DRAGOES[1].rota.map(([x, y]) => [360 - x, y]), cores: { contorno: "#1f2147", pele: "#e8e6f5", brilho: "#ffffff", ouro: "#f0d27a", sombra: "rgba(45,40,100,.28)", perna: "#c4c0e0", pernas: false, cabeca: "#f4f0ea", focinho: "#fffaf0", olho: "#fff3b0", d1: [2, 6], d2: [3, 5], larg2: 4, galhada: false, juba: true, violeta: "#8e9ad6", lilas: "#cfd6f5", luar: "#f4f6ff" } });
 // Dificuldades: vida = vida das partes, cresce = quanto a vida cresce com o tempo e as mortes, vel = velocidade do dragão, sprint = força do sprint, xp = XP e pontuação. Nanquim (id "dificil") = o jogo original. A cor é a mesma para todas (dourado): quem diferencia é a gota que vai enchendo. Os ids não mudam (são usados nos recordes).
 const DIFICULDADES = [
   { id: "facil", nome: "Aguada", cor: "#e8b23a", vida: 0.4, cresce: 0.5, vel: 0.7, sprint: 0.5, xp: 0.5 },
@@ -1525,14 +1532,20 @@ function desenhar() {
   if (K.juba) for (let k = 1; k < vis.length - 1; k++) {   // Dragão Branco: tufos de juba ao longo das costas
     const p = vis[k]; if (p.i % 9 !== 4 || !liga(vis[k - 1], p) || !liga(p, vis[k + 1])) continue;
     const tx = vis[k - 1].x - vis[k + 1].x, ty = vis[k - 1].y - vis[k + 1].y, l = Math.hypot(tx, ty) || 1, ux = tx / l, uy = ty / l, sw = Math.sin(tempo * 2 + p.i) * 0.15;
-    for (const s of [-1, 1]) tufo(p.x - uy * s * 4, p.y + ux * s * 4, Math.atan2(-uy * s * 0.8 - ux * 0.7, ux * s * 0.8 - uy * 0.7) + sw, 9, 2.4, 0.15, "#f2f6fb", K.contorno);
+    for (const s of [-1, 1]) tufo(p.x - uy * s * 4, p.y + ux * s * 4, Math.atan2(-uy * s * 0.8 - ux * 0.7, ux * s * 0.8 - uy * 0.7) + sw, 9, 2.4, 0.15, p.i % 18 === 4 ? K.ouro : K.lilas, K.contorno);
+  }
+  if (K.juba) for (let k = 1; k < vis.length - 1; k++) {   // Celestial: estrelas piscando pelo corpo, uma de cada lado, alternando
+    const p = vis[k]; if (p.i % 6 !== 1 || !liga(vis[k - 1], p) || !liga(p, vis[k + 1])) continue;
+    const tx = vis[k - 1].x - vis[k + 1].x, ty = vis[k - 1].y - vis[k + 1].y, l = Math.hypot(tx, ty) || 1, sd = (p.i / 6 | 0) % 2 ? 1 : -1;
+    estrela4(p.x - ty / l * sd * 3.5, p.y + tx / l * sd * 3.5, 1.3 + 0.8 * Math.max(0, Math.sin(tempo * 3 + p.i)), K.ouro);
   }
   const cauda = vis[vis.length - 1];
   if (cauda && vis.length > 1 && cauda.rank === restantes - 1) {                 // ponta da cauda: nadadeira dourada
     const q = vis[vis.length - 2];
     ctx.save(); ctx.translate(cauda.x, cauda.y); ctx.rotate(Math.atan2(cauda.y - q.y, cauda.x - q.x));
-    ctx.fillStyle = K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.5;
+    ctx.fillStyle = K.juba ? K.lilas : K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, -9, 22, -3); ctx.quadraticCurveTo(14, 0, 22, 3); ctx.quadraticCurveTo(10, 9, 0, 0); ctx.fill(); ctx.stroke();
+    if (K.juba) estrela4(20, 0, 1.6 + 0.6 * Math.sin(tempo * 3), K.ouro);   // estrela na ponta da cauda
     ctx.restore();
   }
   for (const p of vis) if (p.tipo !== "normal") {                               // baú nas costas: azul = arma, dourado = melhoria
@@ -1912,7 +1925,7 @@ function desenharNavegacao() {
 }
 const SETA_DRAG_ESQ = { x: 10, y: 236, w: 44, h: 64 }, SETA_DRAG_DIR = { x: 306, y: 236, w: 44, h: 64 };   // setas que trocam o dragão
 const BOTAO_DIFIC = { x: 75, y: 408, w: 210, h: 32 };                                                      // abre a janela de escolha da dificuldade
-function passarDragao(d) { dragaoSel = (dragaoSel + d + DRAGOES.length) % DRAGOES.length; guardar("dragaoSel", dragaoSel); som("carta"); }
+function passarDragao(d) { dragaoSel = (dragaoSel + d + DRAGOES.length) % DRAGOES.length; guardar("dragaoSel", dragaoSel); while (dificSel > 0 && !dificLiberada(dificSel)) dificSel--; guardar("dificSel", dificSel); som("carta"); }   // se a dificuldade escolhida está trancada neste dragão (o Celestial tem progressão própria), desce para a maior liberada
 // Dragão do lobby: ele "anda" pelo meio da tela, sem rota fixa. A cabeça vai até destinos sorteados (vira um pouco para um lado, depois para o outro)
 // e o corpo vai atrás como o de uma cobra: cada ponto fica sempre a PASSO_LOBBY px do ponto da frente. Quando ele cruza o próprio corpo, o trecho
 // mais perto da cabeça passa sempre por cima.
@@ -2187,11 +2200,12 @@ function desenharDragaoLobby() {                   // o dragão escolhido, passe
   // 4) nadadeira dourada na ponta da cauda, abanando (desenhada antes do corpo, que cobre a base dela)
   { const a = P[0], b = P[3], ang = Math.atan2(a.y - b.y, a.x - b.x) + Math.sin(T * 2.4) * 0.3;
     ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang); ctx.scale(1.3, 1.3);
-    ctx.fillStyle = K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.4;
+    ctx.fillStyle = K.juba ? K.lilas : K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(10, -9, 22, -3); ctx.quadraticCurveTo(14, 0, 22, 3); ctx.quadraticCurveTo(10, 9, 0, 0); ctx.fill(); ctx.stroke();
+    if (K.juba) estrela4(20, 0, 1.6 + 0.6 * Math.sin(T * 3), K.ouro);
     ctx.restore(); }
   if (K.juba) { const a = P[0], b = P[3], base = Math.atan2(a.y - b.y, a.x - b.x);   // pincel de juba na ponta da cauda, balançando
-    for (let k = 0; k < 9; k++) { const f = (k - 4) / 4, sw = Math.sin(T * 2.2 + k * 0.8) * 0.18; tufo(a.x, a.y, base + f * 0.95 + sw, 24 + 12 * (1 - Math.abs(f)), 3.6, f * 0.22, k % 2 ? "#dfe8f4" : "#ffffff", K.contorno); } }
+    for (let k = 0; k < 9; k++) { const f = (k - 4) / 4, sw = Math.sin(T * 2.2 + k * 0.8) * 0.18; mecha(a.x, a.y, base + f * 0.8 + sw, 32 + 14 * (1 - Math.abs(f)), 2.8, f * 0.5, 0.35, k, k % 2 ? K.lilas : K.luar, null); } }
   // 5) corpo em pedaços, da cauda para a cabeça: o pedaço mais perto da cabeça fica por cima (cada pedaço invade 1 ponto do próximo, para não aparecer emenda)
   for (let a = 0; a < n; a += C) {
     const b = Math.min(n, a + C + 1);
@@ -2199,12 +2213,16 @@ function desenharDragaoLobby() {                   // o dragão escolhido, passe
       if (i < 9 || i >= n - 14 || i % (K.juba ? 4 : 7) !== 0) continue;
       const p = P[i], [ux, uy] = TG[i], nx = -uy, ny = ux, w = larg(i) / 2 + 1, tam = 3 + 4 * Math.min(1, i / 50);
       if (K.juba) { const sw = Math.sin(T * 2 + i * 0.5) * 0.16, L = 7 + 8 * Math.min(1, i / 50);   // Dragão Branco: tufos de juba nas costas, em vez de espinhos
-        for (const s of [-1, 1]) tufo(p.x + nx * s * (w - 2.5), p.y + ny * s * (w - 2.5), Math.atan2(ny * s * 0.8 - uy * 0.7, nx * s * 0.8 - ux * 0.7) + sw, L, 2.6, 0.15, i % 8 ? "#f2f6fb" : K.ouro, K.contorno);
+        for (const s of [-1, 1]) tufo(p.x + nx * s * (w - 2.5), p.y + ny * s * (w - 2.5), Math.atan2(ny * s * 0.8 - uy * 0.7, nx * s * 0.8 - ux * 0.7) + sw, L, 2.6, 0.15, i % 8 ? K.lilas : K.ouro, K.contorno);
         continue; }
       ctx.lineWidth = 1.2; ctx.strokeStyle = K.contorno; ctx.fillStyle = K.ouro;
       ctx.beginPath(); ctx.moveTo(p.x + nx * w - ux * 3.5, p.y + ny * w - uy * 3.5); ctx.lineTo(p.x + nx * (w + tam) - ux * 6, p.y + ny * (w + tam) - uy * 6); ctx.lineTo(p.x + nx * w + ux * 3.5, p.y + ny * w + uy * 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
     pedaco(a, b);
+  }
+  if (K.juba) for (let i = 14; i < n - 14; i += 28) {   // Celestial: estrelas piscando pelo corpo (por cima da pele), alternando os lados
+    const p = P[i], [ux, uy] = TG[i], sd = (i / 28 | 0) % 2 ? 1 : -1;
+    estrela4(p.x - uy * sd * 3.5, p.y + ux * sd * 3.5, 1.3 + 0.8 * Math.max(0, Math.sin(T * 3 + i)), K.ouro);
   }
   // 7) cabeça: balança de leve e respira; é desenhada depois dos cruzamentos, então nunca fica embaixo do corpo
   const cacando = (D.id === "fogo" && D.fase !== "ronda") || (D.id === "jade" && D.fase === "pegar"), treme = D.fase === "preparo" ? Math.sin(T * 26) * 0.07 * Math.sin(Math.PI * D.calor) : 0;
@@ -2439,9 +2457,10 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
     if (trancada) {                                  // o que falta para liberar
       const P = perfilJogador, sumiLib = dificLiberada(1);
       ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
-      ctx.fillText(d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 16, r.y + 49);
+      const cel = DRAGOES[dragaoSel].id === "branco";   // no Celestial a liberação é pelo progresso dele
+      ctx.fillText(cel ? "Vença o Celestial na " + (d.id === "medio" ? "Aguada." : "Sumi.") : d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 16, r.y + 49);
       ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#e8b23a";
-      ctx.fillText(d.id === "medio" ? "Nível da conta: " + Math.min(P.nivel, NIVEL_SUMI) + " / " + NIVEL_SUMI : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro", r.x + 16, r.y + 69);
+      ctx.fillText(cel ? (d.id === "medio" ? "Ainda sem vitórias na Aguada" : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro") : d.id === "medio" ? "Nível da conta: " + Math.min(P.nivel, NIVEL_SUMI) + " / " + NIVEL_SUMI : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro", r.x + 16, r.y + 69);
       const ang = an >= 0 ? Math.sin(an * 55) * 0.3 * (1 - an / TRANCA_ANIM_DIFIC) : 0;   // cadeado balança antes de abrir (só durante a conquista)
       ctx.save(); ctx.translate(r.x + r.w - 34, r.y + 42); ctx.rotate(ang); desenharCadeado(0, 0, 1.5, "#8c7f6e"); ctx.restore();
     } else {
@@ -2457,7 +2476,7 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
         ctx.fillStyle = "#ffe08a"; for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.3, dist = 14 + f * 42; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 2.4 * (1 - f), 0, 7); ctx.fill(); }
         ctx.globalAlpha = 0.9 * (1 - f); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 1;
       }
-      if (an >= 1 && !perfilJogador.dificVistas.includes(d.id)) { perfilJogador.dificVistas.push(d.id); salvarPerfil(); }   // a conquista já rodou o bastante: marca como vista
+      if (an >= 1 && !perfilJogador.dificVistas.includes(chaveVista(k))) { perfilJogador.dificVistas.push(chaveVista(k)); salvarPerfil(); }   // a conquista já rodou o bastante: marca como vista
     }
     ctx.restore();
   });
@@ -3146,38 +3165,59 @@ function tufo(x0, y0, ang, len, larg, curva, cor, borda) {   // tufo de chama/pe
   ctx.quadraticCurveTo(x0 + c * len * 0.5 + px * (k * 0.2 - larg), y0 + s * len * 0.5 + py * (k * 0.2 - larg), x0 - px * larg, y0 - py * larg);
   ctx.closePath(); ctx.fillStyle = cor; ctx.fill(); if (borda) { ctx.strokeStyle = borda; ctx.lineWidth = 0.9; ctx.stroke(); }
 }
-function jubaCabeca(K) {                           // juba em 4 camadas, chifres de marfim e bigodes longos (atrás do crânio)
-  const T = tempo, F = jubaFlare, A0 = 0.75;
+function estrela4(x, y, r, cor) {                  // estrelinha de 4 pontas (r = tamanho): usada no corpo, na cauda e na cabeça do Dragão Celestial
+  ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(x, y - r * 2.2); ctx.lineTo(x + r * 0.5, y - r * 0.5); ctx.lineTo(x + r * 2.2, y); ctx.lineTo(x + r * 0.5, y + r * 0.5); ctx.lineTo(x, y + r * 2.2); ctx.lineTo(x - r * 0.5, y + r * 0.5); ctx.lineTo(x - r * 2.2, y); ctx.lineTo(x - r * 0.5, y - r * 0.5); ctx.closePath(); ctx.fill();
+}
+function mecha(x0, y0, ang, len, larg, curv, onda, fase, cor, borda) {   // fio de pelo/luz: faixa afilada que ondula ao vento. Sai de (x0,y0) na direção "ang", vai virando "curv" rad até a ponta e balança "onda" rad. Devolve a ponta [x, y]
+  const N = 14, d = len / N, X = [x0], Y = [y0];
+  for (let k = 1; k <= N; k++) { const t = k / N, a = ang + curv * t + Math.sin(t * 6.5 + fase + tempo * 1.8) * onda * t; X.push(X[k - 1] + Math.cos(a) * d); Y.push(Y[k - 1] + Math.sin(a) * d); }
+  const lado = s => { const L = []; for (let k = 0; k <= N; k++) { const k0 = Math.max(0, k - 1), k1 = Math.min(N, k + 1), tx = X[k1] - X[k0], ty = Y[k1] - Y[k0], l = Math.hypot(tx, ty) || 1, w = (larg * Math.pow(1 - k / N, 0.6) + 0.15) / 2; L.push([X[k] - ty / l * w * s, Y[k] + tx / l * w * s]); } return L; };   // um lado da faixa: o ponto central deslocado pela largura (que afina até a ponta)
+  const e = lado(1), r = lado(-1).reverse();
+  ctx.beginPath(); e.concat(r).forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+  ctx.fillStyle = cor; ctx.fill(); if (borda) { ctx.strokeStyle = borda; ctx.lineWidth = 0.6; ctx.stroke(); }
+  return [X[N], Y[N]];
+}
+function jubaCabeca(K) {                           // juba de pelo fluido (fios afilados varridos para trás), auréola, bigodes longos e fios nas bochechas (atrás do crânio; sem chifres)
+  const T = tempo, F = jubaFlare;
   ctx.save(); ctx.scale(jubaTam, jubaTam);
-  [[20, 11, 36, "#9fb4d0", K.contorno, 0], [17, 9.5, 29, "#dfe8f4", null, 0.5], [13, 8, 20, "#ffffff", null, 0.25], [10, 6, 12, K.ouro, null, 0.6]].forEach(([n, r0, len, cor, borda, off], c) => {
+  [[10, 9, 60, 7, K.violeta, K.contorno, 0], [9, 8, 50, 5.6, K.lilas, null, 0.5], [8, 7, 40, 4.4, K.luar, null, 0.25], [5, 5, 26, 2.6, K.ouro, null, 0.6]].forEach(([n, r0, len, larg, cor, borda, off], c) => {   // 4 camadas: de trás (azulada) para a frente (branca e dourada)
     for (let i = 0; i < n; i++) {
-      const a = A0 + (i + off) / (n - 1) * (2 * Math.PI - 2 * A0), sg = a < Math.PI ? 1 : -1, sw = Math.sin(T * 1.7 + i * 0.75 + c * 1.3) * 0.12;
-      const L = len * (0.8 + 0.3 * sorteioFixo(i * 3 + c * 17)) * (1 + 0.45 * F) + Math.sin(T * 2.3 + i) * 1.5;
-      tufo(Math.cos(a) * r0, Math.sin(a) * r0 * 0.95, a + sg * 0.42 + sw, L, len * 0.16 + 1.6, sg * 0.16, cor, borda);
+      const u = (i + off) / (n - 1), a = 1.5 + u * (2 * Math.PI - 3), sg = a < Math.PI ? 1 : -1, dir = Math.PI + (a - Math.PI) * 0.3;   // base no crânio; a direção é puxada para trás
+      const L = len * (0.75 + 0.4 * sorteioFixo(i * 3 + c * 17)) * (1 + 0.4 * F);
+      mecha(Math.cos(a) * r0, Math.sin(a) * r0 * 0.95, dir, L, larg, -sg * 0.5, 0.9 + 0.2 * F, i * 0.9 + c * 1.7, cor, borda);
     }
   });
-  ctx.lineCap = "round";
-  for (const s of [-1, 1]) {                       // chifres de marfim curvos, com ramo e pontas douradas
-    ctx.beginPath(); ctx.moveTo(2, s * 8); ctx.quadraticCurveTo(-10, s * 18, -22, s * 14); ctx.quadraticCurveTo(-31, s * 10, -39, s * 16);
-    ctx.moveTo(-14, s * 16); ctx.lineTo(-21, s * 26);
-    ctx.strokeStyle = K.contorno; ctx.lineWidth = 5.4; ctx.stroke(); ctx.strokeStyle = "#f6efdc"; ctx.lineWidth = 3.4; ctx.stroke();
-    ctx.strokeStyle = K.ouro; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-31, s * 10.6); ctx.quadraticCurveTo(-35, s * 11, -39, s * 16); ctx.moveTo(-18.4, s * 22); ctx.lineTo(-21, s * 26); ctx.stroke();
+  for (let i = 0; i < 12; i++) {                   // miolo da juba: mechas extras bem no centro (atrás da cabeça), para não ficar vazio
+    const u = i / 11 - 0.5, a = Math.PI + u * 1.5, L = (34 + 26 * sorteioFixo(i * 5 + 41)) * (1 + 0.4 * F);
+    mecha(Math.cos(a) * 6, Math.sin(a) * 6, Math.PI + u * 0.5, L, 5.2 - Math.abs(u) * 2.4, -u * 0.5, 0.9 + 0.2 * F, i * 1.3 + 4, i % 3 ? K.luar : K.lilas, null);
   }
-  for (const s of [-1, 1]) {                       // bigodes: saem do focinho, abrem e voltam em S pelos lados
-    const bal = Math.sin(T * 2.2 + s) * 4 + F * 7;
-    ctx.beginPath(); ctx.moveTo(20, s * 5); ctx.bezierCurveTo(38, s * 8, 44, s * (30 + bal), 18, s * (44 + bal)); ctx.bezierCurveTo(10, s * (48 + bal), -4, s * (46 + bal), -18, s * (54 + bal * 1.4));
-    ctx.strokeStyle = K.contorno; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = "#f3f7fc"; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.globalAlpha = 0.85;
+  for (const s of [-1, 1]) for (let k = 0; k < 2; k++) mecha(-4, s * (8 + k * 3), Math.PI - s * (0.45 + 0.35 * k), 82 + 12 * k, 1.3, -s * 0.9, 0.6, k * 2 + s, K.lilas, null);   // fios bem longos que flutuam atrás
+  ctx.globalAlpha = 1;
+  { const R = 30 + 1.5 * Math.sin(T * 1.4) + 6 * F;   // auréola: anel dourado tracejado que gira devagar, com 3 estrelas em órbita
+    ctx.save(); ctx.lineCap = "butt"; ctx.setLineDash([4, 5]); ctx.lineDashOffset = -T * 6; ctx.strokeStyle = K.ouro; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(-2, 0, R, 0, 7); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    for (let k = 0; k < 3; k++) { const a = T * 0.7 + k * 2.094; estrela4(-2 + Math.cos(a) * R, Math.sin(a) * R, 1.5 + 0.6 * Math.sin(T * 3 + k), k ? K.luar : K.ouro); }
+    ctx.restore(); }
+  ctx.lineCap = "round";
+  for (const s of [-1, 1]) {                       // bigodes: dois fios compridos de cada lado que saem do focinho e voltam em curva; estrelinha na ponta do maior
+    const [tx, ty] = mecha(19, s * 5, s * 0.55, 66, 1.9, s * 2.5, 0.5, s * 2, K.luar, null);
+    mecha(17, s * 3, s * 0.15, 44, 1.5, s * 2, 0.5, s * 5, K.lilas, null);
+    mecha(8, s * 11, s * 1.3, 32, 2.2, s * 1.5, 0.4, s * 3, K.luar, null);   // fios nas bochechas, varridos para trás
+    estrela4(tx, ty, 1.6 + 0.5 * Math.sin(T * 3 + s), K.ouro);
   }
   ctx.restore();
 }
 function jubaRosto(K) {                            // sobrancelhas grossas, nariz largo de leão, marca dourada na testa e bochechas peludas
   ctx.lineCap = "round";
-  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(1, s * 10.5); ctx.quadraticCurveTo(7, s * 14, 13, s * 10); ctx.strokeStyle = K.contorno; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = "#dfe8f4"; ctx.lineWidth = 2.2; ctx.stroke(); tufo(10, s * 11, s * 2.1, 10, 2.8, -s * 0.2, "#ffffff", K.contorno); }
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(1, s * 10.5); ctx.quadraticCurveTo(7, s * 14, 13, s * 10); ctx.strokeStyle = K.contorno; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = K.lilas; ctx.lineWidth = 2.2; ctx.stroke(); tufo(10, s * 11, s * 2.1, 10, 2.8, -s * 0.2, K.luar, K.contorno); }
   ctx.fillStyle = K.cabeca; ctx.strokeStyle = K.contorno; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(26, 0, 4.8, 5.4, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#3a2a2a"; for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(27.5, s * 2.2, 1.4, 1, 0, 0, 7); ctx.fill(); }
   const p = 0.5 + 0.5 * Math.sin(tempo * 2.4), g = ctx.createRadialGradient(-2, 0, 0, -2, 0, 9); g.addColorStop(0, `rgba(255,225,130,${0.55 + 0.3 * p})`); g.addColorStop(1, "rgba(255,225,130,0)");
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(-2, 0, 9, 0, 7); ctx.fill();
-  ctx.fillStyle = K.ouro; ctx.strokeStyle = K.contorno; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-2, -3.2); ctx.lineTo(2, 0); ctx.lineTo(-2, 3.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(-2, 0, 4.6, 0, 7); ctx.clip();         // lua crescente dourada na testa (círculo grande menos um círculo deslocado)
+  ctx.beginPath(); ctx.arc(-2, 0, 4.6, 0, 7); ctx.arc(0, 0, 3.6, 0, 7); ctx.fillStyle = K.ouro; ctx.fill("evenodd"); ctx.restore();
+  ctx.fillStyle = K.ouro; for (const s of [-1, 1]) for (const [x, y] of [[-9, 6.5], [-4.5, 9.2], [0.5, 10.4]]) { ctx.beginPath(); ctx.arc(x, s * y, 0.9, 0, 7); ctx.fill(); }   // constelaçãozinha de cada lado do crânio
 }
 function desenharCabeca(h, ang) {                  // crânio, focinho, presas, chifres (ou galhada), olhos e bigodes (tudo desenhado "de lado", depois girado)
   const K = DRAGOES[dragaoSel].cores;
@@ -3205,6 +3245,7 @@ function desenharCabeca(h, ang) {                  // crânio, focinho, presas, 
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(22, s * 3); ctx.lineTo(25, s * 5.5); ctx.lineTo(20, s * 5.5); ctx.fill(); }   // presas
   for (const s of [-1, 1]) {                       // olhos com pupila vertical (fechados = um traço curvo, quando o dragão dorme)
     if (olhosFechados) { ctx.strokeStyle = "#1a0a05"; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(3.6, s * 7); ctx.quadraticCurveTo(7, s * 7 + s * 2.4, 10.4, s * 7); ctx.stroke(); continue; }
+    if (K.juba) { ctx.globalAlpha = 0.35; ctx.fillStyle = K.olho; ctx.beginPath(); ctx.arc(7, s * 7, 5.2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }   // halo de estrela em volta do olho
     ctx.fillStyle = K.olho; ctx.beginPath(); ctx.ellipse(7, s * 7, 3.4, 2.4, 0, 0, 7); ctx.fill();
     ctx.fillStyle = "#1a0a05"; ctx.fillRect(6.4, s * 7 - 2, 1.3, 4);
   }
@@ -3231,21 +3272,31 @@ function progressoAtual() { const k = chaveModo(); return perfilJogador.modos[k]
 const NIVEL_SUMI = 5;
 const modosDe = id => DRAGOES.map(dr => perfilJogador.modos[dr.id + "|" + id]).filter(Boolean);
 const jaJogou = id => modosDe(id).some(m => m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0);
-function dificLiberada(k) {
+function dificLiberada(k, dr = dragaoSel) {       // "dr" = índice do dragão (o escolhido, se omitido)
   const id = DIFICULDADES[k].id;
+  if (DRAGOES[dr].id === "branco") {               // Dragão Celestial: progressão própria. Aguada desde que ele acorda; Sumi depois de vencê-lo na Aguada; Nanquim depois de vencê-lo na Sumi. Quem já jogou nele na Sumi ou no Nanquim continua com elas
+    const m = i => perfilJogador.modos["branco|" + i], venceu = i => !!m(i) && m(i).vitorias > 0, jogou = i => !!m(i) && (m(i).xp > 0 || m(i).vitorias > 0 || m(i).derrotas > 0 || m(i).pontos > 0);
+    if (id === "facil") return true;
+    if (id === "medio") return venceu("facil") || jogou("medio") || jogou("dificil");
+    return venceu("medio") || jogou("dificil");
+  }
   if (id === "facil") return true;
   if (id === "medio") return perfilJogador.nivel >= NIVEL_SUMI || jaJogou("medio") || jaJogou("dificil");
   return modosDe("medio").some(m => m.vitorias > 0) || jaJogou("dificil");
 }
 // Dragão de Jade: liberado depois de derrotar o Dragão de Fogo no Nanquim. Também calculado do progresso (quem já jogou com o Jade antes continua com ele).
 const dragaoLiberado = k => DRAGOES[k].id === "branco" ? brancoLiberado() : DRAGOES[k].id !== "jade" || DIFICULDADES.some(d => { const m = perfilJogador.modos["jade|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["fogo|dificil"] && perfilJogador.modos["fogo|dificil"].vitorias > 0);
-// Dragão Branco: liberado depois de derrotar o Dragão de Jade no Nanquim. Quem já tinha o Branco (progresso nele, ou ele escolhido na 1.39.0) continua com ele: a liberação fica gravada.
+// Dragão Celestial (id "branco"): liberado depois de derrotar o Dragão de Jade no Nanquim; as dificuldades dele abrem uma a uma (veja dificLiberada). Quem já tinha o Branco (progresso nele, ou ele escolhido na 1.39.0) continua com ele: a liberação fica gravada.
 const brancoLiberado = () => { let ok = false; try { ok = localStorage.getItem("brancoLib") === "1"; } catch (e) {}
   if (!ok) ok = DIFICULDADES.some(d => { const m = perfilJogador.modos["branco|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["jade|dificil"] && perfilJogador.modos["jade|dificil"].vitorias > 0);
   if (ok) guardar("brancoLib", "1"); return ok; };
-const dificPendentes = () => DIFICULDADES.map((d, k) => k).filter(k => dificLiberada(k) && !perfilJogador.dificVistas.includes(DIFICULDADES[k].id));   // liberadas, mas a animação de conquista ainda não rodou
+const chaveVista = (k, dr = dragaoSel) => (DRAGOES[dr].id === "branco" ? "branco|" : "") + DIFICULDADES[k].id;   // o que fica gravado em dificVistas: o id da dificuldade (e "branco|id" para o Celestial, que tem progressão própria)
+const dificPendentes = () => DIFICULDADES.map((d, k) => k).filter(k => dificLiberada(k) && !perfilJogador.dificVistas.includes(chaveVista(k)));   // liberadas, mas a animação de conquista ainda não rodou
 function ajustarDificuldades() {                  // roda ao abrir o jogo e depois de importar progresso
-  if (!Array.isArray(perfilJogador.dificVistas)) { perfilJogador.dificVistas = DIFICULDADES.filter((d, k) => dificLiberada(k)).map(d => d.id); salvarPerfil(); }   // perfil antigo ou importado: o que já está liberado conta como visto (sem animação)
+  if (!Array.isArray(perfilJogador.dificVistas)) { perfilJogador.dificVistas = DIFICULDADES.filter((d, k) => dificLiberada(k, 0)).map(d => d.id); salvarPerfil(); }   // perfil antigo ou importado: o que já está liberado conta como visto (sem animação)
+  { const ib = DRAGOES.findIndex(d => d.id === "branco"); let mudou = false;   // quem já jogou o Celestial numa dificuldade: ela conta como vista (sem animação)
+    DIFICULDADES.forEach((d, k) => { const m = perfilJogador.modos["branco|" + d.id], c = "branco|" + d.id; if (m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0) && dificLiberada(k, ib) && !perfilJogador.dificVistas.includes(c)) { perfilJogador.dificVistas.push(c); mudou = true; } });
+    if (mudou) salvarPerfil(); }
   if (!dragaoLiberado(dragaoSel)) { dragaoSel = 0; guardar("dragaoSel", 0); }   // dragão guardado ainda trancado: volta para o de Fogo
   if (!dificLiberada(dificSel)) { dificSel = 0; guardar("dificSel", 0); }   // a dificuldade guardada ainda está trancada (jogador novo): volta para a Aguada
 }
@@ -3336,7 +3387,7 @@ const AJUDA = [
     "O Perfil mostra a barra do próximo nível e deixa exportar e importar o progresso."] },
   { titulo: "O dragão", itens: [
     "De tempos em tempos ele recua e depois dispara num sprint. Aparece um aviso antes. Nos primeiros 90 segundos os sprints são mais espaçados.",
-    "O Dragão Branco é mais resistente (vida ×5; o Jade é ×3), às vezes dá um segundo sprint e usa o Rugido Celestial: a juba se abre, uma onda dissipa seus tiros e ele avança. Depois do rugido ele fica exausto e leva mais dano. A Pincelada interrompe o rugido.",
+    "O Dragão Celestial é mais resistente (vida ×4; o Jade é ×2), às vezes dá um segundo sprint e usa o Rugido Celestial: a juba se abre, uma onda dissipa seus tiros e ele avança. Depois do rugido ele fica exausto e leva mais dano. A Pincelada interrompe o rugido. Nele, as dificuldades abrem uma de cada vez: a Sumi depois de vencê-lo na Aguada e o Nanquim depois de vencê-lo na Sumi.",
     "A vida das partes cresce com o tempo e a cada parte destruída. O “Vida ×” no topo mostra o quanto.",
     "O número branco em cima de uma parte é a vida que falta nela."] },
   { titulo: "Botões", itens: [
