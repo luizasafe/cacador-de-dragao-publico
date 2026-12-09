@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.49.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.49.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.49.1", itens: ["Todo baú de melhoria agora traz pelo menos uma evolução de arma (quando você ainda tem alguma para evoluir)."] },
   { versao: "1.49.0", itens: ["FORMA SUPREMA para as armas do herói: Tinta, Respingos e Traço agora têm 4 evoluções únicas, como as armas cinzas e azuis.", "Obra-Prima (Tinta): gotas que perseguem o dragão e críticos que explodem. Dilúvio de Tinta (Respingos): cada gota que acerta espirra gotinhas. Traço Eterno (Traço): traço gigante que rebate nas bordas e corta o dragão várias vezes.", "O tiro das 3 armas ganha o brilho dourado quando está na Forma Suprema."] },
   { versao: "1.48.0", itens: ["FORMA SUPREMA: as armas Básicas (cinzas) e Avançadas (azuis) ganharam um 4º nível de evolução, único em cada arma. Machado do Carrasco, Mil Lâminas, Avalanche, Tormenta de Bumerangues, Praga Negra, Lança Celeste, Balista Demolidora, Besta Fantasma, Era Glacial, Chuva Infinita e Campo Devastador.", "A carta da Forma Suprema é dourada, e a arma ganha um brilho dourado nos tiros ao ser evoluída."] },
   { versao: "1.47.3", itens: ["Dificuldades do Dragão de Jade: agora ele tem progressão própria, como o Celestial. Ao acordar o Jade (vencendo o Fogo no Nanquim), só a Aguada abre; vencer o Jade na Aguada libera a Sumi, e vencê-lo na Sumi libera o Nanquim. Antes o Jade abria todas as dificuldades de uma vez, pelo progresso do Fogo.", "⚠ Quem já jogou o Jade numa dificuldade continua com ela. Quem tinha Sumi ou Nanquim abertas no Jade só pelo progresso do Fogo, sem ter jogado nelas, vai vê-las trancadas até vencer o Jade na dificuldade anterior."] },
@@ -222,7 +223,7 @@ const indiceArma = nome => ARMAS.findIndex(a => a.nome === nome);
 //   guia (tiro persegue), geloRaio (+vizinhas congeladas), estilhaco (parte congelada que morre explode), rec (filhas também se dividem), cacho (minas explodem em cacho),
 //   respinga (cada acerto espirra N gotinhas), renova (o tiro que quica recupera os furos a cada rebatida).
 const MAX_NIV_ARMA = 3;
-const PIEDADE_EVO = 2;                              // depois de quantos baús de melhoria sem nenhuma evolução de arma Básica/Avançada o próximo é obrigado a trazer uma (0 = desliga)
+const PIEDADE_EVO = 0;                              // depois de quantos baús de melhoria sem nenhuma evolução de arma o próximo é obrigado a trazer uma (0 = TODO baú de melhoria traz pelo menos uma evolução, se houver alguma disponível; null = desliga)
 const PIEDADE = 2;                                  // depois de quantos baús de melhoria sem nenhuma clássica o próximo é obrigado a trazer uma
 const EVO = {
   "Tinta": { niveis: [
@@ -924,7 +925,7 @@ function montarEscolha(q) {
   const cartas = [], naTela = [], pool = embaralhar(opcoesMelhoria());
   // Sorteio livre. Só há "piedade": se os últimos baús de melhoria vieram sem nenhuma das 4 clássicas (Dano, Cadência, Recuo, Perfuração), o próximo traz uma.
   if (q.tipo !== "arma" && semClassica >= PIEDADE) { const ip = pool.findIndex(c => c.principal); if (ip >= 0) cartas.push(pool.splice(ip, 1)[0]); }
-  if (q.tipo !== "arma" && PIEDADE_EVO && semEvo >= PIEDADE_EVO) { const ie = pool.findIndex(c => c.baixa); if (ie >= 0) cartas.push(pool.splice(ie, 1)[0]); }   // piedade da evolução (Básicas e Avançadas)
+  if (q.tipo !== "arma" && PIEDADE_EVO !== null && semEvo >= PIEDADE_EVO) { const ie = pool.findIndex(c => c.baixa); if (ie >= 0) cartas.push(pool.splice(ie, 1)[0]); }   // piedade da evolução (Básicas e Avançadas)
   for (let k = cartas.length; k < 3; k++) {
     const i = q.tipo === "arma" ? sortearArma(naTela) : null;   // baú de arma: cartas de arma; baú de melhoria: cartas de melhoria
     if (q.tipo === "arma" && i === null) break;                // baú azul só tem armas: se faltarem armas, mostra menos cartas (nunca melhorias)
