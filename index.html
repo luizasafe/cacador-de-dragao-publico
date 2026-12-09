@@ -56,9 +56,11 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.47.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.49.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.49.0", itens: ["FORMA SUPREMA para as armas do herói: Tinta, Respingos e Traço agora têm 4 evoluções únicas, como as armas cinzas e azuis.", "Obra-Prima (Tinta): gotas que perseguem o dragão e críticos que explodem. Dilúvio de Tinta (Respingos): cada gota que acerta espirra gotinhas. Traço Eterno (Traço): traço gigante que rebate nas bordas e corta o dragão várias vezes.", "O tiro das 3 armas ganha o brilho dourado quando está na Forma Suprema."] },
+  { versao: "1.48.0", itens: ["FORMA SUPREMA: as armas Básicas (cinzas) e Avançadas (azuis) ganharam um 4º nível de evolução, único em cada arma. Machado do Carrasco, Mil Lâminas, Avalanche, Tormenta de Bumerangues, Praga Negra, Lança Celeste, Balista Demolidora, Besta Fantasma, Era Glacial, Chuva Infinita e Campo Devastador.", "A carta da Forma Suprema é dourada, e a arma ganha um brilho dourado nos tiros ao ser evoluída."] },
   { versao: "1.47.3", itens: ["Dificuldades do Dragão de Jade: agora ele tem progressão própria, como o Celestial. Ao acordar o Jade (vencendo o Fogo no Nanquim), só a Aguada abre; vencer o Jade na Aguada libera a Sumi, e vencê-lo na Sumi libera o Nanquim. Antes o Jade abria todas as dificuldades de uma vez, pelo progresso do Fogo.", "⚠ Quem já jogou o Jade numa dificuldade continua com ela. Quem tinha Sumi ou Nanquim abertas no Jade só pelo progresso do Fogo, sem ter jogado nelas, vai vê-las trancadas até vencer o Jade na dificuldade anterior."] },
   { versao: "1.47.2", itens: ["Dragão Celestial: a liberação agora vem só do progresso salvo (vitória no Jade no Nanquim, ou já ter jogado nele), como o Jade. Antes havia uma marca separada no aparelho que não entrava no exportar/importar e deixava o Celestial aberto mesmo com um save novo.", "⚠ ATENÇÃO: se você tinha o Celestial liberado sem nunca ter vencido o Jade no Nanquim nem jogado nele, ele volta a ficar trancado e pode parecer que você perdeu o progresso dele. Se for o seu caso, vença o Jade no Nanquim para liberá-lo de novo. Se você já tinha jogado no Celestial, nada muda."] },
   { versao: "1.47.0", itens: ["Mesmo dano em qualquer aparelho: o jogo agora calcula os tiros em passos de 1/60 s, então quem joga a 30 FPS causa o mesmo dano de quem joga a 60 FPS (antes, a 30 FPS o dano podia cair até quase pela metade).", "O primeiro baú da partida agora é sempre azul (arma) e os primeiros baús têm só 30% da vida de antes, para a partida começar mais rápida."] },
@@ -209,48 +211,73 @@ function armaDoHeroi(h) {                          // arma inicial que vale agor
 }
 const indiceArma = nome => ARMAS.findIndex(a => a.nome === nome);
 // Evolução de cada arma: aparece nos baús de melhoria, só para armas que você já tem.
-// Formato antigo: um efeito só, que soma de novo a cada nível (Tinta, Respingos, Traço e as armas Míticas e Heróicas).
-// Formato novo ("niveis"): uma lista com os 3 níveis, cada um com nome, texto e efeitos próprios; os efeitos dos níveis já pegos se somam. Usado nas armas Básicas e Avançadas.
+// Formato antigo: um efeito só, que soma de novo a cada nível (as armas Míticas e Heróicas).
+// Formato novo ("niveis"): uma lista com os 4 níveis (o 4º é a FORMA SUPREMA), cada um com nome, texto e efeitos próprios; os efeitos dos níveis já pegos se somam. Usado nas armas Básicas e Avançadas e nas 3 armas iniciais do herói (Tinta, Respingos e Traço).
 // Efeitos possíveis: dano (+% do dano), cad (% mais rápido), n (tiros a mais), furos (partes furadas a mais), explode (+% do raio), crit (+ chance de crítico),
 //   MARCAS: mVeneno / mGelo / mQueima (1 = os tiros aplicam essa marca na parte) e cVeneno / cGelo / cQueima (+% de dano contra partes com essa marca), critM (+ chance de crítico contra partes com qualquer marca),
 //   ESPECIAIS: volta (+% de dano na volta do Bumerangue), recua (px que o dragão recua a cada parte furada), boom (explosão no 1º acerto, em fração do dano), geloArea (marca de gelo nas vizinhas),
 //   contagio (o veneno salta para as vizinhas quando a parte morre), filhaDano (flechas filhas mais fortes).
+//   FORMA SUPREMA (4º nível): larg (+tamanho do tiro), critBoom (crítico explode), nova (a cada N disparos, círculo de adagas), quica (tiro rebate nas bordas), ciclos (viagens extras do Bumerangue),
+//   venenoDps (+% de veneno), peste (parte envenenada que morre solta nuvem tóxica), colosso (a cada N disparos, tiro gigante), boomTodos/boomR (explosão em todo acerto e raio extra),
+//   guia (tiro persegue), geloRaio (+vizinhas congeladas), estilhaco (parte congelada que morre explode), rec (filhas também se dividem), cacho (minas explodem em cacho),
+//   respinga (cada acerto espirra N gotinhas), renova (o tiro que quica recupera os furos a cada rebatida).
 const MAX_NIV_ARMA = 3;
 const PIEDADE_EVO = 2;                              // depois de quantos baús de melhoria sem nenhuma evolução de arma Básica/Avançada o próximo é obrigado a trazer uma (0 = desliga)
 const PIEDADE = 2;                                  // depois de quantos baús de melhoria sem nenhuma clássica o próximo é obrigado a trazer uma
 const EVO = {
-  "Tinta": { desc: "atira 12% mais rápido", cad: 0.12 },
-  "Respingos": { desc: "+1 gota por disparo", n: 1 },
-  "Traço": { desc: "fura +1 parte", furos: 1 },
+  "Tinta": { niveis: [
+    { nome: "Tinta Grossa", desc: "+30% de dano e atira 10% mais rápido.", dano: 0.3, cad: 0.1 },
+    { nome: "Tinta Corrosiva", desc: "A tinta envenena a parte e causa +15% de dano.", mVeneno: 1, dano: 0.15 },
+    { nome: "Gota Gêmea", desc: "+1 gota por disparo, +10% de chance de crítico e +40% de dano em partes envenenadas.", n: 1, crit: 0.1, cVeneno: 0.4 },
+    { nome: "Obra-Prima", desc: "+2 gotas, +50% de dano e atira 20% mais rápido. As gotas perseguem o dragão e todo acerto crítico explode em área.", n: 2, dano: 0.5, cad: 0.2, guia: 1, critBoom: 0.6 }
+  ] },
+  "Respingos": { niveis: [
+    { nome: "Mais Tinta", desc: "+1 gota por disparo e +20% de dano.", n: 1, dano: 0.2 },
+    { nome: "Respingo Ardente", desc: "As gotas incendeiam a parte (queimadura) e causam +20% de dano.", mQueima: 1, dano: 0.2 },
+    { nome: "Chuva de Tinta", desc: "+2 gotas, atira 15% mais rápido e +50% de dano em partes queimando.", n: 2, cad: 0.15, cQueima: 0.5 },
+    { nome: "Dilúvio de Tinta", desc: "+3 gotas, +40% de dano e atira 15% mais rápido. Toda gota que acerta espirra 2 gotinhas em volta.", n: 3, dano: 0.4, cad: 0.15, respinga: 2 }
+  ] },
+  "Traço": { niveis: [
+    { nome: "Pincelada Larga", desc: "+50% de dano e fura +1 parte.", dano: 0.5, furos: 1 },
+    { nome: "Traço Gélido", desc: "Marca a parte com gelo, causa +20% de dano e atira 15% mais rápido.", mGelo: 1, dano: 0.2, cad: 0.15 },
+    { nome: "Traço Gêmeo", desc: "Atira +1 traço, +25% de chance de crítico e +50% de dano em partes congeladas.", n: 1, crit: 0.25, cGelo: 0.5 },
+    { nome: "Traço Eterno", desc: "Traço GIGANTE: +60% de dano e fura +3 partes. Ele rebate nas bordas da tela por 2 segundos, cortando o dragão de novo a cada volta, e todo acerto crítico explode.", dano: 0.6, furos: 3, larg: 4, quica: 1, renova: 1, critBoom: 0.6 }
+  ] },
   "Machado de Arremesso": { niveis: [
     { nome: "Gume Pesado", desc: "+50% de dano e fura +1 parte.", dano: 0.5, furos: 1 },
     { nome: "Golpe Cruel", desc: "+25% de chance de crítico e +60% de dano em partes congeladas ou envenenadas.", crit: 0.25, cGelo: 0.6, cVeneno: 0.6 },
-    { nome: "Machado Gêmeo", desc: "Arremessa +1 machado por vez e causa +20% de dano.", n: 1, dano: 0.2 }
+    { nome: "Machado Gêmeo", desc: "Arremessa +1 machado por vez e causa +20% de dano.", n: 1, dano: 0.2 },
+    { nome: "Machado do Carrasco", desc: "Machado GIGANTE: +80% de dano e fura +3 partes. Todo acerto crítico explode em área.", dano: 0.8, furos: 3, larg: 5, critBoom: 0.8 }
   ] },
   "Adagas Rápidas": { niveis: [
     { nome: "Par de Adagas", desc: "+1 adaga por disparo e +10% de dano.", n: 1, dano: 0.1 },
     { nome: "Lâminas Envenenadas", desc: "As adagas envenenam a parte, causam +20% de dano e ganham +15% de chance de crítico.", mVeneno: 1, dano: 0.2, crit: 0.15 },
-    { nome: "Tempestade de Aço", desc: "+1 adaga e +25% de dano em partes envenenadas.", n: 1, cVeneno: 0.25 }
+    { nome: "Tempestade de Aço", desc: "+1 adaga e +25% de dano em partes envenenadas.", n: 1, cVeneno: 0.25 },
+    { nome: "Mil Lâminas", desc: "+2 adagas, atira 20% mais rápido e +40% de dano. A cada 12 disparos, uma explosão de 20 adagas em círculo.", n: 2, cad: 0.2, dano: 0.4, nova: 12 }
   ] },
   "Funda de Pedras": { niveis: [
     { nome: "Pedras Maiores", desc: "+2 pedras por tiro e +25% de dano.", n: 2, dano: 0.25 },
     { nome: "Pedras Ardentes", desc: "As pedras incendeiam a parte (queimadura) e causam +20% de dano.", mQueima: 1, dano: 0.2 },
-    { nome: "Chuva de Pedras", desc: "+3 pedras, 15% mais rápida e +50% de dano em partes queimando.", n: 3, cad: 0.15, cQueima: 0.5 }
+    { nome: "Chuva de Pedras", desc: "+3 pedras, 15% mais rápida e +50% de dano em partes queimando.", n: 3, cad: 0.15, cQueima: 0.5 },
+    { nome: "Avalanche", desc: "+3 pedras, +40% de dano e fura +2 partes. As pedras quicam nas bordas da tela por 2 segundos.", n: 3, dano: 0.4, furos: 2, quica: 1 }
   ] },
   "Lança de Caça": { niveis: [
     { nome: "Ponta de Aço", desc: "+60% de dano e fura +2 partes.", dano: 0.6, furos: 2 },
     { nome: "Arremesso Brutal", desc: "Cada parte furada empurra o dragão 5 px para trás. Atira 25% mais rápido.", recua: 5, cad: 0.25 },
-    { nome: "Lança Real", desc: "Fura +6 partes e causa +80% de dano.", furos: 6, dano: 0.8 }
+    { nome: "Lança Real", desc: "Fura +6 partes e causa +80% de dano.", furos: 6, dano: 0.8 },
+    { nome: "Lança Celeste", desc: "+30% de dano. Todo 4º arremesso é um COLOSSO: lança gigante com 4x o dano, que fura o dragão inteiro.", dano: 0.3, colosso: 4 }
   ] },
   "Balista": { niveis: [
     { nome: "Virote Pesado", desc: "+40% de dano e fura +2 partes.", dano: 0.4, furos: 2 },
     { nome: "Virote Explosivo", desc: "Ao acertar a primeira parte, explode em área com 40% do dano do tiro.", boom: 0.4 },
-    { nome: "Balista de Cerco", desc: "Atira 25% mais rápido e causa +40% de dano.", cad: 0.25, dano: 0.4 }
+    { nome: "Balista de Cerco", desc: "Atira 25% mais rápido e causa +40% de dano.", cad: 0.25, dano: 0.4 },
+    { nome: "Balista Demolidora", desc: "+30% de dano e fura +1 parte. O virote explode em CADA parte que fura, com explosão 50% maior.", dano: 0.3, furos: 1, boomTodos: 1, boomR: 0.5, boom: 0.3 }
   ] },
   "Besta Repetidora": { niveis: [
     { nome: "Gatilho Rápido", desc: "Atira 15% mais rápido e +20% de dano.", cad: 0.15, dano: 0.2 },
     { nome: "Virotes Duplos", desc: "Dispara +1 virote por rajada.", n: 1 },
-    { nome: "Mira Mortal", desc: "+20% de dano, 10% mais rápida e +40% de chance de crítico em partes marcadas (gelo, veneno ou queimadura).", dano: 0.2, cad: 0.1, critM: 0.4 }
+    { nome: "Mira Mortal", desc: "+20% de dano, 10% mais rápida e +40% de chance de crítico em partes marcadas (gelo, veneno ou queimadura).", dano: 0.2, cad: 0.1, critM: 0.4 },
+    { nome: "Besta Fantasma", desc: "+2 virotes por rajada, atira 20% mais rápido e +30% de dano. Os virotes perseguem as partes do dragão.", n: 2, cad: 0.2, dano: 0.3, guia: 1 }
   ] },
   "Cajado de Fogo": { desc: "explosão 30% maior", explode: 0.3 },
   "Sopro de Dragão": { desc: "+1 chama por sopro", n: 1 },
@@ -264,27 +291,32 @@ const EVO = {
   "Bumerangue": { niveis: [
     { nome: "Bumerangue Pesado", desc: "+50% de dano e fura +1 parte em cada viagem.", dano: 0.5, furos: 1 },
     { nome: "Bumerangue Gélido", desc: "Marca a parte com gelo e atira +1 bumerangue.", mGelo: 1, n: 1 },
-    { nome: "Retorno Cortante", desc: "Na volta causa +100% de dano. Atira 20% mais rápido.", volta: 1, cad: 0.2 }
+    { nome: "Retorno Cortante", desc: "Na volta causa +100% de dano. Atira 20% mais rápido.", volta: 1, cad: 0.2 },
+    { nome: "Tormenta de Bumerangues", desc: "+1 bumerangue e +60% de dano. Atravessa tudo e faz 3 viagens de ida e volta antes de sumir.", n: 1, dano: 0.6, ciclos: 2 }
   ] },
   "Dardos Venenosos": { niveis: [
     { nome: "Veneno Forte", desc: "O veneno dura 50% mais e os dardos causam +50% de dano.", venenoDur: 0.5, dano: 0.5 },
     { nome: "Peçonha Letal", desc: "+1 dardo por disparo e +70% de dano em partes já envenenadas.", n: 1, cVeneno: 0.7 },
-    { nome: "Epidemia", desc: "Quando uma parte envenenada morre, o veneno salta para as vizinhas. Atira 20% mais rápido.", contagio: 1, cad: 0.2 }
+    { nome: "Epidemia", desc: "Quando uma parte envenenada morre, o veneno salta para as vizinhas. Atira 20% mais rápido.", contagio: 1, cad: 0.2 },
+    { nome: "Praga Negra", desc: "+2 dardos e +40% de dano. O veneno dura o dobro e fere mais. Parte envenenada que morre solta uma nuvem tóxica.", n: 2, dano: 0.4, venenoDur: 1, venenoDps: 1, peste: 1 }
   ] },
   "Lança de Gelo": { niveis: [
     { nome: "Gelo Profundo", desc: "A lentidão dura 50% mais e causa +40% de dano.", gelo: 0.5, dano: 0.4 },
     { nome: "Estilhaçar", desc: "+60% de dano em partes congeladas e fura +2 partes.", cGelo: 0.6, furos: 2 },
-    { nome: "Nevasca", desc: "Congela também as partes vizinhas do acerto e atira +1 lança em leque.", geloArea: 1, n: 1 }
+    { nome: "Nevasca", desc: "Congela também as partes vizinhas do acerto e atira +1 lança em leque.", geloArea: 1, n: 1 },
+    { nome: "Era Glacial", desc: "+1 lança, +40% de dano, congela mais partes e a lentidão dura o dobro. Parte congelada que morre se estilhaça em cadeia.", n: 1, dano: 0.4, gelo: 1, geloRaio: 2, estilhaco: 1 }
   ] },
   "Flecha Dividida": { niveis: [
     { nome: "Aljava Cheia", desc: "Ao dividir, vira +2 flechas. +30% de dano.", filhas: 2, dano: 0.3 },
     { nome: "Flechas Afiadas", desc: "As flechas filhas causam +25% do dano da principal. Atira 20% mais rápido.", filhaDano: 0.25, cad: 0.2 },
-    { nome: "Chuva de Flechas", desc: "Ao dividir, +2 flechas. Todas causam +50% de dano em partes marcadas (gelo, veneno ou queimadura).", filhas: 2, cGelo: 0.5, cVeneno: 0.5, cQueima: 0.5 }
+    { nome: "Chuva de Flechas", desc: "Ao dividir, +2 flechas. Todas causam +50% de dano em partes marcadas (gelo, veneno ou queimadura).", filhas: 2, cGelo: 0.5, cVeneno: 0.5, cQueima: 0.5 },
+    { nome: "Chuva Infinita", desc: "+30% de dano e atira 15% mais rápido. As flechas filhas também se dividem, em +3 flechas cada.", dano: 0.3, cad: 0.15, rec: 1 }
   ] },
   "Minas de Tinta": { niveis: [
     { nome: "Minas Maiores", desc: "Explosão 40% maior e +40% de dano.", explode: 0.4, dano: 0.4 },
     { nome: "Campo Minado", desc: "+2 minas por vez e planta 25% mais rápido.", n: 2, cad: 0.25 },
-    { nome: "Mina Incendiária", desc: "A explosão incendeia as partes atingidas (queimadura) e causa +30% de dano.", mQueima: 1, dano: 0.3 }
+    { nome: "Mina Incendiária", desc: "A explosão incendeia as partes atingidas (queimadura) e causa +30% de dano.", mQueima: 1, dano: 0.3 },
+    { nome: "Campo Devastador", desc: "+2 minas, +40% de dano e explosão 30% maior. Cada mina explode em cacho: 5 explosões ao redor.", n: 2, dano: 0.4, explode: 0.3, cacho: 5 }
   ] },
   "Buraco Negro": { desc: "+30% de dano", dano: 0.3 },
   "Nuvem Tóxica": { desc: "nuvem 30% maior", area: 0.3 },
@@ -300,6 +332,8 @@ const evo = (A, k) => {                            // efeito total k da arma A
   let s = 0; for (let i = 0; i < n; i++) s += E.niveis[i][k] || 0;   // formato novo: soma os níveis já pegos
   return s;
 };
+const maxNiv = A => EVO[A.nome].niveis ? EVO[A.nome].niveis.length : MAX_NIV_ARMA;   // níveis de evolução da arma: 4 nas armas do herói, Básicas e Avançadas (o 4º é a Forma Suprema) e 3 nas outras
+const supDe = A => { const E = EVO[A.nome]; return !!(E && E.niveis) && (nivArma[A.nome] || 0) >= E.niveis.length; };   // a arma já está na Forma Suprema?
 const cadEvo = A => EVO[A.nome].niveis ? Math.max(0.25, 1 - evo(A, "cad")) : Math.pow(1 - (EVO[A.nome].cad || 0), nivArma[A.nome] || 0);   // multiplicador do tempo entre tiros
 // Melhorias: cada uma tem um nome, uma descrição e uma função que muda o estado do jogo
 const MELHORIAS = [
@@ -379,7 +413,7 @@ function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
 // ===== 4. ESTADO =====
 const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabeça e o máximo que ela recua
 let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal, semEvo;
-let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0;   // estado das armas novas (zerado em reiniciar)
+let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0, contTiros = {}, retardos = [];   // estado das armas novas (zerado em reiniciar)
 let rug = { est: 0, t: 0, prox: 30, hx: 0, hy: 0, raio: 0 }, duplaFeita = false, prepAtual = SPRINT.prep;   // Rugido Celestial do Branco (est: 0 nada, 1 anúncio, 2 onda, 3 vulnerável) e sprint duplo
 const sprDe = () => Object.assign({}, SPRINT, DRAGOES[dragaoSel].sprint || {});   // sprint do dragão atual: o padrão, com os ajustes próprios dele
 const _t = [65,115,97,102,101,32,76,117,105,122,32,82,97,109,97,108,104,111,32,84,101,105,120,101,105,114,97,124,67,97,99,97,100,111,114,32,100,101,32,68,114,97,103,97,111,124,50,48,50,54,45,49,50,45,48,55], _e = [3834252454, 1503962976];
@@ -390,7 +424,7 @@ let _ok = _v();
 function reiniciar() {
   _ok = _v();
   montarCaminho(DRAGOES[dragaoSel].rota);
-  balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0;
+  balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = [];
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
   meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0];   // armas que você já pegou; começa com a arma inicial escolhida para o herói
   nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = SKILL.cargas; congelado = 0; nivArma = {}; semEvo = 0; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
@@ -767,12 +801,22 @@ function atirar(A, buff) {   // buff = 1.2 na arma principal (+20% em tudo)
   if (A.mina) { plantarMinas(A, buff); return; }
   if (A.lob) { lancarLob(A, buff); return; }
   const abre = evo(A, "n") > 0 ? Math.max(A.abre, 0.1) : A.abre;   // tiros extras de uma evolução abrem um leque mínimo (senão ficariam um em cima do outro)
+  const cNova = evo(A, "nova"), cColosso = evo(A, "colosso"), nT = (cNova > 0 || cColosso > 0) ? (contTiros[A.nome] = (contTiros[A.nome] || 0) + 1) : 0;   // conta os disparos (Forma Suprema das Adagas e da Lança)
+  const colosso = cColosso > 0 && nT % cColosso === 0, quica = evo(A, "quica") > 0, guia = evo(A, "guia") > 0, ciclos = evo(A, "ciclos");
   for (let k = 0; k < A.n + evo(A, "n"); k++) {
     const ang = mira + (Math.random() - 0.5) * abre;
-    balas.push({ x: CX + Math.cos(ang) * 28, y: CY + Math.sin(ang) * 28, vx: Math.cos(ang) * A.vel * buff, vy: Math.sin(ang) * A.vel * buff,
-                 vida: A.duracao || 99, dano: A.dano * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS, explode: (A.explode || 0) * (1 + evo(A, "explode")) * buff, furos: (A.atravessa || 1) + furosExtra + evo(A, "furos"), acertou: new Set(), rastro: [], giro: 0, arma: A });
+    const b = { x: CX + Math.cos(ang) * 28, y: CY + Math.sin(ang) * 28, vx: Math.cos(ang) * A.vel * buff, vy: Math.sin(ang) * A.vel * buff,
+                vida: quica ? 2.2 : guia ? 2.5 : (A.duracao || 99), dano: A.dano * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS, explode: (A.explode || 0) * (1 + evo(A, "explode")) * buff, furos: (A.atravessa || 1) + furosExtra + evo(A, "furos"), acertou: new Set(), rastro: [], giro: 0, idade: 0, larg: (A.larg || 3) + evo(A, "larg"), arma: A };   // idade: o Bumerangue precisa dela para voltar (sem ela virava NaN e ele nunca retornava)
+    if (colosso) { b.dano *= 4; b.larg = 12; b.furos = 99; }   // Lança Celeste: o COLOSSO fura o dragão inteiro
+    b.furos0 = b.furos;                                         // guarda os furos iniciais (Traço Eterno recupera a cada rebatida)
+    if (quica) b.quica = true;                                  // Avalanche e Traço Eterno: o tiro rebate nas bordas
+    if (guia) b.guia = true;                                    // Besta Fantasma: o virote persegue o dragão
+    if (ciclos > 0) { b.ciclos = ciclos; b.furos = 99; }        // Tormenta de Bumerangues: atravessa tudo e faz viagens extras de ida e volta
+    balas.push(b);
     faisca(CX + Math.cos(ang) * 28, CY + Math.sin(ang) * 28, corDe(A), 1, 70, 0.18, 1.4);   // faísca na ponta do pincel
   }
+  if (colosso) { efeitos.push({ x: CX, y: CY, r: 46, t: 0.3, est: "supremo" }); som("pincelada"); tremor = Math.max(tremor, 2.5); }
+  if (cNova > 0 && nT % cNova === 0) novaLaminas(A, buff);   // Mil Lâminas
 }
 // Ira de Zeus: a cada disparo, n raios caem do alto da tela sobre partes vivas que estão visíveis (sem precisar mirar); as vizinhas levam metade do dano
 function trovoada(A, buff) {
@@ -806,7 +850,7 @@ function quicar(b) {
   const m = 10; let bateu = false;
   if ((b.x < m && b.vx < 0) || (b.x > W - m && b.vx > 0)) { b.vx = -b.vx; bateu = true; }
   if ((b.y < m && b.vy < 0) || (b.y > H - m && b.vy > 0)) { b.vy = -b.vy; bateu = true; }
-  if (bateu) { b.acertou.clear(); faisca(b.x, b.y, "#ffd35a", 6, 110, 0.3, 1.6); }
+  if (bateu) { b.acertou.clear(); if (b.furos0 !== undefined && evo(b.arma, "renova") > 0) b.furos = b.furos0; faisca(b.x, b.y, "#ffd35a", 6, 110, 0.3, 1.6); }   // Traço Eterno (Suprema): a cada rebatida recupera os furos e corta tudo de novo
 }
 function ferir(p, d, crit, modo) {   // modo (opcional) = dano contínuo/em área: sem som e com número colorido (veja COR_DOT na seção 6B)
   if (!modo) som(crit ? "critico" : "acerto");
@@ -818,11 +862,13 @@ function ferir(p, d, crit, modo) {   // modo (opcional) = dano contínuo/em áre
     respingo(p.x, p.y); som("morte"); tremor = Math.max(tremor, 1.6);   // respingo de tinta, som e tremida leve
     cabeca = Math.max(CAB_MIN, cabeca - SP * recuo);   // cada parte destruída empurra o dragão para trás
     if (p.venT > 0 && temEvo("contagio")) contagiar(p);   // Dardos (nível 3): o veneno salta para as vizinhas
+    if (p.venT > 0 && temEvo("peste")) { nuvens.push({ x: p.x, y: p.y, t: 4, t0: 4, r: 46, dano: (p.venDps || 0) * 0.35, tick: 0.2, seed: Math.random() * 10 }); if (nuvens.length > 9) nuvens.shift(); }   // Praga Negra (Suprema): nuvem tóxica onde a parte envenenada morreu
+    if (p.geloT > 0 && p.estD) estilhacar(p);              // Era Glacial (Suprema): a parte congelada se estilhaça
     if (p.tipo !== "normal") premios.push({ x: p.x, y: p.y, tipo: p.tipo, v: 60 });
   }
 }
 function explodir(x, y, r, d, est) {   // est (opcional): "tinta" (minas) ou "buraco": explosão colorida e sem um som por parte
-  som("explosao"); tremor = Math.max(tremor, 3); faisca(x, y, est === "buraco" ? "#c9a6ff" : est === "tinta" ? "#e8b23a" : "#ffb347", 16, 170, 0.5, 2.2);
+  som("explosao"); tremor = Math.max(tremor, 3); faisca(x, y, est === "buraco" ? "#c9a6ff" : est === "tinta" ? "#e8b23a" : est === "gelo" ? "#bfeaff" : est === "supremo" ? "#ffd34a" : "#ffb347", 16, 170, 0.5, 2.2);
   efeitos.push({ x, y, r, t: 0.3, est });
   for (const p of partes) if (p.viva && Math.hypot(p.x - x, p.y - y) < r + raio(p)) ferir(p, d, false, est);
 }
@@ -841,15 +887,35 @@ function embaralhar(lista) {                       // Fisher-Yates: embaralha de
   for (let i = lista.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [lista[i], lista[j]] = [lista[j], lista[i]]; }
   return lista;
 }
+// FORMA SUPREMA: ao pegar o 4º nível de uma arma Básica ou Avançada, a tela treme, anéis dourados abrem e o nome da forma aparece
+function formaSuprema(A) {
+  som("furia"); tremor = Math.max(tremor, 6);
+  for (const r of [90, 170, 260]) efeitos.push({ x: CX, y: CY, r, t: 0.3, est: "supremo" });
+  textos.push({ x: CX, y: 210, txt: "FORMA SUPREMA", t: 2.4, grande: true, crit: false, cor: "#ffd34a", tam: 26 });
+  textos.push({ x: CX, y: 238, txt: EVO[A.nome].niveis[EVO[A.nome].niveis.length - 1].nome, t: 2.4, grande: false, crit: false, cor: "#fff0b8", tam: 18 });
+  faisca(CX, CY, "#ffd34a", 50, 280, 0.9, 2.4); faisca(CX, CY, "#fff0b8", 30, 180, 0.7, 1.8);
+}
+// Mil Lâminas (Adagas, Forma Suprema): a cada N disparos, 20 adagas saem do herói em círculo
+function novaLaminas(A, buff) {
+  const n = 20, off = Math.random() * 6.283;
+  for (let k = 0; k < n; k++) balas.push(balaBase(A, buff, CX, CY, off + k * 6.283 / n, A.vel * buff, 2));
+  efeitos.push({ x: CX, y: CY, r: 70, t: 0.3, est: "supremo" }); som("pincelada"); tremor = Math.max(tremor, 2);
+}
+// Era Glacial (Lança de Gelo, Forma Suprema): a parte congelada que morre se estilhaça: congela as vizinhas e explode, que podem estilhaçar também (cada onda com 70% do dano)
+function estilhacar(p) {
+  const d = p.estD; p.estD = 0;
+  for (const q of vizinhas(p, 3)) { q.geloT = Math.max(q.geloT || 0, MARCA_GELO); q.estD = Math.max(q.estD || 0, d * 0.7); }
+  explodir(p.x, p.y, 42, d, "gelo");
+}
 // Lista tudo que pode aparecer numa carta de melhoria agora: as melhorias gerais + a evolução de cada arma que você tem (até o nível máximo)
 function opcoesMelhoria() {
   const lista = MELHORIAS.filter(m => !m.ok || m.ok()).map(m => ({ rotulo: "Melhoria", nome: m.nome, desc: m.desc, cor: "#ffc933", principal: !!m.principal, aplicar: m.f }));
   for (const i of meus) {
-    const A = ARMAS[i], nv = nivArma[A.nome] || 0;
-    if (nv >= MAX_NIV_ARMA) continue;
-    const N = EVO[A.nome].niveis;                  // formato novo: cada nível tem nome e texto próprios
-    if (N) lista.push({ rotulo: (nv + 1 === MAX_NIV_ARMA ? "Forma final" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + MAX_NIV_ARMA + ")", nome: N[nv].nome, desc: N[nv].desc, cor: corDe(A), baixa: true, aplicar() { nivArma[A.nome] = nv + 1; } });
-    else lista.push({ rotulo: "Evolução · " + A.curto + " (nível " + (nv + 1) + " de " + MAX_NIV_ARMA + ")", nome: A.curto + ": " + EVO[A.nome].desc, desc: "Só vale para esta arma", cor: corDe(A), aplicar() { nivArma[A.nome] = nv + 1; } });
+    const A = ARMAS[i], nv = nivArma[A.nome] || 0, max = maxNiv(A);
+    if (nv >= max) continue;
+    const N = EVO[A.nome].niveis, ultimo = nv + 1 === max;   // formato novo: cada nível tem nome e texto próprios; o último é a FORMA SUPREMA
+    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) formaSuprema(A); } });
+    else lista.push({ rotulo: "Evolução · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: A.curto + ": " + EVO[A.nome].desc, desc: "Só vale para esta arma", cor: corDe(A), aplicar() { nivArma[A.nome] = nv + 1; } });
   }
   return lista;
 }
@@ -893,7 +959,7 @@ function distSeg(px, py, ax, ay, bx, by) {          // distância de um ponto a 
 }
 function balaBase(A, buff, x, y, ang, vel, vida) {  // um tiro completo (igual aos de atirar), usado pelas armas novas
   const f = (A.atravessa || 1) + furosExtra + evo(A, "furos");
-  return { x, y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida, dano: danoDe(A, buff), explode: 0, furos: f, furos0: f, acertou: new Set(), rastro: [], giro: 0, idade: 0, arma: A };
+  return { x, y, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, vida, dano: danoDe(A, buff), explode: 0, furos: f, furos0: f, acertou: new Set(), rastro: [], giro: 0, idade: 0, larg: (A.larg || 3) + evo(A, "larg"), arma: A };
 }
 
 // Bumerangue: vai por "ida" segundos, limpa a lista de partes acertadas e volta até o herói: dá para acertar a mesma parte duas vezes
@@ -904,7 +970,12 @@ function tickBumerangue(b, dt) {
   if (b.volta) {
     const dx = CX - b.x, dy = CY - b.y, d = Math.hypot(dx, dy) || 1, v = Math.hypot(b.vx, b.vy);
     b.vx = dx / d * v; b.vy = dy / d * v;
-    if (d < 20) b.vida = 0;
+    if (d < 20) {
+      if (b.ciclos > 0) {                          // Tormenta de Bumerangues (Suprema): chegou no herói e sai de novo, na direção da mira
+        b.ciclos--; b.volta = false; b.idade = 0; b.acertou.clear(); b.furos = b.furos0; b.vida = b.arma.duracao;
+        b.vx = Math.cos(mira) * v; b.vy = Math.sin(mira) * v; faisca(b.x, b.y, "#ffd34a", 6, 100, 0.3, 1.7);
+      } else b.vida = 0;
+    }
   }
 }
 // MARCAS nas partes do dragão: gelo (geloT), veneno (venT) e queimadura (queT). Quem aplica: Dardos (veneno), Lança de Gelo (gelo) e as evoluções com mVeneno, mGelo e mQueima.
@@ -925,20 +996,29 @@ function efeitoAcerto(b, p) {
   const A = b.arma;
   if ((A.veneno || evo(A, "mVeneno") > 0) && p.viva) {
     p.venT = Math.max(p.venT || 0, (A.veneno ? A.veneno.dur : 3) * (1 + evo(A, "venenoDur")));
-    p.venDps = Math.max(p.venDps || 0, b.dano * (A.veneno ? A.veneno.mult : 2));
+    p.venDps = Math.max(p.venDps || 0, b.dano * (A.veneno ? A.veneno.mult : 2) * (1 + evo(A, "venenoDps")));
   }
   if (evo(A, "mQueima") > 0 && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, b.dano * 1.5); }
   if (evo(A, "mGelo") > 0 && p.viva) { p.geloT = MARCA_GELO; faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5); }   // marca de gelo sem lentidão (Bumerangue Gélido)
   if (evo(A, "recua") > 0) cabeca = Math.max(CAB_MIN, cabeca - evo(A, "recua"));                                  // Lança (nível 2): cada parte furada empurra o dragão
+  if (evo(A, "respinga") > 0 && !b.filha && balas.length < 300) {   // Dilúvio de Tinta (Suprema): cada gota que acerta espirra gotinhas em volta (com 45% do dano; as gotinhas não espirram de novo)
+    const n = evo(A, "respinga"), a0 = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy);
+    for (let k = 0; k < n; k++) {
+      const c = balaBase(A, 1, p.x, p.y, a0 + (k - (n - 1) / 2) * 1.3 + (Math.random() - 0.5) * 0.6, v * 0.8, 0.9);
+      c.dano = b.dano * 0.45; c.furos = c.furos0 = 1; c.filha = 1; c.acertou.add(p.i); balas.push(c);
+    }
+    faisca(p.x, p.y, "#ffd34a", 4, 90, 0.3, 1.6);
+  }
   if (A.gelo) {
     lentoT = Math.max(lentoT, A.gelo * (1 + evo(A, "gelo"))); p.geloT = MARCA_GELO; faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5);
-    if (evo(A, "geloArea") > 0) for (const q of vizinhas(p)) q.geloT = MARCA_GELO;                                  // Nevasca: congela as vizinhas
+    if (evo(A, "geloArea") > 0) for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; if (evo(A, "estilhaco") > 0) q.estD = Math.max(q.estD || 0, b.dano * 0.5); }   // Nevasca: congela as vizinhas (na Era Glacial, mais vizinhas)
+    if (evo(A, "estilhaco") > 0) p.estD = Math.max(p.estD || 0, b.dano * 0.9);   // Era Glacial (Suprema): a parte congelada guarda o dano do estilhaço
   }
-  if (A.divide && !b.filha) {                       // ao furar a primeira parte, vira 3 flechas em leque (cada uma com 60% do dano)
-    const n = 3 + evo(A, "filhas"), ang = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy);
+  if (A.divide && (!b.filha || (b.filha === 1 && evo(A, "rec") > 0))) {   // ao furar a primeira parte, vira 3 flechas em leque (cada uma com 60% do dano); na Chuva Infinita as filhas (filha = 1) também se dividem em netas (filha = 2)
+    const neta = !!b.filha, n = neta ? 3 : 3 + evo(A, "filhas"), ang = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy);
     for (let k = 0; k < n; k++) {
       const c = balaBase(A, 1, p.x, p.y, ang + (k - (n - 1) / 2) * 0.4, v, 1.6);
-      c.dano = b.dano * (0.6 + evo(A, "filhaDano")); c.furos = c.furos0 = 2 + furosExtra; c.filha = true; c.acertou.add(p.i); balas.push(c);
+      c.dano = b.dano * (neta ? 0.55 : 0.6 + evo(A, "filhaDano")); c.furos = c.furos0 = (neta ? 1 : 2) + furosExtra; c.filha = neta ? 2 : 1; c.acertou.add(p.i); balas.push(c);
     }
     faisca(p.x, p.y, "#4aa3ff", 8, 120, 0.3, 1.6); b.vida = 0;
   }
@@ -967,11 +1047,11 @@ function plantarMinas(A, buff) {
     for (let tent = 0; tent < 12; tent++) {
       const q = pontoNoCaminho(Math.min(TOTAL, cabeca + 20 + Math.random() * 380));
       if (q.x < 14 || q.x > W - 14 || q.y < 60 || q.y > H - 70 || Math.hypot(q.x - CX, q.y - CY) < 50) continue;
-      minas.push({ x: q.x, y: q.y, t: 0, vida: 40, dano: d, r: A.explode * (1 + evo(A, "explode")), queima: evo(A, "mQueima") > 0 });
+      minas.push({ x: q.x, y: q.y, t: 0, vida: 40, dano: d, r: A.explode * (1 + evo(A, "explode")), queima: evo(A, "mQueima") > 0, cacho: evo(A, "cacho") });
       faisca(q.x, q.y, "#e8b23a", 4, 60, 0.3, 1.6); break;
     }
   }
-  while (minas.length > 12) minas.shift();
+  while (minas.length > 12 + (evo(A, "cacho") > 0 ? 6 : 0)) minas.shift();
 }
 // Raio Solar: feixe contínuo na direção da mira; fere todas as partes que ele cruza a cada 0,15 s
 function raioSolar(A, buff, dt, i) {
@@ -1045,12 +1125,15 @@ function armasNovas(dt) {
       if (!p.viva || Math.abs(p.x - m.x) > 30 || Math.abs(p.y - m.y) > 30) continue;
       if (Math.hypot(p.x - m.x, p.y - m.y) < raio(p) + 10) {
         explodir(m.x, m.y, m.r, m.dano, "tinta"); m.boom = true;
+        if (m.cacho > 0) for (let k = 0; k < m.cacho; k++) { const ag = k * 6.283 / m.cacho + Math.random() * 0.5; retardos.push({ x: m.x + Math.cos(ag) * m.r * 0.9, y: m.y + Math.sin(ag) * m.r * 0.9, r: m.r * 0.7, dano: m.dano * 0.55, t: 0.12 + k * 0.07 }); }   // Campo Devastador (Suprema): explosões em cacho ao redor
         if (m.queima) for (const q of partes) if (q.viva && Math.hypot(q.x - m.x, q.y - m.y) < m.r + raio(q)) { q.queT = Math.max(q.queT || 0, MARCA_QUEIMA); q.queDps = Math.max(q.queDps || 0, m.dano * 0.4); }   // Mina Incendiária
         break;
       }
     }
   }
   minas = minas.filter(m => !m.boom && m.t < m.vida);
+  for (const e of retardos) { e.t -= dt; if (e.t <= 0) { explodir(e.x, e.y, e.r, e.dano, "tinta"); e.fim = true; } }   // explosões do cacho (com atraso)
+  retardos = retardos.filter(e => !e.fim);
   for (const o of ondasChoque) {                    // Onda de Choque
     o.r += o.vel * dt;
     for (const p of partes) {
@@ -1269,23 +1352,24 @@ function atualizar(dt) {
   }
   }
   for (const b of balas) {
-    if (b.arma.guiada) guiar(b, dt);
+    if (b.arma.guiada || b.guia) guiar(b, dt);
     if (b.arma.bumerangue) tickBumerangue(b, dt);
     b.x += b.vx * dt; b.y += b.vy * dt; b.vida -= dt; b.giro += dt * 16;
-    if (b.arma.quica) quicar(b);
+    if (b.arma.quica || b.quica) quicar(b);
     { const o = b.rastro.length >= 7 ? b.rastro.shift() : {}; o.x = b.x; o.y = b.y; b.rastro.push(o); }   // reaproveita o ponto mais antigo (menos lixo para o coletor de memória)
     if (b.lob) { if (b.vida <= 0) pousarLob(b); continue; }   // Buraco Negro / Nuvem: não acertam nada pelo caminho, só pousam no fim
     if (b.arma.fogo && Math.random() < 0.7) faisca(b.x, b.y, "#ff9a3d", 1, 25, 0.35, 2.2);   // armas de fogo deixam brasas
     for (const p of partes) {
       if (b.vida <= 0) break;
       if (!p.viva || b.acertou.has(p.i) || p.y < -14 || p.y > H + 14 || p.x < -14 || p.x > W + 14) continue;
-      if (Math.hypot(p.x - b.x, p.y - b.y) < raio(p) + (b.arma.larg || 3)) {
+      if (Math.hypot(p.x - b.x, p.y - b.y) < raio(p) + (b.larg || b.arma.larg || 3)) {
         if (b.arma.explode) { explodir(b.x, b.y, b.explode, b.dano); b.vida = 0; }
         else { const A = b.arma, crit = Math.random() < Math.min(0.75, CRIT + bonusCrit + evo(A, "crit") + (marcada(p) ? evo(A, "critM") : 0));
         const d = b.dano * (1 + bonusMarca(A, p) + (b.volta ? evo(A, "volta") : 0));   // evoluções: mais dano contra partes marcadas e na volta do Bumerangue
         ferir(p, crit ? d * (2 + bonusDanoCrit) : d, crit); b.acertou.add(p.i); efeitoAcerto(b, p);
         faisca(b.x, b.y, corDe(b.arma), crit ? 8 : 3, 90, 0.3, 1.5);   // faíscas do impacto
-        if (b.acertou.size === 1 && evo(A, "boom") > 0) explodir(b.x, b.y, 38, b.dano * evo(A, "boom"), "tinta");   // Balista (nível 2): explode no primeiro acerto
+        if (crit && evo(A, "critBoom") > 0) explodir(b.x, b.y, 36, b.dano * evo(A, "critBoom"), "tinta");   // Machado do Carrasco (Suprema): o crítico explode
+        if ((b.acertou.size === 1 || evo(A, "boomTodos") > 0) && evo(A, "boom") > 0) explodir(b.x, b.y, 38 * (1 + evo(A, "boomR")), b.dano * evo(A, "boom"), "tinta");   // Balista (nível 2): explode no primeiro acerto; na Suprema, em todo acerto
         if (--b.furos <= 0) b.vida = 0; }
       }
     }
@@ -1680,7 +1764,7 @@ function desenhar() {
     ctx.strokeText(txt, p.x, ty); ctx.fillText(txt, p.x, ty);
   }
   for (const n of textos) {                        // números de dano subindo
-    ctx.globalAlpha = Math.min(1, n.t / 0.3); ctx.font = `bold ${n.crit ? 20 : n.grande ? 15 : 12}px system-ui, sans-serif`;
+    ctx.globalAlpha = Math.min(1, n.t / 0.3); ctx.font = `bold ${n.tam || (n.crit ? 20 : n.grande ? 15 : 12)}px system-ui, sans-serif`;
     ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.fillStyle = n.cor || (n.crit ? "#ff3b30" : n.grande ? "#ffd84a" : "#fff");
     ctx.strokeText(n.txt, n.x, n.y); ctx.fillText(n.txt, n.x, n.y);
   }
@@ -1698,7 +1782,7 @@ function desenhar() {
       ctx.fillStyle = `rgba(190,225,255,${0.5 * f})`; ctx.beginPath(); ctx.arc(e.x, e.y, 22 * (1.3 - f * 0.3), 0, 7); ctx.fill();
       ctx.restore(); continue;
     }
-    const cs = e.est === "tinta" ? ["20,16,24", "232,178,58"] : e.est === "buraco" ? ["140,80,230", "220,190,255"] : ["255,140,60", "255,220,150"];
+    const cs = e.est === "tinta" ? ["20,16,24", "232,178,58"] : e.est === "buraco" ? ["140,80,230", "220,190,255"] : e.est === "gelo" ? ["110,190,255", "225,245,255"] : e.est === "supremo" ? ["255,196,60", "255,244,190"] : ["255,140,60", "255,220,150"];
     ctx.fillStyle = `rgba(${cs[0]},${e.t / 0.3 * 0.5})`;
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (1.2 - e.t / 0.3 * 0.2), 0, 7); ctx.fill();
     ctx.strokeStyle = `rgba(${cs[1]},${e.t / 0.3})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (1.6 - e.t / 0.3 * 0.6), 0, 7); ctx.stroke();   // onda de choque
@@ -1868,8 +1952,10 @@ function desenhar() {
     ctx.textAlign = "center"; ctx.fillStyle = "#f2e3c6"; ctx.font = "19px system-ui, sans-serif"; ctx.fillText(escolha.titulo, CX, 90);
     escolha.cartas.forEach((c, k) => {
       const y = 120 + k * 136; pressao("escolha" + k, 30, y, 300, 120);
-      ctx.fillStyle = "#2a231d"; ctx.fillRect(30, y, 300, 120);
-      ctx.strokeStyle = c.cor; ctx.lineWidth = 3; ctx.strokeRect(30, y, 300, 120);
+      ctx.fillStyle = c.suprema ? "#3a2a0c" : "#2a231d"; ctx.fillRect(30, y, 300, 120);
+      ctx.strokeStyle = c.cor; ctx.lineWidth = c.suprema ? 4 : 3;
+      if (c.suprema) { ctx.save(); ctx.shadowColor = "#ffd34a"; ctx.shadowBlur = 12 + 8 * Math.sin(performance.now() / 220); ctx.strokeRect(30, y, 300, 120); ctx.restore(); }   // carta da Forma Suprema: borda dourada que pulsa
+      else ctx.strokeRect(30, y, 300, 120);
       ctx.font = "13px system-ui, sans-serif"; const linhas = quebrar(c.desc, 276).slice(0, 3), ex = linhas.length - 1;   // descrição comprida quebra em até 3 linhas (cabem 276 px dentro do cartão); ex = linhas extras
       ctx.fillStyle = c.cor; ctx.fillText(c.rotulo, CX, y + 30 - ex * 6);                                                  // com mais linhas, o título e o nome sobem para sobrar espaço
       let tam = 21; ctx.font = tam + "px system-ui, sans-serif"; while (tam > 13 && ctx.measureText(c.nome).width > 276) ctx.font = --tam + "px system-ui, sans-serif";   // nome comprido: diminui a letra até caber
@@ -3469,7 +3555,7 @@ const AJUDA = [
     `As armas que você encontra durante a partida atiram ao mesmo tempo (no máximo ${MAX_ARMAS}). Você nunca pega a mesma arma duas vezes.`,
     "A barra de baixo mostra as suas armas. Toque numa para torná-la a principal: ela ganha +20% em tudo.",
     "O deck do Arsenal define quais 8 armas podem aparecer nos baús. Sua arma inicial é escolhida na aba Heróis. As armas têm 4 raridades: Básica, Avançada, Mítica e Heróica.",
-    "Nos baús de melhoria aparecem evoluções das armas que você já tem. As armas Básicas e Avançadas têm 3 evoluções próprias e bem fortes.",
+    "Nos baús de melhoria aparecem evoluções das armas que você já tem. As armas do herói (Tinta, Respingos e Traço), as Básicas e as Avançadas têm 4 evoluções próprias e bem fortes: a última é a FORMA SUPREMA (carta dourada), um poder único de cada arma.",
     "Gelo (azul), veneno (verde) e queimadura (laranja) marcam a parte do dragão. Algumas evoluções causam mais dano ou mais crítico nas partes marcadas: combine armas que marcam com armas que aproveitam.",
     "O número que sobe quando você acerta é o dano. Número grande e vermelho é acerto crítico!"] },
   { titulo: "Baús", itens: [
@@ -3574,14 +3660,15 @@ function faisca(x, y, cor, n, v, t, r) {           // solta n partículas que se
   }
 }
 function desenharBalaTinta(b) {                    // armas de tinta: visual leve (um fio de rastro dourado e a gota com borda fina)
-  const A = b.arma, rs = b.rastro, r = A.estilo === "traco" ? 5 : A.estilo === "respingo" ? 2.2 : 3.2;
+  const A = b.arma, rs = b.rastro, r = A.estilo === "traco" ? 5 : A.estilo === "respingo" ? 2.2 : 3.2, esc = A.estilo === "traco" ? (b.larg || 5) / 5 : 1;   // esc: o Traço Eterno é gigante
   ctx.strokeStyle = "#d9a93a"; ctx.lineWidth = 1; ctx.lineCap = "round";
   for (let k = Math.max(1, rs.length - 3); k < rs.length; k++) {   // só os 3 últimos trechos do rastro, sumindo para trás
     ctx.globalAlpha = 0.35 * (1 - (rs.length - 1 - k) / 3);
     ctx.beginPath(); ctx.moveTo(rs[k - 1].x, rs[k - 1].y); ctx.lineTo(rs[k].x, rs[k].y); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
+  if (supDe(A)) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3; ctx.fillStyle = "#ffd34a"; ctx.beginPath(); ctx.arc(b.x, b.y, r * esc * 4.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }   // Forma Suprema: brilho dourado
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx)); if (esc !== 1) ctx.scale(esc, esc);
   ctx.fillStyle = "#0b0b0e"; ctx.strokeStyle = "#d9a93a"; ctx.lineWidth = 1; ctx.beginPath();
   if (A.estilo === "traco") { ctx.moveTo(2, -9); ctx.quadraticCurveTo(11, 0, 2, 9); ctx.quadraticCurveTo(5, 0, 2, -9); }   // lua de pincelada
   else { ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); ctx.quadraticCurveTo(-r, r * 0.7, -r * 2.2, 0); ctx.quadraticCurveTo(-r, -r * 0.7, 0, -r); }
@@ -3590,7 +3677,7 @@ function desenharBalaTinta(b) {                    // armas de tinta: visual lev
 }
 function desenharBala(b) {                         // cada arma tem o seu formato; todas têm rastro e brilho
   if (["tinta", "respingo", "traco"].includes(b.arma.estilo)) { desenharBalaTinta(b); return; }
-  const A = b.arma, c = corDe(A), r = A.larg || 3, ang = Math.atan2(b.vy, b.vx), rs = b.rastro;
+  const A = b.arma, c = corDe(A), r = b.larg || A.larg || 3, ang = Math.atan2(b.vy, b.vx), rs = b.rastro;
   ctx.lineCap = "round"; ctx.strokeStyle = c;
   for (let k = 1; k < rs.length; k++) {            // rastro: linha que vai afinando e sumindo atrás da bala
     ctx.globalAlpha = 0.55 * k / rs.length; ctx.lineWidth = Math.max(0.8, r * 1.5 * k / rs.length);
@@ -3599,7 +3686,9 @@ function desenharBala(b) {                         // cada arma tem o seu format
   ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.4; ctx.fillStyle = c;   // brilho em volta
   ctx.beginPath(); ctx.arc(b.x, b.y, r * 3.2, 0, 7); ctx.fill();
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  if (supDe(A)) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.3; ctx.fillStyle = "#ffd34a"; ctx.beginPath(); ctx.arc(b.x, b.y, r * 4.4, 0, 7); ctx.fill(); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }   // Forma Suprema: brilho dourado
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang);
+  { const esc = r / (A.larg || 3); if (esc !== 1) ctx.scale(esc, esc); }   // tiro maior (Machado do Carrasco, Colosso)
   const e = A.estilo; ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 2;
   if (e === "flecha" || e === "flechadiv") { ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(4, 0); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(3, -3); ctx.lineTo(3, 3); ctx.fill(); ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-12, -3); ctx.moveTo(-9, 0); ctx.lineTo(-12, 3); ctx.stroke(); }
   else if (e === "machado") { ctx.rotate(b.giro); ctx.strokeStyle = "#8a6a3a"; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(3, 0); ctx.stroke(); ctx.fillStyle = "#e8e8f0"; ctx.beginPath(); ctx.moveTo(1, -2); ctx.lineTo(9, -8); ctx.quadraticCurveTo(13, 0, 9, 8); ctx.lineTo(1, 2); ctx.fill(); }
