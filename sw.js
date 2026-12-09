@@ -2,7 +2,7 @@
  * A cada deploy, mude VERSAO_SW (use a mesma VERSAO do index.html).
  * O navegador só procura atualização quando os bytes deste arquivo mudam.
  * Este arquivo NÃO acessa nem apaga localStorage: os saves ficam intactos. */
-const VERSAO_SW = "1.49.1";
+const VERSAO_SW = "1.50.0";
 const PREFIXO = "cacador-";
 const CACHE = PREFIXO + VERSAO_SW;
 const BASE = new URL("./", self.registration.scope).href;      // funciona em /cacador-de-dragao-publico/

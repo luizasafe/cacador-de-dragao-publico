@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.49.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.50.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.50.0", itens: ["Só é possível ter UMA Forma Suprema por batalha. Ao escolher outra, uma caixa pergunta se você quer substituir: a atual volta ao nível anterior e não aparece mais nessa batalha."] },
   { versao: "1.49.1", itens: ["Todo baú de melhoria agora traz pelo menos uma evolução de arma (quando você ainda tem alguma para evoluir)."] },
   { versao: "1.49.0", itens: ["FORMA SUPREMA para as armas do herói: Tinta, Respingos e Traço agora têm 4 evoluções únicas, como as armas cinzas e azuis.", "Obra-Prima (Tinta): gotas que perseguem o dragão e críticos que explodem. Dilúvio de Tinta (Respingos): cada gota que acerta espirra gotinhas. Traço Eterno (Traço): traço gigante que rebate nas bordas e corta o dragão várias vezes.", "O tiro das 3 armas ganha o brilho dourado quando está na Forma Suprema."] },
   { versao: "1.48.0", itens: ["FORMA SUPREMA: as armas Básicas (cinzas) e Avançadas (azuis) ganharam um 4º nível de evolução, único em cada arma. Machado do Carrasco, Mil Lâminas, Avalanche, Tormenta de Bumerangues, Praga Negra, Lança Celeste, Balista Demolidora, Besta Fantasma, Era Glacial, Chuva Infinita e Campo Devastador.", "A carta da Forma Suprema é dourada, e a arma ganha um brilho dourado nos tiros ao ser evoluída."] },
@@ -413,7 +414,7 @@ function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
 
 // ===== 4. ESTADO =====
 const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabeça e o máximo que ela recua
-let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal, semEvo;
+let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal, semEvo, supremaDe, supremaBloq, confirmaSup;
 let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0, contTiros = {}, retardos = [];   // estado das armas novas (zerado em reiniciar)
 let rug = { est: 0, t: 0, prox: 30, hx: 0, hy: 0, raio: 0 }, duplaFeita = false, prepAtual = SPRINT.prep;   // Rugido Celestial do Branco (est: 0 nada, 1 anúncio, 2 onda, 3 vulnerável) e sprint duplo
 const sprDe = () => Object.assign({}, SPRINT, DRAGOES[dragaoSel].sprint || {});   // sprint do dragão atual: o padrão, com os ajustes próprios dele
@@ -428,7 +429,7 @@ function reiniciar() {
   balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = [];
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
   meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0];   // armas que você já pegou; começa com a arma inicial escolhida para o herói
-  nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = SKILL.cargas; congelado = 0; nivArma = {}; semEvo = 0; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
+  nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = SKILL.cargas; congelado = 0; nivArma = {}; semEvo = 0; supremaDe = null; supremaBloq = {}; confirmaSup = null; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
   partes = [];
   // As POSIÇÕES dos baús seguem o esquema BAUS, mas qual baú é de arma e qual é de melhoria é sorteado a cada partida
   // (a quantidade de cada tipo continua a mesma). Só garantimos que o 1º baú é de arma, para a partida não começar sem nenhuma arma nova.
@@ -723,8 +724,17 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     return;
   }
   if (escolha) {                                  // tela de cartas: só dá para sair escolhendo uma
+    if (confirmaSup) {                            // caixa "só uma Forma Suprema por batalha": substituir ou manter a atual
+      if (dentroDe(p, BTN_SUP_SIM)) { const c = confirmaSup; confirmaSup = null; trocarSuprema(c); escolha = null; som("carta"); }
+      else if (dentroDe(p, BTN_SUP_NAO)) { confirmaSup = null; som("carta"); }
+      return;
+    }
     const k = Math.floor((p.y - 120) / 136);
-    if (k >= 0 && k < escolha.cartas.length && (p.y - 120) % 136 < 120 && p.x > 30 && p.x < 330) { escolha.cartas[k].aplicar(); escolha = null; som("carta"); }
+    if (k >= 0 && k < escolha.cartas.length && (p.y - 120) % 136 < 120 && p.x > 30 && p.x < 330) {
+      const c = escolha.cartas[k];
+      if (c.suprema && supremaDe && supremaDe !== c.arma) { confirmaSup = c; som("carta"); return; }   // já tem uma Suprema: pergunta antes
+      c.aplicar(); escolha = null; som("carta");
+    }
     return;
   }
   if (painel) {                                   // menu de pausa aberto: só os botões dele respondem
@@ -908,14 +918,26 @@ function estilhacar(p) {
   for (const q of vizinhas(p, 3)) { q.geloT = Math.max(q.geloT || 0, MARCA_GELO); q.estD = Math.max(q.estD || 0, d * 0.7); }
   explodir(p.x, p.y, 42, d, "gelo");
 }
+// UMA FORMA SUPREMA POR BATALHA: se já existe uma e o jogador escolhe outra, abre a caixa de confirmação.
+// Substituir: a antiga volta ao nível anterior e sua Forma Suprema não aparece mais nesta batalha.
+const BTN_SUP_SIM = { x: 44, y: 372, w: 128, h: 46 }, BTN_SUP_NAO = { x: 188, y: 372, w: 128, h: 46 };
+const nomeSupremaDe = n => EVO[n].niveis[EVO[n].niveis.length - 1].nome;
+function trocarSuprema(c) {
+  const velha = ARMAS.find(a => a.nome === supremaDe);
+  if (velha) nivArma[velha.nome] = maxNiv(velha) - 1;
+  supremaBloq[supremaDe] = true;
+  c.aplicar();                                      // aplicar() já marca a nova como a Forma Suprema atual
+}
 // Lista tudo que pode aparecer numa carta de melhoria agora: as melhorias gerais + a evolução de cada arma que você tem (até o nível máximo)
 function opcoesMelhoria() {
   const lista = MELHORIAS.filter(m => !m.ok || m.ok()).map(m => ({ rotulo: "Melhoria", nome: m.nome, desc: m.desc, cor: "#ffc933", principal: !!m.principal, aplicar: m.f }));
   for (const i of meus) {
     const A = ARMAS[i], nv = nivArma[A.nome] || 0, max = maxNiv(A);
     if (nv >= max) continue;
-    const N = EVO[A.nome].niveis, ultimo = nv + 1 === max;   // formato novo: cada nível tem nome e texto próprios; o último é a FORMA SUPREMA
-    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) formaSuprema(A); } });
+    const N = EVO[A.nome].niveis, ultimo = nv + 1 === max;
+    if (ultimo && supremaBloq[A.nome]) continue;                // Forma Suprema que foi substituída nesta batalha: não aparece mais
+    // formato novo: cada nível tem nome e texto próprios; o último é a FORMA SUPREMA
+    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, arma: A.nome, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) { supremaDe = A.nome; formaSuprema(A); } } });
     else lista.push({ rotulo: "Evolução · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: A.curto + ": " + EVO[A.nome].desc, desc: "Só vale para esta arma", cor: corDe(A), aplicar() { nivArma[A.nome] = nv + 1; } });
   }
   return lista;
@@ -1952,7 +1974,7 @@ function desenhar() {
     ctx.fillStyle = "rgba(10,8,6,.9)"; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "center"; ctx.fillStyle = "#f2e3c6"; ctx.font = "19px system-ui, sans-serif"; ctx.fillText(escolha.titulo, CX, 90);
     escolha.cartas.forEach((c, k) => {
-      const y = 120 + k * 136; pressao("escolha" + k, 30, y, 300, 120);
+      const y = 120 + k * 136; pressao("escolha" + k, 30, y, 300, 120, !confirmaSup);
       ctx.fillStyle = c.suprema ? "#3a2a0c" : "#2a231d"; ctx.fillRect(30, y, 300, 120);
       ctx.strokeStyle = c.cor; ctx.lineWidth = c.suprema ? 4 : 3;
       if (c.suprema) { ctx.save(); ctx.shadowColor = "#ffd34a"; ctx.shadowBlur = 12 + 8 * Math.sin(performance.now() / 220); ctx.strokeRect(30, y, 300, 120); ctx.restore(); }   // carta da Forma Suprema: borda dourada que pulsa
@@ -1964,6 +1986,21 @@ function desenhar() {
       ctx.fillStyle = "#cbbfa9"; ctx.font = "13px system-ui, sans-serif"; linhas.forEach((ln, j) => ctx.fillText(ln, CX, y + 96 - ex * 14 + j * 16));
       ctx.restore();
     });
+    if (confirmaSup) {                               // caixa de confirmação da Forma Suprema
+      ctx.fillStyle = "rgba(10,8,6,.82)"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#3a2a0c"; ctx.fillRect(30, 170, 300, 270);
+      ctx.save(); ctx.shadowColor = "#ffd34a"; ctx.shadowBlur = 14; ctx.strokeStyle = "#ffd34a"; ctx.lineWidth = 3; ctx.strokeRect(30, 170, 300, 270); ctx.restore();
+      ctx.textAlign = "center"; ctx.fillStyle = "#ffd34a"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.fillText("★ SÓ UMA FORMA SUPREMA", CX, 202); ctx.fillText("POR BATALHA", CX, 222);
+      ctx.fillStyle = "#f2e3c6"; ctx.font = "14px system-ui, sans-serif";
+      const txt = "Sua Forma Suprema atual é " + nomeSupremaDe(supremaDe) + ". Deseja substituir por " + confirmaSup.nome + "? A atual volta ao nível anterior e não aparecerá mais nesta batalha.";
+      quebrar(txt, 270).slice(0, 8).forEach((ln, j) => ctx.fillText(ln, CX, 252 + j * 20));
+      [[BTN_SUP_SIM, "Substituir", "#ffd34a", "#3a2a0c", "supSim"], [BTN_SUP_NAO, "Manter atual", "#2a231d", "#f2e3c6", "supNao"]].forEach(([b, rot, fundo, cor, id]) => {
+        pressao(id, b.x, b.y, b.w, b.h);
+        ctx.fillStyle = fundo; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#ffd34a"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = cor; ctx.font = "bold 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(rot, b.x + b.w / 2, b.y + b.h / 2 + 5);
+        ctx.restore();
+      });
+    }
     janelaFim(_je);  }
   if (painel) desenharPainel();
   ctx.textAlign = "left";
