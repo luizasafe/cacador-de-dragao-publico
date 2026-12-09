@@ -1,3 +1,26 @@
+## 1.47.3 — 2026-12-09
+
+### Corrigido
+- Dragão de Jade abria Aguada, Sumi e Nanquim de uma vez depois de vencer o Fogo no Nanquim. A liberação das dificuldades vinha do progresso da conta (nível 5 e vitória na Sumi em qualquer dragão), e não do progresso do próprio Jade.
+
+### Alterado
+- Jade passa a ter progressão de dificuldade própria, igual à do Celestial: ao acordar (vitória no Fogo no Nanquim) só a Aguada abre; vencer o Jade na Aguada libera a Sumi; vencê-lo na Sumi libera o Nanquim. Quem já jogou o Jade numa dificuldade continua com ela.
+- Implementado com `PROG_PROPRIA` (Jade e Celestial), que também decide a chave de "vistas" (`jade|id`, `branco|id`), o aviso do cadeado ("Vença o Jade na Aguada.") e a marcação de "já vista" ao abrir o jogo ou importar um save.
+- O Dragão de Fogo mantém a regra da conta (Sumi no nível 5, Nanquim após vencer uma partida na Sumi).
+- Texto de ajuda das dificuldades atualizado.
+
+### Atenção
+- Quem tinha Sumi ou Nanquim abertas no Jade só pelo progresso do Fogo, sem nunca ter jogado nelas, vai vê-las trancadas até vencer o Jade na dificuldade anterior. Aviso (⚠) incluído nas Novidades.
+
+### Arquivos
+- `index.html`: `dificLiberada`, `chaveVista`, `ajustarDificuldades`, texto do cadeado na janela de dificuldade, ajuda e `NOVIDADES`.
+- `sw.js`: `VERSAO_SW` atualizada para 1.47.3.
+
+### Pendente
+- Validar em aparelho real: ao acordar o Jade, a Aguada pode rodar a animação de conquista (o Celestial já funciona assim).
+
+---
+
 ## 1.47.2 — 2026-12-09
 
 ### Adicionado

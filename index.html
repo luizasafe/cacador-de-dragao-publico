@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.47.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.47.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.47.3", itens: ["Dificuldades do Dragão de Jade: agora ele tem progressão própria, como o Celestial. Ao acordar o Jade (vencendo o Fogo no Nanquim), só a Aguada abre; vencer o Jade na Aguada libera a Sumi, e vencê-lo na Sumi libera o Nanquim. Antes o Jade abria todas as dificuldades de uma vez, pelo progresso do Fogo.", "⚠ Quem já jogou o Jade numa dificuldade continua com ela. Quem tinha Sumi ou Nanquim abertas no Jade só pelo progresso do Fogo, sem ter jogado nelas, vai vê-las trancadas até vencer o Jade na dificuldade anterior."] },
   { versao: "1.47.2", itens: ["Dragão Celestial: a liberação agora vem só do progresso salvo (vitória no Jade no Nanquim, ou já ter jogado nele), como o Jade. Antes havia uma marca separada no aparelho que não entrava no exportar/importar e deixava o Celestial aberto mesmo com um save novo.", "⚠ ATENÇÃO: se você tinha o Celestial liberado sem nunca ter vencido o Jade no Nanquim nem jogado nele, ele volta a ficar trancado e pode parecer que você perdeu o progresso dele. Se for o seu caso, vença o Jade no Nanquim para liberá-lo de novo. Se você já tinha jogado no Celestial, nada muda."] },
   { versao: "1.47.0", itens: ["Mesmo dano em qualquer aparelho: o jogo agora calcula os tiros em passos de 1/60 s, então quem joga a 30 FPS causa o mesmo dano de quem joga a 60 FPS (antes, a 30 FPS o dano podia cair até quase pela metade).", "O primeiro baú da partida agora é sempre azul (arma) e os primeiros baús têm só 30% da vida de antes, para a partida começar mais rápida."] },
   { versao: "1.46.0", itens: ["Armas Básicas e Avançadas ficaram bem mais fortes: cada uma ganhou 3 evoluções próprias e diferentes entre si, nos baús de melhoria. Machado, Adagas, Funda, Bumerangue, Dardos, Lança, Balista, Besta, Lança de Gelo, Flecha Dividida e Minas.", "Marcas nas partes do dragão: gelo, veneno e a nova queimadura. Uma arma aplica a marca e outra causa mais dano (ou mais crítico) nas partes marcadas. Quem tem armas diferentes no deck aproveita mais.", "Baús de melhoria: se vierem 2 baús seguidos sem nenhuma evolução de arma Básica ou Avançada, o próximo traz uma.", "A marca de gelo agora dura 1,5 s (antes 0,7 s) para dar tempo de outras armas aproveitarem."] },
@@ -2552,8 +2553,8 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
     if (trancada) {                                  // o que falta para liberar
       const P = perfilJogador, sumiLib = dificLiberada(1);
       ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
-      const cel = DRAGOES[dragaoSel].id === "branco";   // no Celestial a liberação é pelo progresso dele
-      ctx.fillText(cel ? "Vença o Celestial na " + (d.id === "medio" ? "Aguada." : "Sumi.") : d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 16, r.y + 49);
+      const cel = !!PROG_PROPRIA[DRAGOES[dragaoSel].id], nomeDrag = PROG_PROPRIA[DRAGOES[dragaoSel].id];   // no Jade e no Celestial a liberação é pelo progresso do próprio dragão
+      ctx.fillText(cel ? "Vença o " + nomeDrag + " na " + (d.id === "medio" ? "Aguada." : "Sumi.") : d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 16, r.y + 49);
       ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#e8b23a";
       ctx.fillText(cel ? (d.id === "medio" ? "Ainda sem vitórias na Aguada" : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro") : d.id === "medio" ? "Nível da conta: " + Math.min(P.nivel, NIVEL_SUMI) + " / " + NIVEL_SUMI : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro", r.x + 16, r.y + 69);
       const ang = an >= 0 ? Math.sin(an * 55) * 0.3 * (1 - an / TRANCA_ANIM_DIFIC) : 0;   // cadeado balança antes de abrir (só durante a conquista)
@@ -3361,16 +3362,17 @@ if (!perfilJogador.modos || typeof perfilJogador.modos !== "object") perfilJogad
 const chaveModo = () => DRAGOES[dragaoSel].id + "|" + D().id;                        // ex.: "jade|medio"
 const modoVazio = () => ({ xp: 0, nivel: 1, vitorias: 0, derrotas: 0, tempo: 0, partes: 0, pontos: 0, rapida: 0 });
 function progressoAtual() { const k = chaveModo(); return perfilJogador.modos[k] || (perfilJogador.modos[k] = modoVazio()); }   // o modo escolhido agora (criado na primeira vez que é usado)
-// Dificuldades liberadas: Aguada desde o início; Sumi no nível 5 da CONTA; Nanquim depois de vencer uma partida na Sumi (em qualquer dragão).
+// Dificuldades liberadas no Dragão de Fogo: Aguada desde o início; Sumi no nível 5 da CONTA; Nanquim depois de vencer uma partida na Sumi (em qualquer dragão). Jade e Celestial têm progressão própria (veja dificLiberada).
 // Nada disso é guardado como "trava": é calculado a partir do progresso que já existe (nível da conta e vitórias por modo). Por isso quem já
 // tinha jogado na Sumi ou no Nanquim antes desta versão continua com elas liberadas, e exportar/importar progresso funciona sem mudar nada.
 const NIVEL_SUMI = 5;
 const modosDe = id => DRAGOES.map(dr => perfilJogador.modos[dr.id + "|" + id]).filter(Boolean);
 const jaJogou = id => modosDe(id).some(m => m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0);
+const PROG_PROPRIA = { jade: "Jade", branco: "Celestial" };   // dragões com progressão de dificuldade PRÓPRIA (valor = nome curto usado nos avisos); o de Fogo usa a progressão da conta
 function dificLiberada(k, dr = dragaoSel) {       // "dr" = índice do dragão (o escolhido, se omitido)
   const id = DIFICULDADES[k].id;
-  if (DRAGOES[dr].id === "branco") {               // Dragão Celestial: progressão própria. Aguada desde que ele acorda; Sumi depois de vencê-lo na Aguada; Nanquim depois de vencê-lo na Sumi. Quem já jogou nele na Sumi ou no Nanquim continua com elas
-    const m = i => perfilJogador.modos["branco|" + i], venceu = i => !!m(i) && m(i).vitorias > 0, jogou = i => !!m(i) && (m(i).xp > 0 || m(i).vitorias > 0 || m(i).derrotas > 0 || m(i).pontos > 0);
+  if (PROG_PROPRIA[DRAGOES[dr].id]) {              // Jade e Celestial: progressão própria. Aguada desde que o dragão acorda; Sumi depois de vencê-lo na Aguada; Nanquim depois de vencê-lo na Sumi. Quem já jogou nele na Sumi ou no Nanquim continua com elas
+    const m = i => perfilJogador.modos[DRAGOES[dr].id + "|" + i], venceu = i => !!m(i) && m(i).vitorias > 0, jogou = i => !!m(i) && (m(i).xp > 0 || m(i).vitorias > 0 || m(i).derrotas > 0 || m(i).pontos > 0);
     if (id === "facil") return true;
     if (id === "medio") return venceu("facil") || jogou("medio") || jogou("dificil");
     return venceu("medio") || jogou("dificil");
@@ -3383,12 +3385,13 @@ function dificLiberada(k, dr = dragaoSel) {       // "dr" = índice do dragão (
 const dragaoLiberado = k => DRAGOES[k].id === "branco" ? brancoLiberado() : DRAGOES[k].id !== "jade" || DIFICULDADES.some(d => { const m = perfilJogador.modos["jade|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["fogo|dificil"] && perfilJogador.modos["fogo|dificil"].vitorias > 0);
 // Dragão Celestial (id "branco"): liberado depois de derrotar o Dragão de Jade no Nanquim; as dificuldades dele abrem uma a uma (veja dificLiberada). Calculado só do progresso (nada fica gravado fora do save): quem já jogou nele continua com ele.
 const brancoLiberado = () => DIFICULDADES.some(d => { const m = perfilJogador.modos["branco|" + d.id]; return m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0); }) || !!(perfilJogador.modos["jade|dificil"] && perfilJogador.modos["jade|dificil"].vitorias > 0);   // só pelo progresso (como o Jade): vitória no Jade em Nanquim, ou já ter jogado no Celestial
-const chaveVista = (k, dr = dragaoSel) => (DRAGOES[dr].id === "branco" ? "branco|" : "") + DIFICULDADES[k].id;   // o que fica gravado em dificVistas: o id da dificuldade (e "branco|id" para o Celestial, que tem progressão própria)
+const chaveVista = (k, dr = dragaoSel) => (PROG_PROPRIA[DRAGOES[dr].id] ? DRAGOES[dr].id + "|" : "") + DIFICULDADES[k].id;   // o que fica gravado em dificVistas: o id da dificuldade (e "dragão|id" para Jade e Celestial, que têm progressão própria)
 const dificPendentes = () => DIFICULDADES.map((d, k) => k).filter(k => dificLiberada(k) && !perfilJogador.dificVistas.includes(chaveVista(k)));   // liberadas, mas a animação de conquista ainda não rodou
 function ajustarDificuldades() {                  // roda ao abrir o jogo e depois de importar progresso
   if (!Array.isArray(perfilJogador.dificVistas)) { perfilJogador.dificVistas = DIFICULDADES.filter((d, k) => dificLiberada(k, 0)).map(d => d.id); salvarPerfil(); }   // perfil antigo ou importado: o que já está liberado conta como visto (sem animação)
-  { const ib = DRAGOES.findIndex(d => d.id === "branco"); let mudou = false;   // quem já jogou o Celestial numa dificuldade: ela conta como vista (sem animação)
-    DIFICULDADES.forEach((d, k) => { const m = perfilJogador.modos["branco|" + d.id], c = "branco|" + d.id; if (m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0) && dificLiberada(k, ib) && !perfilJogador.dificVistas.includes(c)) { perfilJogador.dificVistas.push(c); mudou = true; } });
+  { let mudou = false;   // quem já jogou o Jade ou o Celestial numa dificuldade: ela conta como vista (sem animação)
+    DRAGOES.forEach((dg, ib) => { if (!PROG_PROPRIA[dg.id]) return;
+      DIFICULDADES.forEach((d, k) => { const m = perfilJogador.modos[dg.id + "|" + d.id], c = dg.id + "|" + d.id; if (m && (m.xp > 0 || m.vitorias > 0 || m.derrotas > 0 || m.pontos > 0) && dificLiberada(k, ib) && !perfilJogador.dificVistas.includes(c)) { perfilJogador.dificVistas.push(c); mudou = true; } }); });
     if (mudou) salvarPerfil(); }
   if (!dragaoLiberado(dragaoSel)) { dragaoSel = 0; guardar("dragaoSel", 0); }   // dragão guardado ainda trancado: volta para o de Fogo
   if (!dificLiberada(dificSel)) { dificSel = 0; guardar("dificSel", 0); }   // a dificuldade guardada ainda está trancada (jogador novo): volta para a Aguada
@@ -3476,7 +3479,7 @@ const AJUDA = [
     "O jogo pausa para você escolher, e não dá para sair sem escolher uma carta."] },
   { titulo: "Progressão", itens: [
     "No fim de cada partida você ganha XP igual à pontuação, e o XP faz o seu nível subir. Cada dragão e cada dificuldade têm o seu nível e os seus recordes.",
-    "Dificuldades: a Aguada está liberada desde o início, a Sumi abre no nível 5 da conta e o Nanquim abre depois de você vencer uma partida na Sumi.",
+    "Dificuldades: no Dragão de Fogo, a Aguada está liberada desde o início, a Sumi abre no nível 5 da conta e o Nanquim abre depois de você vencer uma partida na Sumi. O Jade e o Celestial têm progressão própria: ao acordar, só a Aguada abre; vencer o dragão na Aguada libera a Sumi, e vencê-lo na Sumi libera o Nanquim.",
     "Algumas cartas começam bloqueadas (cadeado no Arsenal) e são liberadas ao chegar no nível indicado. Para isso vale o nível da conta, a soma do XP de todos os modos.",
     "No fim de cada partida você ganha um baú com cópias das cartas do seu deck (e da sua arma inicial). Juntando cópias, a carta sobe de nível: mais dano e mais cadência, sem limite.",
     "O Perfil mostra a barra do próximo nível e deixa exportar e importar o progresso."] },
