@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.60.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.61.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.61.0", itens: ["Modo Infinito: na janela de Dificuldade, ao lado do FECHAR, tem uma opção INFINITO. Ligada, o dragão nunca acaba: a cada parte destruída nasce uma nova no rabo, cada vez com mais vida, e a vida continua crescendo com o tempo. A partida só termina quando você perde. No modo infinito não valem XP, baú nem recordes."] },
   { versao: "1.60.0", itens: ["Dragão Celestial sem as bolas de luz (os dois sóis) que andavam pelo corpo dele, no lobby e na batalha. O resto do dragão continua igual."] },
   { versao: "1.59.0", itens: ["Os dois sóis do Dragão Celestial agora percorrem o corpo dele, da cabeça até a cauda, sem parar (mesmo com o dragão parado), sempre com a mesma distância entre eles. Ao chegar na cauda, somem e voltam a nascer na cabeça."] },
   { versao: "1.58.0", itens: ["As duas bolas de luz do Dragão Celestial viraram dois sóis: uma bola só cada, grande, com núcleo claro, halo dourado e raios girando. Eles giram em volta do dragão o tempo todo, mesmo com ele parado, passando por trás e pela frente. No lobby giram em torno do dragão inteiro; na batalha, em torno da cabeça."] },
@@ -440,6 +441,7 @@ const DIFICULDADES = [
   { id: "medio", nome: "Sumi", cor: "#e8b23a", vida: 0.7, cresce: 0.75, vel: 0.85, sprint: 0.75, xp: 0.75 },
   { id: "dificil", nome: "Nanquim", cor: "#e8b23a", vida: 1, cresce: 1, vel: 1, sprint: 1, xp: 1 }
 ];
+let infinito = false; try { infinito = localStorage.getItem("infinito") === "1"; } catch (e) {}   // Modo Infinito (escolha da janela de dificuldade, salva no aparelho)
 let dragaoSel = 0, dificSel = 2;                   // escolhas do lobby (salvas no aparelho); o padrão é o jogo de sempre: Dragão de Fogo no Difícil
 try { const a = parseInt(localStorage.getItem("dragaoSel")), b = parseInt(localStorage.getItem("dificSel")); if (a >= 0 && a < DRAGOES.length) dragaoSel = a; localStorage.removeItem("brancoLib");   /* marca antiga: o Celestial agora é calculado só pelo progresso */ if (b >= 0 && b < DIFICULDADES.length) dificSel = b; } catch (e) {}
 const D = () => DIFICULDADES[dificSel];
@@ -462,8 +464,9 @@ const _f = (a, h) => { for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.
 const _v = () => ((_f(_t, 2166136261) ^ _e[0]) | (_f(_t, 3735928559) ^ _e[1])) === 0 ? 1 : 0;
 const _n = () => String.fromCharCode(..._t.slice(0, _t.indexOf(124)));
 let _ok = _v();
+let inf = false, proxI = 0;                        // inf = esta partida é infinita (guardado no começo da partida); proxI = número da próxima parte nova do rabo
 function reiniciar() {
-  _ok = _v();
+  _ok = _v(); inf = infinito; proxI = N_PARTES;
   montarCaminho(DRAGOES[dragaoSel].rota);
   balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = [];
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
@@ -643,7 +646,7 @@ function comConfirmacao(id, acao) { if (confirmar !== id) { confirmar = id; retu
 // Cada botão é um dado: onde fica (x, y, w, h), o que mostra e o que faz. O desenho e o toque usam esta mesma lista.
 // Estatísticas do topo da tela: cada linha da lista abaixo é uma linha na partida. O jogador liga e desliga em Opções > Estatísticas.
 const ESTATS = [
-  [{ id: "principal", nome: "Principal", texto: () => `Principal: ${ARMAS[armaSel].nome}` }, { id: "partes", nome: "Partes", texto: () => `Partes: ${restantes}` }],
+  [{ id: "principal", nome: "Principal", texto: () => `Principal: ${ARMAS[armaSel].nome}` }, { id: "partes", nome: "Partes", texto: () => inf ? `Destruídas: ${mortes}` : `Partes: ${restantes}` }],
   [{ id: "dano", nome: "Dano", texto: () => `Dano +${nivDano * 20}%` }, { id: "cadencia", nome: "Cadência", texto: () => `Cadência +${Math.round((Math.pow(1 / 0.92, nivCad) - 1) * 100)}%` }, { id: "vida", nome: "Vida", texto: () => `Vida ×${fatorVida().toFixed(1)}` }],
   [{ id: "critico", nome: "Crítico", texto: () => `Crítico ${Math.round((CRIT + bonusCrit) * 100)}%` }, { id: "danocrit", nome: "Dano crítico", texto: () => `Dano crítico ${(2 + bonusDanoCrit).toFixed(2).replace(".", ",")}x` }],
   [{ id: "perfuracao", nome: "Perfuração", texto: () => `Perfuração +${furosExtra}` }, { id: "recuo", nome: "Recuo", texto: () => `Recuo +${Math.round((recuo - 1) * 100)}%` }, { id: "tempo", nome: "Tempo", texto: () => `Tempo ${Math.floor(tempo / 60)}:${String(Math.floor(tempo % 60)).padStart(2, "0")}` }]
@@ -659,7 +662,7 @@ function botoesPainel() {
   if (painel === "pausa") return [
     linha("continuar", 224, "CONTINUAR", () => abrirPainel(false), { destaque: true }),
     linha("opcoes", 284, "OPÇÕES", () => abrirPainel("opcoes")),
-    linha("reiniciar", 344, confirmar === "reiniciar" ? "TOQUE DE NOVO: REINICIAR" : "REINICIAR", () => comConfirmacao("reiniciar", () => { reiniciar(); registrarPartida(); })),
+    linha("reiniciar", 344, confirmar === "reiniciar" ? "TOQUE DE NOVO: REINICIAR" : "REINICIAR", () => comConfirmacao("reiniciar", () => { reiniciar(); if (!inf) registrarPartida(); })),
     linha("menu", 404, confirmar === "menu" ? "TOQUE DE NOVO: SAIR" : "VOLTAR AO MENU", () => comConfirmacao("menu", () => { reiniciar(); tela = "lobby"; irPara("inicio"); }))
   ];
   if (painel === "estats") return [
@@ -740,6 +743,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
         if (dificTrancada(k)) { dificTremor = { k, t0: performance.now() }; som("negado"); }   // trancada: o cartão treme e a janela continua aberta
         else { dificSel = k; guardar("dificSel", k); som("carta"); dificAberta = false; }
       }
+      else if (dentroDe(p, INFINITO_DIFIC)) { infinito = !infinito; guardar("infinito", infinito ? "1" : "0"); som("carta"); }   // liga/desliga e a janela continua aberta
       else if (dentroDe(p, FECHAR_DIFIC) || p.x < 26 || p.x > 334 || p.y < 112 || p.y > 532) dificAberta = false;
       return;
     }
@@ -754,7 +758,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     if (dentroDe(p, SETA_DRAG_ESQ)) { passarDragao(-1); return; }
     if (dentroDe(p, SETA_DRAG_DIR)) { passarDragao(1); return; }
     if (dentroDe(p, BOTAO_DIFIC)) { dificAberta = true; som("carta"); iniciarAnimDific(); return; }
-    if (p.y >= 485 && p.y < 560 && p.x >= 56 && p.x <= 304) { if (!dragaoLiberado(dragaoSel)) { som("carta"); return; } iniciarAudio(); reiniciar(); registrarPartida(); tela = "jogo"; return; }
+    if (p.y >= 485 && p.y < 560 && p.x >= 56 && p.x <= 304) { if (!dragaoLiberado(dragaoSel)) { som("carta"); return; } iniciarAudio(); reiniciar(); if (!inf) registrarPartida(); tela = "jogo"; return; }
     return;
   }
   if (ajuda) {                                    // tela de ajuda: navegar entre as páginas ou fechar
@@ -1045,7 +1049,7 @@ function tickBumerangue(b, dt) {
 const MARCA_GELO = 1.5, MARCA_QUEIMA = 3;          // quanto tempo (s) a marca de gelo e a de queimadura duram na parte
 const marcada = p => p.venT > 0 || p.geloT > 0 || p.queT > 0;
 const temEvo = k => meus.some(i => evo(ARMAS[i], k) > 0);   // alguma arma sua tem esse efeito de evolução?
-const vizinhas = (p, n = 2) => { const r = []; for (let j = Math.max(0, p.i - n); j <= Math.min(partes.length - 1, p.i + n); j++) if (j !== p.i && partes[j].viva) r.push(partes[j]); return r; };   // partes vivas vizinhas no corpo (por posição na fila)
+const vizinhas = (p, n = 2) => { const r = [], o = partes[0].i; for (let j = Math.max(o, p.i - n); j <= Math.min(o + partes.length - 1, p.i + n); j++) if (j !== p.i && partes[j - o].viva) r.push(partes[j - o]); return r; };   // o = número da primeira parte da lista (no modo infinito as mortas do começo são podadas)   // partes vivas vizinhas no corpo (por posição na fila)
 function bonusMarca(A, p) {                         // dano extra (fração) do tiro contra as marcas que a parte tem
   if (!marcada(p) || !EVO[A.nome].niveis) return 0;
   return (p.geloT > 0 ? evo(A, "cGelo") : 0) + (p.venT > 0 ? evo(A, "cVeneno") : 0) + (p.queT > 0 ? evo(A, "cQueima") : 0);
@@ -1404,6 +1408,15 @@ function atualizar(dt) {
     if (p.cab && Math.hypot(p.x - CX, p.y - CY) < 26) { fim = "derrota"; som("derrota"); tremor = 8; registrarRecorde(); }
   }
   restantes = rank; compVisivel = cMax > cMin ? cMax - cMin : 0;
+  if (inf) {                                                                       // Modo Infinito: toda parte destruída é reposta no rabo, com mais vida que a anterior (a vida base sobe a cada 150 partes, para sempre)
+    while (restantes < N_PARTES) {
+      const i = proxI++, arma = i >= BAUS.arma[0] && (i - BAUS.arma[0]) % BAUS.arma[1] === 0, mel = i >= BAUS.melhoria[0] && (i - BAUS.melhoria[0]) % BAUS.melhoria[1] === 0;
+      const tipo = arma ? "arma" : mel ? "melhoria" : "normal", max = (3 + Math.floor(i / 150)) * (tipo === "normal" ? 1 : 2) * D().vida * (DRAGOES[dragaoSel].vida || 1);
+      partes.push({ i, vida: max, max, tipo, viva: true, d: cabeca - restantes * SP, x: 0, y: -99, cab: false, livreEm: 0, rank: restantes }); restantes++;
+    }
+    let n = 0; while (n < partes.length && !partes[n].viva) n++;                  // poda: tira do começo da lista as partes mortas (senão a lista cresceria sem parar)
+    if (n > 300) partes.splice(0, n);
+  }
   armasNovas(dt);                                  // efeitos que duram das armas novas (veneno, buraco negro, nuvem, minas, ondas, fênix, pincelada)
   for (const i of meus) {                          // todas as armas que você tem atuam ao mesmo tempo
   const A = ARMAS[i], buff = i === armaSel ? 1.2 : 1;   // a arma principal ganha +20% em tudo
@@ -1991,7 +2004,7 @@ function desenhar() {
     ctx.fillStyle = "#f2e3c6"; ctx.textAlign = "center"; ctx.font = "24px system-ui, sans-serif";
     if (perdeu) { ctx.fillText("O dragão te alcançou.", CX, 150); ctx.fillText("Você perdeu!", CX, 184); }
     else ctx.fillText("Dragão derrotado!", CX, 170);
-    const linhas = [["Pontuação", Math.floor(pontuacao).toLocaleString("pt-BR")], ["Tempo sobrevivido", mmss(tempo)], ["Partes destruídas", mortes + " de " + N_PARTES],
+    const linhas = [["Pontuação", Math.floor(pontuacao).toLocaleString("pt-BR")], ["Tempo sobrevivido", mmss(tempo)], ["Partes destruídas", mortes + (inf ? "" : " de " + N_PARTES)],
                     ["Maior dano", fmt(maiorDano)], ["Armas", meus.length + " de " + MAX_ARMAS], ["Vida do dragão", "×" + fatorVida().toFixed(1)]];
     linhas.forEach(([nome, valor], k) => {
       const y = 250 + k * 40;
@@ -2001,11 +2014,12 @@ function desenhar() {
     });
     ctx.textAlign = "center"; ctx.font = "14px system-ui, sans-serif";
     if (novosRecordes.novo) { ctx.fillStyle = "#ffb000"; ctx.fillText("NOVO RECORDE!", CX, 478); }
+    if (inf) { ctx.fillStyle = "#cbbfa9"; ctx.fillText("MODO INFINITO  ·  não vale recorde nem XP", CX, 520); }
     const nv = novosRecordes.novos || {}, M = progressoAtual();   // M = recordes do modo desta partida;                 // 3 recordes, cada um com seu nome; o que foi batido agora fica dourado com "NOVO!"
-    [["Recorde de pontos", M.pontos.toLocaleString("pt-BR"), nv.pontos],
+    (inf ? [] : [["Recorde de pontos", M.pontos.toLocaleString("pt-BR"), nv.pontos],
      ["Recorde de partes", String(M.partes), nv.partes],
      perdeu ? ["Maior tempo sobrevivido", mmss(M.tempo), nv.tempo] : ["Vitória mais rápida", M.rapida ? mmss(M.rapida) : "—", nv.rapida]
-    ].forEach(([nome, valor, batido], k) => {
+    ]).forEach(([nome, valor, batido], k) => {
       const y = 500 + k * 18;
       ctx.textAlign = "left"; ctx.font = "13px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(nome, 54, y);
       ctx.textAlign = "right"; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = batido ? "#ffb000" : "#f2e3c6"; ctx.fillText(valor, 306, y);
@@ -2738,7 +2752,7 @@ function desenharNovidades() {                      // todas as versões numa li
 addEventListener("wheel", e => { if (novidadesAbertas) rolarNovidades(rolagemNov + e.deltaY * 0.5); });   // no computador, rola com a roda do mouse
 let dificAberta = false, animDific = null, dificTremor = null, desbloqueioFim = [];   // animDific = conquista rodando; dificTremor = cartão trancado que foi tocado; desbloqueioFim = nomes liberados na última partida
 const cartaoDific = k => ({ x: 42, y: 176 + k * 96, w: 276, h: 84 });
-const FECHAR_DIFIC = { x: 110, y: 476, w: 140, h: 38 };
+const FECHAR_DIFIC = { x: 188, y: 476, w: 132, h: 38 }, INFINITO_DIFIC = { x: 40, y: 476, w: 138, h: 38 };   // INFINITO liga/desliga o Modo Infinito; FECHAR fica ao lado
 const TEXTO_DIFIC = ["Tinta diluída: dragão lento e frágil.", "Tinta no ponto: desafio equilibrado.", "Tinta pura: o jogo completo."];
 function desenharGota(x, y, nivel, escala) {   // gota de tinta que vai enchendo: nível 0 = 1/3, 1 = 2/3, 2 = cheia (sem cor para diferenciar)
   ctx.save(); ctx.translate(x, y); ctx.scale(escala, escala);
@@ -2808,7 +2822,11 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
   });
   if (animDific && (agora - animDific.t0) / 1000 > DURACAO_ANIM_DIFIC) animDific = null;   // acabou
   const r = FECHAR_DIFIC; ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#3a3128"; ctx.fill();
-  textoCentral("FECHAR", CX, r.y + 25, "bold 14px system-ui, sans-serif", "#fff0d2");
+  textoCentral("FECHAR", r.x + r.w / 2, r.y + 25, "bold 14px system-ui, sans-serif", "#fff0d2");
+  { const q = INFINITO_DIFIC; ctx.beginPath(); ctx.rect(q.x, q.y, q.w, q.h); ctx.fillStyle = infinito ? "#4a3a1c" : "#3a3128"; ctx.fill(); ctx.strokeStyle = infinito ? "#e8b23a" : "#72552b"; ctx.lineWidth = infinito ? 2 : 1; ctx.stroke();   // opção INFINITO: caixinha que fica dourada com um ✓ quando ligada
+    ctx.beginPath(); ctx.rect(q.x + 12, q.y + 11, 16, 16); ctx.fillStyle = infinito ? "#e8b23a" : "#14110f"; ctx.fill(); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 1.5; ctx.stroke();
+    if (infinito) { ctx.beginPath(); ctx.moveTo(q.x + 15, q.y + 19); ctx.lineTo(q.x + 19.5, q.y + 24); ctx.lineTo(q.x + 26, q.y + 14); ctx.strokeStyle = "#14110f"; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
+    textoCentral("INFINITO", q.x + 82, q.y + 25, "bold 14px system-ui, sans-serif", infinito ? "#ffd36b" : "#fff0d2"); }
 }
 const VEIAS_BOTAO = (() => {                        // veias de lava do botão do Fogo: linhas quebradas fixas (sorteio fixo), todas as vezes iguais
   const v = [];
@@ -3000,7 +3018,7 @@ function desenharLobby() {
     pressao("dific", r.x, r.y, r.w, r.h);
     ctx.fillStyle = "#211b16"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
     desenharGota(r.x + 22, r.y + 17, dificSel, 0.85);   // a dificuldade aparece só pela gota que enche; o nome fica na cor do resto do lobby
-    textoCentral(d.nome.toUpperCase(), CX + 14, r.y + 21, "bold 14px system-ui, sans-serif", "#f2e3c6");
+    textoCentral(d.nome.toUpperCase() + (infinito ? "  ·  ∞" : ""), CX + 14, r.y + 21, "bold 14px system-ui, sans-serif", "#f2e3c6");
     textoCentral("▾", r.x + r.w - 18, r.y + 21, "bold 14px system-ui, sans-serif", "#e8b23a");
     if (dificPendentes().length) { ctx.fillStyle = "#e8b23a"; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 260); ctx.beginPath(); ctx.arc(r.x + r.w - 4, r.y + 4, 4.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }   // há dificuldade nova: toque para ver
     ctx.restore(); }
@@ -3652,6 +3670,7 @@ function gerarBauFinal() {                        // sorteia as cartas do baú, 
 let resumoNivel = { antes: 1, depois: 1, cartas: [], modoAntes: 1, modoDepois: 1 };   // o que mudou de nível na última partida (para a tela de fim)
 function registrarPartida() { perfilJogador.partidas++; salvarPerfil(); }
 function registrarRecorde() {                      // salva XP, nível, vitórias e recordes do modo atual (dragão + dificuldade)
+  if (inf) { bauFinal = null; bauVisto = false; fimDesde = performance.now(); novosRecordes = { novo: false, novos: {} }; desbloqueioFim = []; resumoNivel = { antes: 1, depois: 1, cartas: [], modoAntes: 1, modoDepois: 1 }; return; }   // Modo Infinito: não conta nada (sem XP, baú, nível nem recorde)
   const libAntes = DIFICULDADES.map((d, k) => dificLiberada(k));   // o que já estava liberado antes desta partida
   const nivelAntes = perfilJogador.nivel, M = progressoAtual(), modoAntes = M.nivel;   // M = o modo desta partida
   if (fim === "vitoria") { perfilJogador.vitorias++; M.vitorias++; }
