@@ -56,9 +56,11 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.61.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.62.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.62.1", itens: ["Correção no Modo Infinito: o freio do XP agora não muda mais se você trocar a velocidade do dragão perto do fim da partida. Ele passa a olhar a partida inteira, como se tudo tivesse sido em 1x, e jogar em velocidade maior continua rendendo mais XP."] },
+  { versao: "1.62.0", itens: ["Modo Infinito agora vale: dá XP (sobe o nível da conta e libera cartas) e baú no fim da partida. Para não render demais em partidas muito longas, o XP e o baú crescem cada vez mais devagar depois do primeiro dragão inteiro (800 partes).", "O Infinito tem recorde e nível próprios (pontos, partes e tempo), separados dos outros modos, para cada dragão e dificuldade. Aparece no lobby e no Perfil quando a opção INFINITO está ligada."] },
   { versao: "1.61.0", itens: ["Modo Infinito: na janela de Dificuldade, ao lado do FECHAR, tem uma opção INFINITO. Ligada, o dragão nunca acaba: a cada parte destruída nasce uma nova no rabo, cada vez com mais vida, e a vida continua crescendo com o tempo. A partida só termina quando você perde. No modo infinito não valem XP, baú nem recordes."] },
   { versao: "1.60.0", itens: ["Dragão Celestial sem as bolas de luz (os dois sóis) que andavam pelo corpo dele, no lobby e na batalha. O resto do dragão continua igual."] },
   { versao: "1.59.0", itens: ["Os dois sóis do Dragão Celestial agora percorrem o corpo dele, da cabeça até a cauda, sem parar (mesmo com o dragão parado), sempre com a mesma distância entre eles. Ao chegar na cauda, somem e voltam a nascer na cabeça."] },
@@ -464,9 +466,9 @@ const _f = (a, h) => { for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.
 const _v = () => ((_f(_t, 2166136261) ^ _e[0]) | (_f(_t, 3735928559) ^ _e[1])) === 0 ? 1 : 0;
 const _n = () => String.fromCharCode(..._t.slice(0, _t.indexOf(124)));
 let _ok = _v();
-let inf = false, proxI = 0;                        // inf = esta partida é infinita (guardado no começo da partida); proxI = número da próxima parte nova do rabo
+let inf = false, proxI = 0, pontBase = 0;                        // inf = esta partida é infinita (guardado no começo da partida); proxI = número da próxima parte nova do rabo
 function reiniciar() {
-  _ok = _v(); inf = infinito; proxI = N_PARTES;
+  _ok = _v(); inf = infinito; proxI = N_PARTES; pontBase = 0;
   montarCaminho(DRAGOES[dragaoSel].rota);
   balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = [];
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
@@ -662,7 +664,7 @@ function botoesPainel() {
   if (painel === "pausa") return [
     linha("continuar", 224, "CONTINUAR", () => abrirPainel(false), { destaque: true }),
     linha("opcoes", 284, "OPÇÕES", () => abrirPainel("opcoes")),
-    linha("reiniciar", 344, confirmar === "reiniciar" ? "TOQUE DE NOVO: REINICIAR" : "REINICIAR", () => comConfirmacao("reiniciar", () => { reiniciar(); if (!inf) registrarPartida(); })),
+    linha("reiniciar", 344, confirmar === "reiniciar" ? "TOQUE DE NOVO: REINICIAR" : "REINICIAR", () => comConfirmacao("reiniciar", () => { reiniciar(); registrarPartida(); })),
     linha("menu", 404, confirmar === "menu" ? "TOQUE DE NOVO: SAIR" : "VOLTAR AO MENU", () => comConfirmacao("menu", () => { reiniciar(); tela = "lobby"; irPara("inicio"); }))
   ];
   if (painel === "estats") return [
@@ -758,7 +760,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     if (dentroDe(p, SETA_DRAG_ESQ)) { passarDragao(-1); return; }
     if (dentroDe(p, SETA_DRAG_DIR)) { passarDragao(1); return; }
     if (dentroDe(p, BOTAO_DIFIC)) { dificAberta = true; som("carta"); iniciarAnimDific(); return; }
-    if (p.y >= 485 && p.y < 560 && p.x >= 56 && p.x <= 304) { if (!dragaoLiberado(dragaoSel)) { som("carta"); return; } iniciarAudio(); reiniciar(); if (!inf) registrarPartida(); tela = "jogo"; return; }
+    if (p.y >= 485 && p.y < 560 && p.x >= 56 && p.x <= 304) { if (!dragaoLiberado(dragaoSel)) { som("carta"); return; } iniciarAudio(); reiniciar(); registrarPartida(); tela = "jogo"; return; }
     return;
   }
   if (ajuda) {                                    // tela de ajuda: navegar entre as páginas ou fechar
@@ -912,7 +914,7 @@ function ferir(p, d, crit, modo) {   // modo (opcional) = dano contínuo/em áre
   if (textos.length < 40 && (!modo || (textos.length < 26 && Math.random() < 0.4))) textos.push({ x: p.x + (Math.random() - 0.5) * 12, y: p.y - 8, txt: fmt(d * NUM), t: crit ? 0.95 : 0.7, grande: d * NUM >= 500, crit, cor: modo ? COR_DOT[modo] : undefined });   // número de dano que sobe e some
   p.vida -= d / fatorVida() * (rug.est === 3 ? DRAGOES[dragaoSel].rugido.bonus : 1);   // quanto mais partes mortas, mais dano é preciso (vida efetiva maior)
   if (p.vida <= 0 && p.viva) {
-    p.viva = false; mortes++; pontuacao += 100 * VELS[velIdx];
+    p.viva = false; mortes++; pontuacao += 100 * VELS[velIdx]; pontBase += 100;
     respingo(p.x, p.y); som("morte"); tremor = Math.max(tremor, 1.6);   // respingo de tinta, som e tremida leve
     cabeca = Math.max(CAB_MIN, cabeca - SP * recuo);   // cada parte destruída empurra o dragão para trás
     if (p.venT > 0 && temEvo("contagio")) contagiar(p);   // Dardos (nível 3): o veneno salta para as vizinhas
@@ -1353,7 +1355,7 @@ function atualizar(dt) {
   if (fim || painel || escolha || ajuda) return;           // painel ou cartas abertos = jogo pausado
   mira += Math.atan2(Math.sin(miraAlvo - mira), Math.cos(miraAlvo - mira)) * Math.min(1, dt * 16);
   // Dragão: cada parte viva busca a sua vaga (0, 1, 2... entre as vivas). Se a cabeça chega ao herói, você perde.
-  tempo += dt; pontuacao += dt * 10 * VELS[velIdx]; if (congelado > 0) congelado -= dt; else if (!rug.est) ciclo -= dt;   // ritmo: calmaria -> preparação (recua) -> sprint -> calmaria...
+  tempo += dt; pontuacao += dt * 10 * VELS[velIdx]; pontBase += dt * 10; if (congelado > 0) congelado -= dt; else if (!rug.est) ciclo -= dt;   // ritmo: calmaria -> preparação (recua) -> sprint -> calmaria...
   const S = sprDe(), calma = () => (S.calmo[0] + Math.random() * (S.calmo[1] - S.calmo[0])) * (1 + S.inicio.extra * Math.max(0, 1 - tempo / SPRINT.inicio.duracao));   // calmaria mais longa no início, encurtando até o normal
   if (fase !== 2 && ciclo <= 0) {
     fase = (fase + 1) % 3;
@@ -2014,12 +2016,12 @@ function desenhar() {
     });
     ctx.textAlign = "center"; ctx.font = "14px system-ui, sans-serif";
     if (novosRecordes.novo) { ctx.fillStyle = "#ffb000"; ctx.fillText("NOVO RECORDE!", CX, 478); }
-    if (inf) { ctx.fillStyle = "#cbbfa9"; ctx.fillText("MODO INFINITO  ·  não vale recorde nem XP", CX, 520); }
+    if (inf) { ctx.fillStyle = "#cbbfa9"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillText("MODO INFINITO  ·  recorde próprio", CX, 122); ctx.font = "14px system-ui, sans-serif"; }
     const nv = novosRecordes.novos || {}, M = progressoAtual();   // M = recordes do modo desta partida;                 // 3 recordes, cada um com seu nome; o que foi batido agora fica dourado com "NOVO!"
-    (inf ? [] : [["Recorde de pontos", M.pontos.toLocaleString("pt-BR"), nv.pontos],
+    [["Recorde de pontos", M.pontos.toLocaleString("pt-BR"), nv.pontos],
      ["Recorde de partes", String(M.partes), nv.partes],
      perdeu ? ["Maior tempo sobrevivido", mmss(M.tempo), nv.tempo] : ["Vitória mais rápida", M.rapida ? mmss(M.rapida) : "—", nv.rapida]
-    ]).forEach(([nome, valor, batido], k) => {
+    ].forEach(([nome, valor, batido], k) => {
       const y = 500 + k * 18;
       ctx.textAlign = "left"; ctx.font = "13px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(nome, 54, y);
       ctx.textAlign = "right"; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = batido ? "#ffb000" : "#f2e3c6"; ctx.fillText(valor, 306, y);
@@ -2999,10 +3001,13 @@ function desenharLobby() {
   if (menuHerois) { desenharSelecaoHeroi(); desenharNavegacao(); ctx.restore(); return; }
   ctx.fillStyle = "#211b16"; ctx.fillRect(35, 82, 290, 60); ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1.5; ctx.strokeRect(35, 82, 290, 60);
   const M = progressoAtual();   // nível e recorde do dragão + dificuldade escolhidos
-  textoCentral("NÍVEL " + M.nivel, CX, 104, "bold 20px system-ui, sans-serif", "#f2e3c6");
+  textoCentral("NÍVEL " + M.nivel + (infinito ? "  ·  ∞" : ""), CX, 104, "bold 20px system-ui, sans-serif", "#f2e3c6");
   const base = Math.min(M.pontos, SCORE_MAX_1X), pct = Math.min(100, base / SCORE_MAX_1X * 100), extra = Math.max(0, M.pontos - SCORE_MAX_1X);
+  if (infinito) { const mm = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");   // Infinito: o recorde é de partes e tempo (não existe "100%")
+    textoCentral("RECORDE INFINITO  " + M.partes.toLocaleString("pt-BR") + " partes  ·  " + mm(M.tempo), CX, 121, "bold 10px system-ui, sans-serif", "#cbbfa9");
+    textoCentral("PONTUAÇÃO  " + M.pontos.toLocaleString("pt-BR"), CX, 135, "bold 10px system-ui, sans-serif", "#e8b23a"); } else {
   textoCentral("RECORDE 1X  " + base.toLocaleString("pt-BR") + " / " + SCORE_MAX_1X.toLocaleString("pt-BR") + "  ·  " + pct.toFixed(1).replace(".", ",") + "%", CX, 121, "bold 10px system-ui, sans-serif", "#cbbfa9");
-  textoCentral("PONTUAÇÃO EXTRA  +" + extra.toLocaleString("pt-BR"), CX, 135, "bold 10px system-ui, sans-serif", "#e8b23a");
+  textoCentral("PONTUAÇÃO EXTRA  +" + extra.toLocaleString("pt-BR"), CX, 135, "bold 10px system-ui, sans-serif", "#e8b23a"); }
   const dragTrancado = !dragaoLiberado(dragaoSel), temFiltro = false;   // ctx.filter é lento no Chrome (PC e Android) e o Safari ignora: o escurecimento vem só do gradiente abaixo
   ctx.save(); if (dragTrancado && temFiltro) ctx.filter = "brightness(0.55) saturate(0.55)";   // adormecido: apagadinho (escuro e sem muita cor)
   desenharDragaoLobby();
@@ -3329,7 +3334,7 @@ function desenharBauFinal() {                      // tela do baú do fim da par
 function desenharPerfil() {
   const p = perfilJogador, M = progressoAtual();   // M = nível e recordes do dragão + dificuldade escolhidos; p = a conta (só para os desbloqueios)
   textoCentral("PERFIL DO JOGADOR", CX, 112, "bold 19px system-ui", "#e8b23a");
-  textoCentral(DRAGOES[dragaoSel].nome.toUpperCase() + "  ·  " + D().nome.toUpperCase(), CX, 130, "bold 10px system-ui", "#cbbfa9");
+  textoCentral(DRAGOES[dragaoSel].nome.toUpperCase() + "  ·  " + D().nome.toUpperCase() + (infinito ? "  ·  INFINITO" : ""), CX, 130, "bold 10px system-ui", "#cbbfa9");
   ctx.fillStyle = "#211b16"; ctx.fillRect(28, 140, 304, 108); ctx.strokeStyle = "#72552b"; ctx.strokeRect(28, 140, 304, 108);
   textoCentral("CAÇADOR", CX, 177, "bold 20px system-ui", "#fff0d2");
   textoCentral("NÍVEL " + M.nivel + "  ·  " + M.xp.toLocaleString("pt-BR") + " XP", CX, 211, "bold 13px system-ui", "#e8b23a");
@@ -3338,7 +3343,8 @@ function desenharPerfil() {
   const proxima = ARMAS_DECK.filter(i => nivelDe(i) > p.nivel).sort((a, b) => nivelDe(a) - nivelDe(b))[0];
   textoCentral("Conta: nível " + p.nivel + "  ·  " + (proxima !== undefined ? "Próxima carta: " + ARMAS[proxima].curto + " (nível " + nivelDe(proxima) + ")" : "Todas as cartas desbloqueadas!"), CX, 242, "9px system-ui", "#cbbfa9");
   const mmss = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-  const linhas = [["VITÓRIAS", M.vitorias], ["DERROTAS", M.derrotas], ["MELHOR PONTUAÇÃO", M.pontos.toLocaleString("pt-BR")], ["PARTES DESTRUÍDAS", M.partes.toLocaleString("pt-BR")], ["MAIOR TEMPO SOBREVIVIDO", mmss(M.tempo)], ["VITÓRIA MAIS RÁPIDA", M.rapida ? mmss(M.rapida) : "—"]];
+  const linhas = infinito ? [["PARTIDAS INFINITAS", M.derrotas], ["MELHOR PONTUAÇÃO", M.pontos.toLocaleString("pt-BR")], ["PARTES DESTRUÍDAS", M.partes.toLocaleString("pt-BR")], ["MAIOR TEMPO SOBREVIVIDO", mmss(M.tempo)]]   // Infinito: não existe vitória
+    : [["VITÓRIAS", M.vitorias], ["DERROTAS", M.derrotas], ["MELHOR PONTUAÇÃO", M.pontos.toLocaleString("pt-BR")], ["PARTES DESTRUÍDAS", M.partes.toLocaleString("pt-BR")], ["MAIOR TEMPO SOBREVIVIDO", mmss(M.tempo)], ["VITÓRIA MAIS RÁPIDA", M.rapida ? mmss(M.rapida) : "—"]];
   linhas.forEach((v, k) => { const x = 28 + (k % 2) * 154, y = 270 + Math.floor(k / 2) * 76; ctx.fillStyle = "#211b16"; ctx.fillRect(x, y, 146, 60); ctx.strokeStyle = "#4a4038"; ctx.strokeRect(x, y, 146, 60); textoCentral(v[0], x + 73, y + 22, "bold 8px system-ui", "#a99a83"); textoCentral(String(v[1]), x + 73, y + 46, "bold 17px system-ui", "#fff0d2"); });
   [["EXPORTAR PROGRESSO", 28], ["IMPORTAR PROGRESSO", 188]].forEach(([t, x]) => { pressao("perfil" + x, x, 492, 144, 30); ctx.fillStyle = "#9b3d24"; ctx.fillRect(x, 492, 144, 30); textoCentral(t, x + 72, 511, "bold 9px system-ui", "#fff0d2"); ctx.restore(); });
   pressao("instalar", BOTAO_INSTALAR.x, BOTAO_INSTALAR.y, BOTAO_INSTALAR.w, BOTAO_INSTALAR.h); ctx.fillStyle = "#3a3128"; ctx.fillRect(BOTAO_INSTALAR.x, BOTAO_INSTALAR.y, BOTAO_INSTALAR.w, BOTAO_INSTALAR.h);
@@ -3612,7 +3618,7 @@ if (!perfilJogador.modos || typeof perfilJogador.modos !== "object") perfilJogad
 // Progresso por MODO = dragão + dificuldade (6 combinações). Cada modo tem o seu nível, XP, vitórias/derrotas e recordes, e todos começam do zero.
 // O XP também soma no nível da CONTA (perfilJogador.nivel), que continua sendo quem libera cartas, armas e heróis: assim trocar de modo nunca trava o seu deck.
 // tempo = MAIOR tempo sobrevivido (só partidas perdidas); rapida = vitória MAIS RÁPIDA (0 = ainda nenhuma; aqui menos é melhor)
-const chaveModo = () => DRAGOES[dragaoSel].id + "|" + D().id;                        // ex.: "jade|medio"
+const chaveModo = () => DRAGOES[dragaoSel].id + "|" + D().id + ((tela === "jogo" ? inf : infinito) ? "|inf" : "");   // o Infinito tem o seu próprio registro (nível e recordes): "jade|medio|inf"; na partida vale o que estava ligado quando ela começou                        // ex.: "jade|medio"
 const modoVazio = () => ({ xp: 0, nivel: 1, vitorias: 0, derrotas: 0, tempo: 0, partes: 0, pontos: 0, rapida: 0 });
 function progressoAtual() { const k = chaveModo(); return perfilJogador.modos[k] || (perfilJogador.modos[k] = modoVazio()); }   // o modo escolhido agora (criado na primeira vez que é usado)
 // Dificuldades liberadas no Dragão de Fogo: Aguada desde o início; Sumi no nível 5 da CONTA; Nanquim depois de vencer uma partida na Sumi (em qualquer dragão). Jade e Celestial têm progressão própria (veja dificLiberada).
@@ -3654,8 +3660,10 @@ garantirDeckLiberado();                           // o perfil já foi carregado:
 aplicarHeroiSalvo();                              // idem para o herói escolhido
 ajustarDificuldades();                            // dificuldade guardada trancada -> Aguada; perfil sem "vistas" -> o que já está liberado não anima
 let bauFinal = null, bauVisto = false, fimDesde = 0;   // fimDesde: quando a tela de fim atual apareceu            // baú do fim da partida e se o jogador já passou para a tela dele
+// Modo Infinito: freio da recompensa. Até "ref" (um dragão inteiro) conta tudo; depois disso cresce só com o logaritmo, para uma partida de horas não render cartas e XP sem limite. No XP o freio é calculado sobre a pontuação "como se tudo fosse 1x" (pontBase), para não depender da velocidade ligada no fim da partida.
+const freioInfinito = (v, ref) => v <= ref ? v : ref * (1 + Math.log(v / ref));
 function gerarBauFinal() {                        // sorteia as cartas do baú, soma as cópias e sobe de nível o que der
-  const total = BAU_FINAL.base + Math.floor(mortes / BAU_FINAL.porPartes) + (fim === "vitoria" ? BAU_FINAL.vitoria : 0);
+  const total = BAU_FINAL.base + Math.floor((inf ? freioInfinito(mortes, N_PARTES) : mortes) / BAU_FINAL.porPartes) + (fim === "vitoria" ? BAU_FINAL.vitoria : 0);
   const alvos = [indiceArma(armaDoHeroi(HEROIS[heroiSel])), ...deckArmas].map(i => ARMAS[i].nome), ganhos = {};
   for (let k = 0; k < total; k++) { const n = alvos[Math.floor(Math.random() * alvos.length)]; ganhos[n] = (ganhos[n] || 0) + 1; }
   const itens = Object.keys(ganhos).sort((a, b) => ganhos[b] - ganhos[a]).map(nome => {
@@ -3670,12 +3678,11 @@ function gerarBauFinal() {                        // sorteia as cartas do baú, 
 let resumoNivel = { antes: 1, depois: 1, cartas: [], modoAntes: 1, modoDepois: 1 };   // o que mudou de nível na última partida (para a tela de fim)
 function registrarPartida() { perfilJogador.partidas++; salvarPerfil(); }
 function registrarRecorde() {                      // salva XP, nível, vitórias e recordes do modo atual (dragão + dificuldade)
-  if (inf) { bauFinal = null; bauVisto = false; fimDesde = performance.now(); novosRecordes = { novo: false, novos: {} }; desbloqueioFim = []; resumoNivel = { antes: 1, depois: 1, cartas: [], modoAntes: 1, modoDepois: 1 }; return; }   // Modo Infinito: não conta nada (sem XP, baú, nível nem recorde)
   const libAntes = DIFICULDADES.map((d, k) => dificLiberada(k));   // o que já estava liberado antes desta partida
   const nivelAntes = perfilJogador.nivel, M = progressoAtual(), modoAntes = M.nivel;   // M = o modo desta partida
   if (fim === "vitoria") { perfilJogador.vitorias++; M.vitorias++; }
   if (fim === "derrota") { perfilJogador.derrotas++; M.derrotas++; }
-  const xpGanho = Math.max(0, Math.floor(pontuacao * D().xp)); perfilJogador.xp += xpGanho; M.xp += xpGanho;   // o XP vai para a conta e para o modo;   // fácil e médio rendem menos XP
+  const xpGanho = Math.max(0, Math.floor((inf && pontBase > 0 ? pontuacao * freioInfinito(pontBase, SCORE_MAX_1X) / pontBase : pontuacao) * D().xp)); perfilJogador.xp += xpGanho; M.xp += xpGanho;   // o XP vai para a conta e para o modo;   // fácil e médio rendem menos XP
   perfilJogador.nivel = nivelDoXp(perfilJogador.xp); M.nivel = nivelDoXp(M.xp);
   garantirDeckLiberado();                                                  // as cartas liberadas agora entram nos espaços novos do deck
   bauFinal = gerarBauFinal(); bauVisto = false; fimDesde = performance.now();
@@ -3784,8 +3791,8 @@ function lerCodigo(texto) {       // o texto colado é "entrada de fora": valida
   const p = d.perfil || {}, xp = numero(p.xp), cartas = {}, modos = {};
   if (p.cartas && typeof p.cartas === "object") migrarArco(p.cartas);                      // códigos antigos ainda falam em "Arco"
   if (p.cartas && typeof p.cartas === "object") for (const a of ARMAS) { const c = p.cartas[a.nome]; if (c && typeof c === "object") cartas[a.nome] = { nivel: numero(c.nivel), copias: numero(c.copias) }; }   // só armas que existem
-  if (p.modos && typeof p.modos === "object") for (const dr of DRAGOES) for (const df of DIFICULDADES) {   // só os modos que existem; tudo vira número válido
-    const k = dr.id + "|" + df.id, m = p.modos[k];
+  if (p.modos && typeof p.modos === "object") for (const dr of DRAGOES) for (const df of DIFICULDADES) for (const suf of ["", "|inf"]) {   // só os modos que existem (e o Infinito de cada um); tudo vira número válido
+    const k = dr.id + "|" + df.id + suf, m = p.modos[k];
     if (m && typeof m === "object") modos[k] = { xp: numero(m.xp), nivel: nivelDoXp(numero(m.xp)), vitorias: numero(m.vitorias), derrotas: numero(m.derrotas), tempo: numero(m.tempo), partes: numero(m.partes), pontos: numero(m.pontos), rapida: numero(m.rapida) };
   }
   deckArmas = novoDeck; salvarDeck();                                                      // só aqui, com tudo validado, o jogo é alterado
