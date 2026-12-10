@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.67.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.67.3";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.67.3", itens: ["Modo Infinito: o botão DESCARTAR BAÚ agora fica direto na tela das três cartas de arma (quando seus espaços estão cheios). Um toque fecha o baú sem pegar nada, sem precisar escolher uma arma antes. A tela \"Qual arma sai?\" voltou a ter só o botão MANTER."] },
   { versao: "1.67.2", itens: ["Modo Infinito: na tela \"Qual arma sai?\" agora há o botão DESCARTAR. Ele fecha o baú sem trocar nenhuma arma (o baú é perdido). O botão VOLTAR leva de volta às três cartas."] },
   { versao: "1.67.1", itens: ["Mergulho do Jade com limite de avanço: submerso, ele anda no máximo 30% do comprimento do dragão que aparece na tela (como o sprint dos outros dragões) e então emerge ofegante, mesmo que ainda sobre tempo debaixo d'água. Antes, com a velocidade alta da Pressão, ele podia cruzar a tela inteira de uma vez."] },
   { versao: "1.67.0", itens: ["Modo Infinito: agora dá para ter até 3 Formas Supremas ao mesmo tempo (nas outras partidas continua só uma). Ao pegar a 4ª, uma tela pergunta qual das 3 volta ao nível anterior.", "Modo Infinito: a cada 500.000 pontos libera um espaço extra de arma na partida (até 8). Os espaços novos aparecem na barra de armas.", "Modo Infinito: os baús azuis continuam aparecendo com os espaços cheios. Ao escolher uma arma nova, uma tela pergunta qual das suas armas sai (ou MANTER para voltar às cartas). A arma que sai perde as evoluções e pode voltar a aparecer depois."] },
@@ -836,6 +837,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
       else if (dentroDe(p, BTN_SUP_NAO)) { confirmaSup = null; som("carta"); }
       return;
     }
+    if (descartavel() && dentroDe(p, BTN_DESCARTA)) { escolha = null; som("carta"); textos.push({ x: CX, y: 180, txt: "Baú descartado", t: 1.4, grande: false, crit: false, cor: "#ffb4a3" }); return; }   // fecha o baú sem pegar nada
     const k = Math.floor((p.y - 120) / 136);
     if (k >= 0 && k < escolha.cartas.length && (p.y - 120) % 136 < 120 && p.x > 30 && p.x < 330) {
       const c = escolha.cartas[k];
@@ -1031,13 +1033,15 @@ function estilhacar(p) {
 // UMA FORMA SUPREMA POR BATALHA: se já existe uma e o jogador escolhe outra, abre a caixa de confirmação.
 // Substituir: a antiga volta ao nível anterior e sua Forma Suprema não aparece mais nesta batalha.
 const BTN_SUP_SIM = { x: 44, y: 372, w: 128, h: 46 }, BTN_SUP_NAO = { x: 188, y: 372, w: 128, h: 46 };
+const BTN_DESCARTA = { x: 90, y: 540, w: 180, h: 44 };
+const descartavel = () => !!escolha && inf && meus.length >= maxArmas() && escolha.cartas.some(c => c.nova !== undefined);   // Infinito, espaços cheios, baú de arma: dá para descartar o baú
 const SEL_Y = 128, BTN_SEL_NAO = { x: 100, y: 582, w: 160, h: 42 }, BTN_SEL_VOLTA = { x: 30, y: 582, w: 140, h: 42 }, BTN_SEL_DESC = { x: 190, y: 582, w: 140, h: 42 };
 const abrirSeletor = (titulo, sub, itens, descartar = false) => { seletor = { titulo, sub, itens, descartar }; };   // descartar = mostra o botão que fecha o baú sem trocar nada
 function abrirSeletorArma(c) {                      // Infinito, espaços cheios: qual das suas armas sai para a nova entrar
   abrirSeletor("QUAL ARMA SAI?", "Ela será trocada por " + c.nome, meus.map(j => { const A = ARMAS[j], nv = nivArma[A.nome] || 0;
     return { nome: A.nome, rot: (supremas.includes(A.nome) ? "★ " : "") + "nv " + nv + "/" + maxNiv(A), cor: corDe(A), f() {
       meus = meus.filter(x => x !== j); nivArma[A.nome] = 0; delete recargas[A.nome]; delete recargas[j]; supremas = supremas.filter(n => n !== A.nome); if (supremaDe === A.nome) supremaDe = null;
-      c.aplicar(); if (armaSel === j) armaSel = c.nova; } }; }), true);
+      c.aplicar(); if (armaSel === j) armaSel = c.nova; } }; }));
 }
 function abrirSeletorSup(c) {                       // Infinito, 3 Supremas já ativas: qual volta ao nível anterior
   abrirSeletor("QUAL SUPREMA VOLTA?", "Ela volta ao nível anterior e não aparece mais nesta batalha", supremas.map(n => { const A = ARMAS.find(a => a.nome === n);
@@ -2212,6 +2216,13 @@ function desenhar() {
       ctx.fillStyle = "#cbbfa9"; ctx.font = "13px system-ui, sans-serif"; linhas.forEach((ln, j) => ctx.fillText(ln, CX, y + 96 - ex * 14 + j * 16));
       ctx.restore();
     });
+    if (descartavel()) {                             // botão DESCARTAR BAÚ, embaixo das três cartas
+      const b = BTN_DESCARTA; pressao("descarta", b.x, b.y, b.w, b.h, !confirmaSup && !seletor);
+      ctx.fillStyle = "#2a231d"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#e0705a"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = "#f2e3c6"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("DESCARTAR BAÚ", b.x + b.w / 2, b.y + b.h / 2 + 5);
+      ctx.restore();
+      ctx.fillStyle = "#cbbfa9"; ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("sem pegar nenhuma arma nova", CX, 604);
+    }
     if (confirmaSup) {                               // caixa de confirmação da Forma Suprema
       ctx.fillStyle = "rgba(10,8,6,.82)"; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = "#3a2a0c"; ctx.fillRect(30, 170, 300, 270);
