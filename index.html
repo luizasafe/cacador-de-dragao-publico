@@ -56,9 +56,12 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.66.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.67.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.67.2", itens: ["Modo Infinito: na tela \"Qual arma sai?\" agora há o botão DESCARTAR. Ele fecha o baú sem trocar nenhuma arma (o baú é perdido). O botão VOLTAR leva de volta às três cartas."] },
+  { versao: "1.67.1", itens: ["Mergulho do Jade com limite de avanço: submerso, ele anda no máximo 30% do comprimento do dragão que aparece na tela (como o sprint dos outros dragões) e então emerge ofegante, mesmo que ainda sobre tempo debaixo d'água. Antes, com a velocidade alta da Pressão, ele podia cruzar a tela inteira de uma vez."] },
+  { versao: "1.67.0", itens: ["Modo Infinito: agora dá para ter até 3 Formas Supremas ao mesmo tempo (nas outras partidas continua só uma). Ao pegar a 4ª, uma tela pergunta qual das 3 volta ao nível anterior.", "Modo Infinito: a cada 500.000 pontos libera um espaço extra de arma na partida (até 8). Os espaços novos aparecem na barra de armas.", "Modo Infinito: os baús azuis continuam aparecendo com os espaços cheios. Ao escolher uma arma nova, uma tela pergunta qual das suas armas sai (ou MANTER para voltar às cartas). A arma que sai perde as evoluções e pode voltar a aparecer depois."] },
   { versao: "1.66.0", itens: ["Modo Infinito com Pressão: depois de 2 minutos o dragão começa a apertar a cada minuto. Ele fica mais rápido (até ×2,5), a vida cresce em curva (×1,25 por minuto), sprints e mergulhos vêm mais seguidos (até 40% menos intervalo; o Mergulho mantém a trava de 8 s fora d'água) e o sprint fica mais forte (até ×1,3).", "A Aguada sobe a pressão na metade da velocidade, a Sumi a 75% e o Nanquim por inteiro. Um aviso \"PRESSÃO\" no canto da tela mostra o nível. XP e baú continuam como antes."] },
   { versao: "1.65.2", itens: ["Mergulho do Jade com trava: depois de cada mergulho ele passa pelo menos 8 segundos fora d'água, mesmo quando a frequência aumentar (Nanquim e futuros ajustes do Infinito). Assim o dragão nunca fica o tempo todo submerso."] },
   { versao: "1.65.1", itens: ["Dragão de Jade sem o sprint comum: o Mergulho passou a ser o único ataque dele. Ele recua ao avisar e, submerso, avança rápido como num sprint, com mais frequência que antes."] },
@@ -165,6 +168,7 @@ const BAU_INICIO = { qtd: 3, vida: 0.3 };   // os primeiros "qtd" baús da parti
 const BAUS = { arma: [60, 120], melhoria: [30, 40] };   // [primeira parte com baú, a cada quantas partes] de cada tipo de baú
 const CHANCE_CLASSE = [40, 30, 20, 10];        // % da arma sorteada ser Básica, Avançada, Mítica ou Heróica (soma 100)
 const DPR_MAX = 2;                            // densidade máxima de pixels do canvas (iPhone = 3x; 2x é bem mais leve e quase não muda o visual)
+const geoArmas = () => { const n = Math.max(5, maxArmas()), w = Math.min(60, (332 - 8 * (n - 1)) / n); return { n, w, passo: w + 8 }; };   // barra de armas: 5 espaços de 60 px; com extras os espaços ficam mais estreitos
 const MAX_ARMAS = 5;                          // limite de armas ao mesmo tempo durante a batalha
 const CRIT = 0.1;                             // chance de acerto crítico (dobra o dano; o número fica vermelho e grande)
 const NUM = 100;                              // só visual: multiplica os números mostrados (vida e dano) para dar a sensação de números grandes
@@ -441,7 +445,7 @@ function montarCaminho(rota) {                     // monta a curva do dragão e
 // Dragões: cada um é um bloco de dados (rota + visual). vida = multiplicador extra da vida das partes, somado à dificuldade escolhida (omitido = 1; o de Jade é 2, o Celestial é 4 (2x o do Jade)). d1/d2 = tracejados de sombra e escamas (traço + vão iguais nos dois); galhada = cabeça com galhos no lugar de chifres e bigodes.
 const DRAGOES = [
   { id: "fogo", nome: "Dragão de Fogo", rota: ROTA, cores: { contorno: "#2a0e0a", pele: "#b8341e", brilho: "#e0663a", ouro: "#e8b23a", sombra: "rgba(60,10,5,.28)", perna: "#8a2716", pernas: true, cabeca: "#c0391f", focinho: "#e8793f", olho: "#ffd84a", d1: [2, 9], d2: [3, 8], larg2: 4, galhada: false } },
-  { id: "jade", nome: "Dragão de Jade", vida: 2, mergulho: { intervalo: [9, 13], primeiro: 14, aviso: 1.5, sub: 3, ofega: 3.2, bonus: 1.5, vel: 3, nanquim: 0.9, minimo: 8 }, rota: [[360,663],[338,603],[308,538],[277,529],[215,529],[172,518],[142,480],[142,431],[160,392],[191,380],[228,386],[271,391],[314,382],[346,338],[347,274],[331,225],[314,175],[310,123],[319,110],[320,71],[338,40],[335,9],[311,-2],[262,8],[237,37],[220,77],[202,100],[166,102],[123,92],[77,86],[37,100],[8,126],[2,166],[8,206],[46,215],[98,215],[132,203],[166,178],[200,174],[207,195],[182,218],[132,235],[77,260],[35,300],[25,342],[32,359],[38,369],[49,406],[40,443],[17,498],[9,554],[18,606],[49,648],[105,664],[149,646],[160,603],[145,578],[102,538],[75,489],[68,440],[92,394],[96,348],[102,311],[123,301],[145,311],[180,320]], cores: { contorno: "#06241c", pele: "#1d8a62", brilho: "#4fd49a", ouro: "#f2e08a", sombra: "rgba(2,30,20,.30)", perna: "#14543c", pernas: false, cabeca: "#23a074", focinho: "#7be8b4", olho: "#7ff5ff", d1: [2, 6], d2: [3, 5], larg2: 5, galhada: true } }
+  { id: "jade", nome: "Dragão de Jade", vida: 2, mergulho: { intervalo: [9, 13], primeiro: 14, aviso: 1.5, sub: 3, ofega: 3.2, bonus: 1.5, vel: 3, nanquim: 0.9, minimo: 8, frac: 0.3 }, rota: [[360,663],[338,603],[308,538],[277,529],[215,529],[172,518],[142,480],[142,431],[160,392],[191,380],[228,386],[271,391],[314,382],[346,338],[347,274],[331,225],[314,175],[310,123],[319,110],[320,71],[338,40],[335,9],[311,-2],[262,8],[237,37],[220,77],[202,100],[166,102],[123,92],[77,86],[37,100],[8,126],[2,166],[8,206],[46,215],[98,215],[132,203],[166,178],[200,174],[207,195],[182,218],[132,235],[77,260],[35,300],[25,342],[32,359],[38,369],[49,406],[40,443],[17,498],[9,554],[18,606],[49,648],[105,664],[149,646],[160,603],[145,578],[102,538],[75,489],[68,440],[92,394],[96,348],[102,311],[123,301],[145,311],[180,320]], cores: { contorno: "#06241c", pele: "#1d8a62", brilho: "#4fd49a", ouro: "#f2e08a", sombra: "rgba(2,30,20,.30)", perna: "#14543c", pernas: false, cabeca: "#23a074", focinho: "#7be8b4", olho: "#7ff5ff", d1: [2, 6], d2: [3, 5], larg2: 5, galhada: true } }
 ];
 // Dragão Celestial (id "branco", dragão-leão): o percurso é o do Jade espelhado, para ter um traçado próprio. Para mudar o nome, é só trocar o campo "nome" (o id "branco" não muda: ele é usado nos recordes).
 DRAGOES.push({ id: "branco", nome: "Dragão Celestial", vida: 4, sprint: { calmo: [6, 10], prep: 0.8, mult: 4, base: 0.9, amp: 0.3, amp2: 0.12, dupla: 0.35, prepDupla: 0.65 }, rugido: { intervalo: [24, 34], primeiro: 26, aviso: 1.6, onda: 0.9, vuln: 4.2, bonus: 1.6, avanco: 1.6 }, rota: DRAGOES[1].rota.map(([x, y]) => [360 - x, y]), cores: { contorno: "#1f2147", pele: "#f5f3ff", brilho: "#ffffff", ouro: "#ffdf85", sombra: "rgba(45,40,100,.28)", perna: "#c4c0e0", pernas: false, cabeca: "#fcf9f3", focinho: "#fffaf0", olho: "#fff3b0", d1: [2, 6], d2: [3, 5], larg2: 4, galhada: false, juba: true, violeta: "#8e9ad6", lilas: "#dde2fb", luar: "#f4f6ff" } });
@@ -456,6 +460,10 @@ let dragaoSel = 0, dificSel = 2;                   // escolhas do lobby (salvas 
 try { const a = parseInt(localStorage.getItem("dragaoSel")), b = parseInt(localStorage.getItem("dificSel")); if (a >= 0 && a < DRAGOES.length) dragaoSel = a; localStorage.removeItem("brancoLib");   /* marca antiga: o Celestial agora é calculado só pelo progresso */ if (b >= 0 && b < DIFICULDADES.length) dificSel = b; } catch (e) {}
 const D = () => DIFICULDADES[dificSel];
 // Pressão do Modo Infinito: depois de "inicio" s o dragão aperta. m = minutos passados desse ponto × fator "aperta" da dificuldade. Tudo abaixo depende só de m: é aqui que se regula.
+const INF_ARMAS = { pontos: 500000, max: 8, supremas: 3 };   // Infinito: a cada "pontos" libera 1 espaço de arma extra (até "max" no total) e permite "supremas" Formas Supremas ao mesmo tempo
+const slotsExtra = () => inf ? Math.min(INF_ARMAS.max - MAX_ARMAS, Math.floor(pontuacao / INF_ARMAS.pontos)) : 0;
+const maxArmas = () => MAX_ARMAS + slotsExtra();
+const limSup = () => inf ? INF_ARMAS.supremas : 1;
 const APERTA = { inicio: 120, vel: 0.12, velMax: 2.5, vida: 1.25, intervalo: 0.05, intervaloMin: 0.6, sprint: 0.03, sprintMax: 1.3 };   // vel = +12%/min (teto ×2,5); vida = ×1,25 por min; intervalo = -5%/min (mínimo 60%); sprint = +3%/min (teto ×1,3)
 const minAperta = () => inf ? Math.max(0, (tempo - APERTA.inicio) / 60) * (D().aperta || 1) : 0;
 const apVel = () => Math.min(APERTA.velMax, 1 + APERTA.vel * minAperta());
@@ -473,6 +481,7 @@ function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
 const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabeça e o máximo que ela recua
 let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal, semEvo, supremaDe, supremaBloq, confirmaSup;
 let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0, contTiros = {}, retardos = [];   // estado das armas novas (zerado em reiniciar)
+let supremas = [], seletor = null, slotsDados = 0;   // Formas Supremas atuais (nomes das armas), tela de escolha "qual sai" e quantos espaços extras já foram anunciados
 let mer = { est: 0, t: 0, prox: 30, sub: 0, rompe: 0, hx: 0, hy: 0 };   // Mergulho do Jade (est: 0 nada, 1 marolas/aviso, 2 submerso, 3 ofegante; sub = 0..1 quanto está debaixo da água; rompe = tempo da animação da Pincelada)
 let rug = { est: 0, t: 0, prox: 30, hx: 0, hy: 0, raio: 0 }, duplaFeita = false, prepAtual = SPRINT.prep;   // Rugido Celestial do Branco (est: 0 nada, 1 anúncio, 2 onda, 3 vulnerável) e sprint duplo
 const sprDe = () => Object.assign({}, SPRINT, DRAGOES[dragaoSel].sprint || {});   // sprint do dragão atual: o padrão, com os ajustes próprios dele
@@ -487,7 +496,7 @@ function reiniciar() {
   montarCaminho(DRAGOES[dragaoSel].rota);
   balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = [];
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
-  meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0];   // armas que você já pegou; começa com a arma inicial escolhida para o herói
+  meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0]; supremas = []; seletor = null; slotsDados = 0;   // armas que você já pegou; começa com a arma inicial escolhida para o herói
   nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; mer = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].mergulho || { primeiro: 30 }).primeiro, sub: 0, rompe: 0, hx: 0, hy: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = SKILL.cargas; congelado = 0; nivArma = {}; semEvo = 0; supremaDe = null; supremaBloq = {}; confirmaSup = null; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
   partes = [];
   // As POSIÇÕES dos baús seguem o esquema BAUS, mas qual baú é de arma e qual é de melhoria é sorteado a cada partida
@@ -815,6 +824,13 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     return;
   }
   if (escolha) {                                  // tela de cartas: só dá para sair escolhendo uma
+    if (seletor) {                                // tela "qual sai": tocar numa linha confirma, MANTER volta às cartas
+      const k = Math.floor((p.y - SEL_Y) / 40);
+      if (seletor.descartar && dentroDe(p, BTN_SEL_DESC)) { seletor = null; escolha = null; som("carta"); textos.push({ x: CX, y: 180, txt: "Troca descartada", t: 1.4, grande: false, crit: false, cor: "#ffb4a3" }); }   // fecha o baú sem trocar nada
+      else if (dentroDe(p, seletor.descartar ? BTN_SEL_VOLTA : BTN_SEL_NAO)) { seletor = null; som("carta"); }
+      else if (k >= 0 && k < seletor.itens.length && (p.y - SEL_Y) % 40 < 36 && p.x > 30 && p.x < 330) { const it = seletor.itens[k]; seletor = null; it.f(); escolha = null; som("carta"); }
+      return;
+    }
     if (confirmaSup) {                            // caixa "só uma Forma Suprema por batalha": substituir ou manter a atual
       if (dentroDe(p, BTN_SUP_SIM)) { const c = confirmaSup; confirmaSup = null; trocarSuprema(c); escolha = null; som("carta"); }
       else if (dentroDe(p, BTN_SUP_NAO)) { confirmaSup = null; som("carta"); }
@@ -823,7 +839,8 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     const k = Math.floor((p.y - 120) / 136);
     if (k >= 0 && k < escolha.cartas.length && (p.y - 120) % 136 < 120 && p.x > 30 && p.x < 330) {
       const c = escolha.cartas[k];
-      if (c.suprema && supremaDe && supremaDe !== c.arma) { confirmaSup = c; som("carta"); return; }   // já tem uma Suprema: pergunta antes
+      if (c.suprema && supremas.length >= limSup()) { if (limSup() === 1) confirmaSup = c; else abrirSeletorSup(c); som("carta"); return; }   // já tem o máximo de Supremas: pergunta antes
+      if (c.nova !== undefined && meus.length >= maxArmas()) { abrirSeletorArma(c); som("carta"); return; }   // espaços cheios (só no Infinito): escolhe qual arma sai   // já tem uma Suprema: pergunta antes
       c.aplicar(); escolha = null; som("carta");
     }
     return;
@@ -845,7 +862,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
   }
   if (Math.hypot(p.x - SKILL.x, p.y - SKILL.y) < 30) { usarHabilidade(); return; }   // botão da Pincelada
   if (p.x > 8 && p.x < 78 && p.y > 76 && p.y < 104) { velIdx = (velIdx + 1) % VELS.length; return; }   // 1x, 2x, 3x, 5x, 7x e volta ao 1x
-  if (p.y > H - 56) { const s = Math.floor((p.x - 14) / 68); if (s >= 0 && s < meus.length) armaSel = meus[s]; return; }
+  if (p.y > H - 56) { const s = Math.floor((p.x - 14) / geoArmas().passo); if (s >= 0 && s < meus.length) armaSel = meus[s]; return; }
   mirando = true; base = p; apontar(p);
   return "mira";                                  // avisa quem chamou que este toque foi de mira (não de botão)
 }
@@ -977,9 +994,9 @@ function explodir(x, y, r, d, est) {   // est (opcional): "tinta" (minas) ou "bu
   for (const p of partes) if (p.viva && Math.hypot(p.x - x, p.y - y) < r + raio(p)) ferir(p, d, false, est);
 }
 // Sorteia uma arma: primeiro a classe (pelas porcentagens de CHANCE_CLASSE), depois uma arma dessa classe que você ainda não tem
-const armasCompletas = () => meus.length >= MAX_ARMAS || !deckArmas.some(i => !meus.includes(i));   // não há mais nenhuma arma para pegar nesta partida
+const armasCompletas = () => (!inf && meus.length >= maxArmas()) || !deckArmas.some(i => !meus.includes(i));   // não há mais nenhuma arma para pegar nesta partida
 function sortearArma(naTela) {
-  if (meus.length >= MAX_ARMAS) return null;
+  if (!inf && meus.length >= maxArmas()) return null;   // no Infinito, com os espaços cheios o baú azul ainda oferece armas (para trocar)
   const livres = deckArmas.filter(i => !meus.includes(i) && !naTela.includes(i));
   let r = Math.random() * 100, classe = 0;
   for (; classe < 3; classe++) { if (r < CHANCE_CLASSE[classe]) break; r -= CHANCE_CLASSE[classe]; }
@@ -1014,11 +1031,23 @@ function estilhacar(p) {
 // UMA FORMA SUPREMA POR BATALHA: se já existe uma e o jogador escolhe outra, abre a caixa de confirmação.
 // Substituir: a antiga volta ao nível anterior e sua Forma Suprema não aparece mais nesta batalha.
 const BTN_SUP_SIM = { x: 44, y: 372, w: 128, h: 46 }, BTN_SUP_NAO = { x: 188, y: 372, w: 128, h: 46 };
+const SEL_Y = 128, BTN_SEL_NAO = { x: 100, y: 582, w: 160, h: 42 }, BTN_SEL_VOLTA = { x: 30, y: 582, w: 140, h: 42 }, BTN_SEL_DESC = { x: 190, y: 582, w: 140, h: 42 };
+const abrirSeletor = (titulo, sub, itens, descartar = false) => { seletor = { titulo, sub, itens, descartar }; };   // descartar = mostra o botão que fecha o baú sem trocar nada
+function abrirSeletorArma(c) {                      // Infinito, espaços cheios: qual das suas armas sai para a nova entrar
+  abrirSeletor("QUAL ARMA SAI?", "Ela será trocada por " + c.nome, meus.map(j => { const A = ARMAS[j], nv = nivArma[A.nome] || 0;
+    return { nome: A.nome, rot: (supremas.includes(A.nome) ? "★ " : "") + "nv " + nv + "/" + maxNiv(A), cor: corDe(A), f() {
+      meus = meus.filter(x => x !== j); nivArma[A.nome] = 0; delete recargas[A.nome]; delete recargas[j]; supremas = supremas.filter(n => n !== A.nome); if (supremaDe === A.nome) supremaDe = null;
+      c.aplicar(); if (armaSel === j) armaSel = c.nova; } }; }), true);
+}
+function abrirSeletorSup(c) {                       // Infinito, 3 Supremas já ativas: qual volta ao nível anterior
+  abrirSeletor("QUAL SUPREMA VOLTA?", "Ela volta ao nível anterior e não aparece mais nesta batalha", supremas.map(n => { const A = ARMAS.find(a => a.nome === n);
+    return { nome: nomeSupremaDe(n), rot: A.curto, cor: "#ffd34a", f() { trocarSuprema(c, n); } }; }));
+}
 const nomeSupremaDe = n => EVO[n].niveis[EVO[n].niveis.length - 1].nome;
-function trocarSuprema(c) {
-  const velha = ARMAS.find(a => a.nome === supremaDe);
+function trocarSuprema(c, nome = supremaDe) {
+  const velha = ARMAS.find(a => a.nome === nome);
   if (velha) nivArma[velha.nome] = maxNiv(velha) - 1;
-  supremaBloq[supremaDe] = true;
+  supremaBloq[nome] = true; supremas = supremas.filter(n => n !== nome);
   c.aplicar();                                      // aplicar() já marca a nova como a Forma Suprema atual
 }
 // Lista tudo que pode aparecer numa carta de melhoria agora: as melhorias gerais + a evolução de cada arma que você tem (até o nível máximo)
@@ -1030,7 +1059,7 @@ function opcoesMelhoria() {
     const N = EVO[A.nome].niveis, ultimo = temSuprema(A) && nv + 1 === max;
     if (ultimo && supremaBloq[A.nome]) continue;                // Forma Suprema que foi substituída nesta batalha: não aparece mais
     // formato novo: cada nível tem nome e texto próprios; o último é a FORMA SUPREMA
-    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, arma: A.nome, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) { supremaDe = A.nome; formaSuprema(A); } } });
+    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, arma: A.nome, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) { supremaDe = A.nome; supremas.push(A.nome); formaSuprema(A); } } });
     else lista.push({ rotulo: "Evolução · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: A.curto + ": " + EVO[A.nome].desc, desc: "Só vale para esta arma", cor: corDe(A), aplicar() { nivArma[A.nome] = nv + 1; } });
   }
   return lista;
@@ -1046,7 +1075,7 @@ function montarEscolha(q) {
     if (q.tipo === "arma" && i === null) break;                // baú azul só tem armas: se faltarem armas, mostra menos cartas (nunca melhorias)
     if (i !== null) {
       naTela.push(i); const a = ARMAS[i];
-      cartas.push({ rotulo: "Arma " + TIERS[a.t].nome, nome: a.nome, desc: a.desc, cor: TIERS[a.t].cor, aplicar() { meus.push(i); } });
+      cartas.push({ rotulo: "Arma " + TIERS[a.t].nome, nome: a.nome, desc: a.desc, cor: TIERS[a.t].cor, nova: i, aplicar() { meus.push(i); } });
     } else {
       cartas.push(pool.pop());
     }
@@ -1403,7 +1432,8 @@ function atualizar(dt) {
   if (fim || painel || escolha || ajuda) return;           // painel ou cartas abertos = jogo pausado
   mira += Math.atan2(Math.sin(miraAlvo - mira), Math.cos(miraAlvo - mira)) * Math.min(1, dt * 16);
   // Dragão: cada parte viva busca a sua vaga (0, 1, 2... entre as vivas). Se a cabeça chega ao herói, você perde.
-  tempo += dt; pontuacao += dt * 10 * VELS[velIdx]; pontBase += dt * 10; if (congelado > 0) congelado -= dt; else if (!rug.est && mer.est !== 1 && mer.est !== 2) ciclo -= dt;   // ritmo: calmaria -> preparação (recua) -> sprint -> calmaria...
+  tempo += dt; pontuacao += dt * 10 * VELS[velIdx]; pontBase += dt * 10;
+  if (slotsExtra() > slotsDados) { slotsDados = slotsExtra(); som("carta"); textos.push({ x: CX, y: 180, txt: "NOVO ESPAÇO DE ARMA", t: 2.2, grande: true, crit: false, cor: "#7fd4ff", tam: 22 }); } if (congelado > 0) congelado -= dt; else if (!rug.est && mer.est !== 1 && mer.est !== 2) ciclo -= dt;   // ritmo: calmaria -> preparação (recua) -> sprint -> calmaria...
   const S = sprDe(), calma = () => apInt() * (S.calmo[0] + Math.random() * (S.calmo[1] - S.calmo[0])) * (1 + S.inicio.extra * Math.max(0, 1 - tempo / SPRINT.inicio.duracao));   // calmaria mais longa no início, encurtando até o normal
   if (fase !== 2 && ciclo <= 0) {
     fase = (fase + 1) % 3;
@@ -1443,7 +1473,7 @@ function atualizar(dt) {
         for (const q of partes) if (q.viva && q.x > 0 && q.x < W && q.y > 0 && q.y < H && q.i % 3 === 0) faisca(q.x, q.y, "#9fe8ef", 3, 120, 0.5, 2);
         textos.push({ x: CX, y: 150, txt: "Mergulho interrompido!", t: 1.2, grande: false, crit: false, cor: "#9fe8ef" });
       }
-      else if (mer.est === 1 && mer.t <= 0) { mer.est = 2; mer.t = M.sub; som("mergulho"); tremor = Math.max(tremor, 3); if (hp) { mer.hx = hp.x; mer.hy = hp.y; for (let k = 0; k < 14; k++) faisca(hp.x, hp.y, "#9fe8ef", 1, 150, 0.6, 2.4); } }
+      else if (mer.est === 1 && mer.t <= 0) { mer.est = 2; mer.t = M.sub; mer.dist = 0; mer.lim = compVisivel * M.frac; som("mergulho"); tremor = Math.max(tremor, 3); if (hp) { mer.hx = hp.x; mer.hy = hp.y; for (let k = 0; k < 14; k++) faisca(hp.x, hp.y, "#9fe8ef", 1, 150, 0.6, 2.4); } }
       else if (mer.est === 2 && mer.t <= 0) { mer.est = 3; mer.t = M.ofega; som("emerge"); tremor = Math.max(tremor, 5); for (const q of partes) if (q.viva && q.x > 0 && q.x < W && q.y > 0 && q.y < H && q.i % 2 === 0) faisca(q.x, q.y, "#bff5ff", 3, 140, 0.6, 2.2); }   // emerge com um respingo
       else if (mer.est === 3) { if (mer.t > 0 && Math.random() < dt * 14) { const q = partes.find(o => o.viva && o.rank === Math.floor(Math.random() * Math.min(restantes, 30))); if (q) faisca(q.x, q.y, "#bff5ff", 1, 30, 0.7, 1.8); } if (mer.t <= 0) { mer.est = 0; mer.prox = Math.max(M.minimo, (M.intervalo[0] + Math.random() * (M.intervalo[1] - M.intervalo[0])) * (D().id === "dificil" ? M.nanquim : 1) * (1 + S.inicio.extra * Math.max(0, 1 - tempo / SPRINT.inicio.duracao)) * apInt()); ciclo = Math.max(ciclo, 3); } }   // pingando água; ao acabar, recomeça a contar (no Nanquim com um intervalo um pouco menor)
     }
@@ -1453,6 +1483,11 @@ function atualizar(dt) {
   velMult += (alvoVel - velMult) * Math.min(1, dt * 4);                            // troca de ritmo aos poucos, sem trancos
   const antes = cabeca;
   cabeca = Math.max(CAB_MIN, Math.min(TOTAL, cabeca + VEL * D().vel * apVel() * VELS[velIdx] * velMult * dt));
+  if (M && mer.est === 2) {                                                      // Mergulho: limite de avanço submerso (fração do dragão visível, como o sprint); chegou lá, emerge ofegante
+    mer.dist += Math.max(0, cabeca - antes);
+    const freioM = Math.max(0, velMult - 0.8) * VEL * D().vel * apVel() * VELS[velIdx] / 4;   // distância extra até desacelerar
+    if (mer.dist + freioM >= mer.lim) mer.t = 0;
+  }
   if (fase === 2) {                                                              // conta quanto o sprint já avançou
     sprintRestante -= Math.max(0, cabeca - antes);
     const freio = Math.max(0, velMult - 0.8) * VEL * apVel() * VELS[velIdx] / 4;           // distância extra que ele ainda anda até desacelerar
@@ -2104,14 +2139,15 @@ function desenhar() {
     ctx.fillStyle = "#14110f"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(String(cargas), SKILL.x + 19, SKILL.y - 15); ctx.textAlign = "left";
     ctx.restore();
   }
-  for (let k = 0; k < 5; k++) {                    // barra de armas
-    const x = 14 + k * 68, y = H - 50, ok = k < meus.length, a = ok ? ARMAS[meus[k]] : null;
-    pressao("arma" + k, x, y, 60, 40, ok);
-    ctx.fillStyle = ok ? TB.painel2 : "#1b1714"; ctx.fillRect(x, y, 60, 40); ctx.strokeStyle = TB.borda; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 59, 39);
-    if (ok && meus[k] === armaSel) { ctx.strokeStyle = corDe(a); ctx.lineWidth = 2; ctx.strokeRect(x, y, 60, 40); }
-    ctx.fillStyle = ok ? corDe(a) : "#4a4038"; ctx.textAlign = "center"; ctx.font = "11px system-ui, sans-serif";
-    ctx.fillText(ok ? a.curto : "?", x + 30, y + 24);
-    if (ok && meus[k] === armaSel) ctx.fillText("★ +20%", x + 30, y + 36);
+  const GA = geoArmas();
+  for (let k = 0; k < GA.n; k++) {                 // barra de armas (cresce com os espaços extras do Infinito)
+    const x = 14 + k * GA.passo, y = H - 50, w = GA.w, ok = k < meus.length, a = ok ? ARMAS[meus[k]] : null;
+    pressao("arma" + k, x, y, w, 40, ok);
+    ctx.fillStyle = ok ? TB.painel2 : "#1b1714"; ctx.fillRect(x, y, w, 40); ctx.strokeStyle = TB.borda; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 39);
+    if (ok && meus[k] === armaSel) { ctx.strokeStyle = corDe(a); ctx.lineWidth = 2; ctx.strokeRect(x, y, w, 40); }
+    ctx.fillStyle = ok ? corDe(a) : "#4a4038"; ctx.textAlign = "center"; ctx.font = (w >= 56 ? 11 : w >= 44 ? 9 : 7) + "px system-ui, sans-serif";
+    ctx.fillText(ok ? a.curto : "?", x + w / 2, y + 24, w - 4);
+    if (ok && meus[k] === armaSel) ctx.fillText(w >= 56 ? "★ +20%" : "★", x + w / 2, y + 36, w - 4);
     ctx.restore();
   }
   if (fim && bauFinal && bauVisto) { const _jb = janelaIni("bau"); desenharBauFinal(); janelaFim(_jb); }
@@ -2123,7 +2159,7 @@ function desenhar() {
     if (perdeu) { ctx.fillText("O dragão te alcançou.", CX, 150); ctx.fillText("Você perdeu!", CX, 184); }
     else ctx.fillText("Dragão derrotado!", CX, 170);
     const linhas = [["Pontuação", Math.floor(pontuacao).toLocaleString("pt-BR")], ["Tempo sobrevivido", mmss(tempo)], ["Partes destruídas", mortes + (inf ? "" : " de " + N_PARTES)],
-                    ["Maior dano", fmt(maiorDano)], ["Armas", meus.length + " de " + MAX_ARMAS], ["Vida do dragão", "×" + fatorVida().toFixed(1)]];
+                    ["Maior dano", fmt(maiorDano)], ["Armas", meus.length + " de " + maxArmas()], ["Vida do dragão", "×" + fatorVida().toFixed(1)]];
     linhas.forEach(([nome, valor], k) => {
       const y = 250 + k * 40;
       ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(40, y - 24, 280, 34);
@@ -2164,7 +2200,7 @@ function desenhar() {
     ctx.fillStyle = "rgba(10,8,6,.9)"; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = "center"; ctx.fillStyle = "#f2e3c6"; ctx.font = "19px system-ui, sans-serif"; ctx.fillText(escolha.titulo, CX, 90);
     escolha.cartas.forEach((c, k) => {
-      const y = 120 + k * 136; pressao("escolha" + k, 30, y, 300, 120, !confirmaSup);
+      const y = 120 + k * 136; pressao("escolha" + k, 30, y, 300, 120, !confirmaSup && !seletor);
       ctx.fillStyle = c.suprema ? "#3a2a0c" : "#2a231d"; ctx.fillRect(30, y, 300, 120);
       ctx.strokeStyle = c.cor; ctx.lineWidth = c.suprema ? 4 : 3;
       if (c.suprema) { ctx.save(); ctx.shadowColor = "#ffd34a"; ctx.shadowBlur = 12 + 8 * Math.sin(performance.now() / 220); ctx.strokeRect(30, y, 300, 120); ctx.restore(); }   // carta da Forma Suprema: borda dourada que pulsa
@@ -2190,6 +2226,25 @@ function desenhar() {
         ctx.fillStyle = cor; ctx.font = "bold 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(rot, b.x + b.w / 2, b.y + b.h / 2 + 5);
         ctx.restore();
       });
+    }
+    if (seletor) {                                   // tela "qual sai": lista de armas (ou Supremas) para trocar
+      ctx.fillStyle = "rgba(10,8,6,.92)"; ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center"; ctx.fillStyle = "#7fd4ff"; ctx.font = "bold 17px system-ui, sans-serif"; ctx.fillText(seletor.titulo, CX, 84);
+      ctx.fillStyle = "#cbbfa9"; ctx.font = "12px system-ui, sans-serif"; ctx.fillText(seletor.sub, CX, 106, 300);
+      seletor.itens.forEach((it, k) => {
+        const y = SEL_Y + k * 40; pressao("sel" + k, 30, y, 300, 36);
+        ctx.fillStyle = "#2a231d"; ctx.fillRect(30, y, 300, 36); ctx.strokeStyle = it.cor; ctx.lineWidth = 2; ctx.strokeRect(30, y, 300, 36);
+        ctx.textAlign = "left"; ctx.fillStyle = "#f2e3c6"; ctx.font = "14px system-ui, sans-serif"; ctx.fillText(it.nome, 42, y + 23, 190);
+        ctx.textAlign = "right"; ctx.fillStyle = it.cor; ctx.font = "12px system-ui, sans-serif"; ctx.fillText(it.rot, 320, y + 23, 90);
+        ctx.restore();
+      });
+      (seletor.descartar ? [[BTN_SEL_VOLTA, "VOLTAR", "#cbbfa9", "selNao"], [BTN_SEL_DESC, "DESCARTAR", "#e0705a", "selDesc"]] : [[BTN_SEL_NAO, "MANTER", "#cbbfa9", "selNao"]]).forEach(([b, rot, cor, id]) => {
+        pressao(id, b.x, b.y, b.w, b.h);
+        ctx.fillStyle = "#2a231d"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.fillStyle = "#f2e3c6"; ctx.font = "bold 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(rot, b.x + b.w / 2, b.y + b.h / 2 + 5);
+        ctx.restore();
+      });
+      if (seletor.descartar) { ctx.fillStyle = "#cbbfa9"; ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("DESCARTAR fecha o baú sem pegar a arma nova", CX, 572, 300); }
     }
     janelaFim(_je);  }
   if (painel) desenharPainel();
