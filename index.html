@@ -56,9 +56,12 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.75.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.78.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.78.0", itens: ["PAINEL DE DANO, passo 3: toque numa arma da lista para abrir o detalhe por efeito (golpe direto, veneno, queimadura, explosão, nuvem, onda, estilhaço e outros), com o valor e a porcentagem de cada um dentro daquela arma. Toque de novo para fechar. O dano em si não mudou."] },
+  { versao: "1.77.0", itens: ["PAINEL DE DANO, passo 2: explosões, Minas, Buraco Negro, Nuvem Tóxica, Onda de Choque, Fênix, Pincelada, Meteoro, Balista, Machado e o estilhaço de gelo agora levam o nome da arma no painel. O \"Outros\" deve ficar bem menor. O dano em si não mudou."] },
+  { versao: "1.76.0", itens: ["PAINEL DE DANO, passo 1: veneno e queimadura agora são separados por arma em cada parte do dragão. Se duas armas envenenam ou queimam a mesma parte, cada uma causa o próprio dano e o crédito vai para a arma certa no painel (antes só o efeito mais forte valia). Para uma arma sozinha, nada muda. O Esplendor também aparece no painel com o nome dele."] },
   { versao: "1.75.0", itens: ["PAINEL DE DANO: durante a partida, o botão \"Dano\" (abaixo da velocidade do dragão) abre uma lista ao vivo com o dano de cada arma, do maior para o menor, com total, porcentagem e barra. Toque de novo para fechar; o jogo lembra sua escolha. Parte do dano ainda aparece em \"Outros\" (explosões, veneno e outros efeitos entram nas próximas versões)."] },
   { versao: "1.74.0", itens: ["Preparação para o painel de dano: o jogo agora anota, em cada partida, quanto dano cada arma causou. Ainda não aparece na tela."] },
   { versao: "1.73.0", itens: ["FORMA SUPREMA para as 7 armas Míticas (roxas): agora elas têm um 5º nível dourado, único em cada arma. Meteoro Infernal (Cajado de Fogo), Tempestade Eterna (Corrente de Raios), Eclipse de Hélios (Chakram), Legião Espectral (Espíritos Caçadores), Horizonte de Eventos (Buraco Negro), Pandemia (Nuvem Tóxica) e Coroa Solar (Raio Solar).", "Elas ganharam também uma 4ª evolução normal, então a Forma Suprema é o 5º e último nível. As Míticas agora entram na regra de uma Forma Suprema por batalha (até 3 no Infinito), como as outras armas."] },
@@ -538,6 +541,9 @@ const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabe
 let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal, semEvo, supremaDe, supremaBloq, confirmaSup;
 let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0, contTiros = {}, retardos = [];   // estado das armas novas (zerado em reiniciar)
 let danoArmas = {};   // dano desta partida por arma: { "nome da arma": total } (zerado em reiniciar)
+let danoEfeitos = {}; // o mesmo dano, separado por efeito: { "nome da arma": { "efeito": total } } (zerado em reiniciar)
+let danoAberto = null; // arma cujos efeitos estão abertos no painel (toque na linha da arma)
+const ROTULO_DANO = { veneno: "veneno", fogo: "queimadura", nuvem: "nuvem", buraco: "puxão", onda: "onda", pincel: "pincelada", solar: "raio", tinta: "explosão", gelo: "estilhaço" };   // nome do efeito no painel, a partir do "modo" do ferir()
 let verDano = false;  // painel de dano aberto? (a escolha fica salva no aparelho)
 try { verDano = localStorage.getItem("verDano") === "1"; } catch (e) {}
 const BOTAO_DANO = { x: 282, y: 76, w: 70, h: 28 };   // botão "Dano", no canto direito, na mesma altura do botão de velocidade; o desenho e o toque usam esta mesma área
@@ -554,7 +560,7 @@ let inf = false, proxI = 0, pontBase = 0;                        // inf = esta p
 function reiniciar() {
   _ok = _v(); inf = infinito; proxI = N_PARTES; pontBase = 0;
   montarCaminho(DRAGOES[dragaoSel].rota);
-  balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = []; danoArmas = {};
+  balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = []; danoArmas = {}; danoEfeitos = {}; danoAberto = null;
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
   meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0]; partidaEst = { crit: 0, suprema: 0, pincel: 0, vel: 99 }; estatSomada = false; supremas = []; seletor = null; slotsDados = 0;   // armas que você já pegou; começa com a arma inicial escolhida para o herói
   nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; mer = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].mergulho || { primeiro: 30 }).primeiro, sub: 0, rompe: 0, hx: 0, hy: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = ehSol() ? NOVA.cargas : SKILL.cargas; congelado = 0; nivArma = {}; semEvo = 0; supremaDe = null; supremaBloq = {}; confirmaSup = null; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = ehSol() ? NOVA.ofusca : SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
@@ -908,6 +914,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
   if (Math.hypot(p.x - 332, p.y - 22) < 22) { ajuda = true; paginaAjuda = 0; return; }   // botão ? abre a ajuda
   if (!fim && p.x < 40 && p.y < 40) { abrirPainel("pausa"); return; }                   // engrenagem
   if (!fim && dentroDe(p, BOTAO_DANO)) { verDano = !verDano; guardar("verDano", verDano ? "1" : "0"); som("carta"); return; }   // botão "Dano": abre/fecha o painel (o jogo não pausa)
+  if (!fim && verDano) { const P = PAINEL_DANO; if (p.x >= P.x && p.x <= P.x + P.w && p.y >= P.y && p.y <= P.y + linhasDano().altura) { tocarPainelDano(p); return; } }   // toque na lista de dano
   if (fim) {                                      // telas de fim: só o botão embaixo avança, e só depois da trava
     const B = BOTAO_FIM;
     if (performance.now() - fimDesde > BLOQUEIO_FIM && p.x >= B.x && p.x <= B.x + B.w && p.y >= B.y && p.y <= B.y + B.h) {
@@ -1041,29 +1048,33 @@ function quicar(b) {
   if (bateu) { b.acertou.clear(); if (b.furos0 !== undefined && evo(b.arma, "renova") > 0) b.furos = b.furos0; faisca(b.x, b.y, "#ffd35a", 6, 110, 0.3, 1.6); }   // Traço Eterno (Suprema): a cada rebatida recupera os furos e corta tudo de novo
 }
 function bonusVuln() { return rug.est === 3 ? DRAGOES[dragaoSel].rugido.bonus : mer.est === 3 ? DRAGOES[dragaoSel].mergulho.bonus : 1; }   // dano extra enquanto o dragão está exausto (Rugido) ou ofegante (Mergulho)
-function ferir(p, d, crit, modo, arma) {   // modo (opcional) = dano contínuo/em área: sem som e com número colorido (veja COR_DOT na seção 6B)
+function ferir(p, d, crit, modo, arma, rotulo) {   // rotulo (opcional) = nome do efeito no painel de dano (sem ele vem do modo; sem modo é "direto")
+    // modo (opcional) = dano contínuo/em área: sem som e com número colorido (veja COR_DOT na seção 6B)
   if (mer.est === 2) { if (!modo && Math.random() < 0.35) faisca(p.x, p.y, "#9fe8ef", 2, 50, 0.3, 1.6); return; }   // Mergulho: submerso, nada o atinge
   if (!modo) som(crit ? "critico" : "acerto");
   p.flash = modo ? 0.05 : 0.1; maiorDano = Math.max(maiorDano, d * NUM);   // a parte pisca ao ser atingida
   if (textos.length < 40 && (!modo || (textos.length < 26 && Math.random() < 0.4))) textos.push({ x: p.x + (Math.random() - 0.5) * 12, y: p.y - 8, txt: fmt(d * NUM), t: crit ? 0.95 : 0.7, grande: d * NUM >= 500, crit, cor: modo ? COR_DOT[modo] : undefined });   // número de dano que sobe e some
   if (crit) partidaEst.crit++;
-  const dono = arma ? arma.nome : "Outros";                       // quem bateu (sem etiqueta = "Outros")
+  const dono = arma ? (arma.nome || arma) : "Outros";                       // quem bateu (sem etiqueta = "Outros")
   danoArmas[dono] = (danoArmas[dono] || 0) + d * NUM;             // soma o mesmo número que sobe na tela
+  const rot = rotulo || ROTULO_DANO[modo] || "direto", de = danoEfeitos[dono] || (danoEfeitos[dono] = {});
+  de[rot] = (de[rot] || 0) + d * NUM;                              // e separa por efeito
   p.vida -= d / fatorVida() * bonusVuln();   // quanto mais partes mortas, mais dano é preciso (vida efetiva maior)
   if (p.vida <= 0 && p.viva) {
     p.viva = false; mortes++; pontuacao += 100 * VELS[velIdx]; pontBase += 100;
     respingo(p.x, p.y); som("morte"); tremor = Math.max(tremor, 1.6);   // respingo de tinta, som e tremida leve
     cabeca = Math.max(CAB_MIN, cabeca - SP * recuo);   // cada parte destruída empurra o dragão para trás
     if (p.venT > 0 && temEvo("contagio")) contagiar(p);   // Dardos (nível 3): o veneno salta para as vizinhas
-    if (p.venT > 0 && temEvo("peste")) { nuvens.push({ x: p.x, y: p.y, t: 4, t0: 4, r: 46, dano: (p.venDps || 0) * 0.35, tick: 0.2, seed: Math.random() * 10 }); if (nuvens.length > 9) nuvens.shift(); }   // Praga Negra (Suprema): nuvem tóxica onde a parte envenenada morreu
+    if (p.venT > 0 && temEvo("peste")) { const forte = efeitoForte(p, "ven"); nuvens.push({ x: p.x, y: p.y, t: 4, t0: 4, r: 46, dano: forte.dps * 0.35, dono: forte.dono, tick: 0.2, seed: Math.random() * 10 }); if (nuvens.length > 9) nuvens.shift(); }   // Praga Negra (Suprema): nuvem tóxica onde a parte envenenada morreu
     if (p.geloT > 0 && p.estD) estilhacar(p);              // Era Glacial (Suprema): a parte congelada se estilhaça
     if (p.tipo !== "normal") premios.push({ x: p.x, y: p.y, tipo: p.tipo, v: 60 });
   }
 }
-function explodir(x, y, r, d, est) {   // est (opcional): "tinta" (minas) ou "buraco": explosão colorida e sem um som por parte
+function explodir(x, y, r, d, est, arma) {   // arma (opcional) = quem causou a explosão (objeto da arma ou nome), para o painel de dano
+    // est (opcional): "tinta" (minas) ou "buraco": explosão colorida e sem um som por parte
   som("explosao"); tremor = Math.max(tremor, 3); faisca(x, y, est === "buraco" ? "#c9a6ff" : est === "tinta" ? "#e8b23a" : est === "gelo" ? "#bfeaff" : est === "supremo" ? "#ffd34a" : "#ffb347", 16, 170, 0.5, 2.2);
   efeitos.push({ x, y, r, t: 0.3, est });
-  for (const p of partes) if (p.viva && Math.hypot(p.x - x, p.y - y) < r + raio(p)) ferir(p, d, false, est);
+  for (const p of partes) if (p.viva && Math.hypot(p.x - x, p.y - y) < r + raio(p)) ferir(p, d, false, est, arma, est === "gelo" ? "estilhaço" : "explosão");
 }
 // Sorteia uma arma: primeiro a classe (pelas porcentagens de CHANCE_CLASSE), depois uma arma dessa classe que você ainda não tem
 const armasCompletas = () => (!inf && meus.length >= maxArmas()) || !deckArmas.some(i => !meus.includes(i));   // não há mais nenhuma arma para pegar nesta partida
@@ -1095,10 +1106,11 @@ function novaLaminas(A, buff) {
   efeitos.push({ x: CX, y: CY, r: 70, t: 0.3, est: "supremo" }); som("pincelada"); tremor = Math.max(tremor, 2);
 }
 // Era Glacial (Lança de Gelo, Forma Suprema): a parte congelada que morre se estilhaça: congela as vizinhas e explode, que podem estilhaçar também (cada onda com 70% do dano)
+const marcarEstilhaco = (p, d, dono) => { if (d > (p.estD || 0)) { p.estD = d; p.estDono = dono; } };   // a parte congelada guarda o dano do estilhaço e quem a congelou
 function estilhacar(p) {
-  const d = p.estD; p.estD = 0;
-  for (const q of vizinhas(p, 3)) { q.geloT = Math.max(q.geloT || 0, MARCA_GELO); q.estD = Math.max(q.estD || 0, d * 0.7); }
-  explodir(p.x, p.y, 42, d, "gelo");
+  const d = p.estD, dono = p.estDono; p.estD = 0;
+  for (const q of vizinhas(p, 3)) { q.geloT = Math.max(q.geloT || 0, MARCA_GELO); marcarEstilhaco(q, d * 0.7, dono); }
+  explodir(p.x, p.y, 42, d, "gelo", dono);
 }
 // UMA FORMA SUPREMA POR BATALHA: se já existe uma e o jogador escolhe outra, abre a caixa de confirmação.
 // Substituir: a antiga volta ao nível anterior e sua Forma Suprema não aparece mais nesta batalha.
@@ -1207,18 +1219,48 @@ function bonusMarca(A, p) {                         // dano extra (fração) do 
   if (!marcada(p) || !EVO[A.nome].niveis) return 0;
   return (p.geloT > 0 ? evo(A, "cGelo") : 0) + (p.venT > 0 ? evo(A, "cVeneno") : 0) + (p.queT > 0 ? evo(A, "cQueima") : 0);
 }
-function contagiar(p) {                             // Epidemia (Dardos, nível 3): o veneno de uma parte que morreu passa para as vizinhas
-  for (const q of vizinhas(p)) { q.venT = Math.max(q.venT || 0, Math.min(p.venT, 3) + 1); q.venDps = Math.max(q.venDps || 0, p.venDps || 0); faisca(q.x, q.y, "#8be04a", 3, 60, 0.3, 1.5); }
+// EFEITOS POR ARMA: cada parte guarda o veneno (p.ven) e a queimadura (p.que) separados por arma: { "nome da arma": { t: tempo restante, dps, ac } }.
+// Cada arma causa o próprio dano e leva o crédito no painel. p.venT e p.queT guardam o MAIOR tempo restante (para as checagens rápidas "tem veneno / queimadura").
+const REDUCAO_SOMA = 1;   // dano dos efeitos do mesmo tipo que chegam depois do primeiro (1 = sem redução; 0.5 = metade até o primeiro acabar)
+function marcarEfeito(p, tipo, dono, dur, dps) {     // tipo: "ven" (veneno) ou "que" (queimadura); a mesma arma aplicando de novo só renova o efeito dela
+  const m = p[tipo] || (p[tipo] = {});
+  const e = m[dono] || (m[dono] = { t: 0, dps: 0, ac: 0 });
+  e.t = Math.max(e.t, dur); e.dps = Math.max(e.dps, dps);
+  p[tipo + "T"] = Math.max(p[tipo + "T"] || 0, e.t);
+}
+function efeitoForte(p, tipo) {                      // o efeito de maior dano por segundo na parte (dono e dps)
+  let dono = "Outros", dps = 0;
+  const m = p[tipo]; if (m) for (const k in m) if (m[k].dps > dps) { dps = m[k].dps; dono = k; }
+  return { dono, dps };
+}
+function tickEfeitos(p, tipo, dt, modo) {            // roda a cada quadro: conta o tempo e fere a cada 0,5 s, creditando cada arma
+  const m = p[tipo]; if (!m) return;
+  let maior = 0;
+  for (const k in m) { const e = m[k]; e.t -= dt; e.ac += dt; if (e.t > maior) maior = e.t; }
+  p[tipo + "T"] = maior;
+  let primeiro = true;
+  for (const k in m) {
+    const e = m[k];
+    if (e.ac >= 0.5) { e.ac -= 0.5; ferir(p, e.dps * 0.5 * (primeiro ? 1 : REDUCAO_SOMA), false, modo, k); if (!p.viva) return; }
+    primeiro = false;
+  }
+  for (const k in m) if (m[k].t <= 0) delete m[k];
+}
+function contagiar(p) {                             // Epidemia (Dardos, nível 3): o veneno de uma parte que morreu passa para as vizinhas (cada arma passa o próprio veneno)
+  const m = p.ven; if (!m) return;
+  for (const q of vizinhas(p)) {
+    for (const k in m) if (m[k].t > 0) marcarEfeito(q, "ven", k, Math.min(m[k].t, 3) + 1, m[k].dps);
+    faisca(q.x, q.y, "#8be04a", 3, 60, 0.3, 1.5);
+  }
 }
 // Efeitos extras de um acerto: veneno (Dardos e evoluções), gelo (Lança de Gelo e evoluções), queimadura, divisão (Flecha Dividida), recuo (Lança) e gelo em área (Nevasca)
 function efeitoAcerto(b, p) {
   const A = b.arma;
   if ((A.veneno || evo(A, "mVeneno") > 0) && p.viva) {
-    p.venT = Math.max(p.venT || 0, (A.veneno ? A.veneno.dur : 3) * (1 + evo(A, "venenoDur")));
-    p.venDps = Math.max(p.venDps || 0, b.dano * (A.veneno ? A.veneno.mult : 2) * (1 + evo(A, "venenoDps")));
+    marcarEfeito(p, "ven", A.nome, (A.veneno ? A.veneno.dur : 3) * (1 + evo(A, "venenoDur")), b.dano * (A.veneno ? A.veneno.mult : 2) * (1 + evo(A, "venenoDps")));
   }
-  if (A.queima && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, b.dano * 1.5 * A.queima); }   // armas do Sol: o próprio tiro incendeia (A.queima = fração da queimadura padrão)
-  if (evo(A, "mQueima") > 0 && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, b.dano * 1.5); }
+  if (A.queima && p.viva) marcarEfeito(p, "que", A.nome, MARCA_QUEIMA, b.dano * 1.5 * A.queima);   // armas do Sol: o próprio tiro incendeia (A.queima = fração da queimadura padrão)
+  if (evo(A, "mQueima") > 0 && p.viva) marcarEfeito(p, "que", A.nome, MARCA_QUEIMA, b.dano * 1.5);
   if (evo(A, "mGelo") > 0 && p.viva) { p.geloT = MARCA_GELO; faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5); }   // marca de gelo sem lentidão (Bumerangue Gélido)
   if (evo(A, "recua") > 0) cabeca = Math.max(CAB_MIN, cabeca - evo(A, "recua"));                                  // Lança (nível 2): cada parte furada empurra o dragão
   if (evo(A, "respinga") > 0 && !b.filha && balas.length < 300) {   // Dilúvio de Tinta (Suprema): cada gota que acerta espirra gotinhas em volta (com 45% do dano; as gotinhas não espirram de novo)
@@ -1230,14 +1272,14 @@ function efeitoAcerto(b, p) {
     faisca(p.x, p.y, "#ffd34a", 4, 90, 0.3, 1.6);
   }
   if (evo(A, "almas") > 0 && p.viva) {   // Legião Espectral (Suprema): congela a parte e as vizinhas; a que morrer congelada se estilhaça
-    p.geloT = MARCA_GELO; p.estD = Math.max(p.estD || 0, b.dano * 0.9);
-    for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; q.estD = Math.max(q.estD || 0, b.dano * 0.5); }
+    p.geloT = MARCA_GELO; marcarEstilhaco(p, b.dano * 0.9, A.nome);
+    for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; marcarEstilhaco(q, b.dano * 0.5, A.nome); }
     faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5);
   }
   if (A.gelo) {
     lentoT = Math.max(lentoT, A.gelo * (1 + evo(A, "gelo"))); p.geloT = MARCA_GELO; faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5);
-    if (evo(A, "geloArea") > 0) for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; if (evo(A, "estilhaco") > 0) q.estD = Math.max(q.estD || 0, b.dano * 0.5); }   // Nevasca: congela as vizinhas (na Era Glacial, mais vizinhas)
-    if (evo(A, "estilhaco") > 0) p.estD = Math.max(p.estD || 0, b.dano * 0.9);   // Era Glacial (Suprema): a parte congelada guarda o dano do estilhaço
+    if (evo(A, "geloArea") > 0) for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; if (evo(A, "estilhaco") > 0) marcarEstilhaco(q, b.dano * 0.5, A.nome); }   // Nevasca: congela as vizinhas (na Era Glacial, mais vizinhas)
+    if (evo(A, "estilhaco") > 0) marcarEstilhaco(p, b.dano * 0.9, A.nome);   // Era Glacial (Suprema): a parte congelada guarda o dano do estilhaço
   }
   if (A.divide && (!b.filha || (b.filha === 1 && evo(A, "rec") > 0))) {   // ao furar a primeira parte, vira 3 flechas em leque (cada uma com 60% do dano); na Chuva Infinita as filhas (filha = 1) também se dividem em netas (filha = 2)
     const neta = !!b.filha, n = neta ? 3 : 3 + evo(A, "filhas"), ang = Math.atan2(b.vy, b.vx), v = Math.hypot(b.vx, b.vy);
@@ -1259,10 +1301,10 @@ function lancarLob(A, buff) {
 function pousarLob(b) {
   const A = b.arma;
   if (A.lob === "buraco") {
-    if (buracos.length < 3 + (evo(A, "eco") > 0 ? 2 : 0)) buracos.push({ x: b.x, y: b.y, t: 0, dur: A.duracao, dano: b.dano, R: 100 * (1 + evo(A, "puxa")), r: A.explode * (1 + evo(A, "area")), tick: 0.35, eco: evo(A, "eco") > 0 });
+    if (buracos.length < 3 + (evo(A, "eco") > 0 ? 2 : 0)) buracos.push({ x: b.x, y: b.y, t: 0, dur: A.duracao, dano: b.dano, dono: A.nome, R: 100 * (1 + evo(A, "puxa")), r: A.explode * (1 + evo(A, "area")), tick: 0.35, eco: evo(A, "eco") > 0 });
     som("aviso");
   } else {
-    nuvens.push({ x: b.x, y: b.y, t: A.duracao, t0: A.duracao, r: A.raio * (1 + evo(A, "area")), dano: b.dano, tick: 0.2, seed: Math.random() * 10, ven: evo(A, "toxina") > 0 });
+    nuvens.push({ x: b.x, y: b.y, t: A.duracao, t0: A.duracao, r: A.raio * (1 + evo(A, "area")), dano: b.dano, dono: A.nome, tick: 0.2, seed: Math.random() * 10, ven: evo(A, "toxina") > 0 });
     if (nuvens.length > 7) nuvens.shift();
   }
   faisca(b.x, b.y, A.lob === "buraco" ? "#c9a6ff" : "#a8e04a", 8, 80, 0.4, 2);
@@ -1274,7 +1316,7 @@ function plantarMinas(A, buff) {
     for (let tent = 0; tent < 12; tent++) {
       const q = pontoNoCaminho(Math.min(TOTAL, cabeca + 20 + Math.random() * 380));
       if (q.x < 14 || q.x > W - 14 || q.y < 60 || q.y > H - 70 || Math.hypot(q.x - CX, q.y - CY) < 50) continue;
-      minas.push({ x: q.x, y: q.y, t: 0, vida: 40, dano: d, r: A.explode * (1 + evo(A, "explode")), queima: evo(A, "mQueima") > 0, cacho: evo(A, "cacho") });
+      minas.push({ x: q.x, y: q.y, t: 0, vida: 40, dano: d, r: A.explode * (1 + evo(A, "explode")), queima: evo(A, "mQueima") > 0, dono: A.nome, cacho: evo(A, "cacho") });
       faisca(q.x, q.y, "#e8b23a", 4, 60, 0.3, 1.6); break;
     }
   }
@@ -1293,7 +1335,7 @@ function raioSolar(A, buff, dt, i) {
       if (t < 0 || t > 560) continue;
       if (Math.abs(-dx * s + dy * c) < raio(p) + A.larg + evo(A, "larg")) {
         ferir(p, d * (1 + bonusMarca(A, p)), false, "solar", A); faisca(p.x, p.y, "#ffe27a", 1, 60, 0.2, 1.5);
-        if (evo(A, "mQueima") > 0 && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, d * 1.5); }   // Calor Abrasador: o feixe incendeia
+        if (evo(A, "mQueima") > 0 && p.viva) marcarEfeito(p, "que", A.nome, MARCA_QUEIMA, d * 1.5);   // Calor Abrasador: o feixe incendeia
         break;   // cada parte leva 1 acerto por pulso, mesmo se dois feixes a cruzarem
       }
     }
@@ -1307,7 +1349,7 @@ function lancarOnda(A, buff) {
 // Fênix: voa em espiral para fora do herói e deixa um rastro de fogo (que também queima)
 function lancarFenix(A, buff) {
   const n = A.n + evo(A, "n"), d = danoDe(A, buff);
-  for (let k = 0; k < n; k++) fenixes.push({ t: 0, dur: A.duracao, ang: mira + k * Math.PI * 2 / n, r: 22, x: CX, y: CY, dano: d, trilha: [], acc: 0 });
+  for (let k = 0; k < n; k++) fenixes.push({ t: 0, dur: A.duracao, ang: mira + k * Math.PI * 2 / n, r: 22, x: CX, y: CY, dano: d, dono: A.nome, trilha: [], acc: 0 });
   som("aviso");
 }
 // Pincelada Divina: um traço curvo enorme, perpendicular à mira, que cruza a tela; ele aparece em 0,18 s e fere tudo que está embaixo dele
@@ -1316,7 +1358,7 @@ function lancarPincelada(A, buff) {
   const px = -s, py = c, L = 340, curva = (Math.random() < 0.5 ? 1 : -1) * (40 + Math.random() * 50);
   const x0 = mx - px * L, y0 = my - py * L, x1 = mx + px * L, y1 = my + py * L, qx = mx + c * curva * 2, qy = my + s * curva * 2, pts = [];
   for (let k = 0; k <= 28; k++) { const u = k / 28, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, e = u * u; pts.push({ x: a * x0 + b * qx + e * x1, y: a * y0 + b * qy + e * y1 }); }
-  pinceladas.push({ pts, t: 0, dur: 0.9, larg: A.larg, dano: danoDe(A, buff), feito: false });
+  pinceladas.push({ pts, t: 0, dur: 0.9, larg: A.larg, dano: danoDe(A, buff), dono: A.nome, feito: false });
   som("pincelada");
 }
 
@@ -1327,8 +1369,8 @@ function armasNovas(dt) {
     if (!p.viva) continue;
     if (p.geloT > 0) p.geloT -= dt;
     if (p.empT > 0) { p.empT -= dt; const k = Math.max(0, p.empT / 0.3); p.x += p.empDx * k; p.y += p.empDy * k; }
-    if (p.venT > 0) { p.venT -= dt; p.venAc = (p.venAc || 0) + dt; if (p.venAc >= 0.5) { p.venAc -= 0.5; ferir(p, p.venDps * 0.5, false, "veneno"); } }
-    if (p.queT > 0 && p.viva) { p.queT -= dt; p.queAc = (p.queAc || 0) + dt; if (p.queAc >= 0.5) { p.queAc -= 0.5; ferir(p, p.queDps * 0.5, false, "fogo"); } }   // queimadura
+    if (p.ven) tickEfeitos(p, "ven", dt, "veneno");
+    if (p.que && p.viva) tickEfeitos(p, "que", dt, "fogo");   // queimadura
   }
   for (const h of buracos) {                        // Buraco Negro: puxa as partes para o centro e, no fim, explode
     h.t += dt; h.tick -= dt;
@@ -1340,9 +1382,9 @@ function armasNovas(dt) {
       const d = Math.hypot(dx, dy); if (d >= h.R) continue;
       const k = 0.95 * prog * (1 - (d / h.R) ** 2);   // quanto mais perto do centro e mais perto do fim, mais forte a puxada
       p.x += dx * k; p.y += dy * k;
-      if (dispara) ferir(p, h.dano * 0.08, false, "buraco");
+      if (dispara) ferir(p, h.dano * 0.08, false, "buraco", h.dono);
     }
-    if (h.t >= h.dur) { explodir(h.x, h.y, h.r, h.dano, "buraco"); if (h.eco) retardos.push({ x: h.x, y: h.y, r: h.r * 1.4, dano: h.dano * 0.7, t: 0.35, est: "buraco" }); h.fim = true; }   // Horizonte de Eventos (Suprema): explode de novo
+    if (h.t >= h.dur) { explodir(h.x, h.y, h.r, h.dano, "buraco", h.dono); if (h.eco) retardos.push({ x: h.x, y: h.y, r: h.r * 1.4, dano: h.dano * 0.7, t: 0.35, est: "buraco", dono: h.dono }); h.fim = true; }   // Horizonte de Eventos (Suprema): explode de novo
   }
   buracos = buracos.filter(h => !h.fim);
   for (const n of nuvens) {                         // Nuvem Tóxica: fere as partes que estão dentro dela
@@ -1351,8 +1393,8 @@ function armasNovas(dt) {
     if (n.tick > 0) continue;
     n.tick = 0.4;
     for (const p of partes) if (p.viva && Math.hypot(p.x - n.x, p.y - n.y) < n.r + raio(p) * 0.5) {
-      ferir(p, n.dano, false, "nuvem");
-      if (n.ven && p.viva) { p.venT = Math.max(p.venT || 0, 3); p.venDps = Math.max(p.venDps || 0, n.dano * 2.5); }   // Pandemia (Suprema): a nuvem envenena
+      ferir(p, n.dano, false, "nuvem", n.dono);
+      if (n.ven && p.viva) marcarEfeito(p, "ven", n.dono || "Nuvem Tóxica", 3, n.dano * 2.5);   // Pandemia (Suprema): a nuvem envenena
     }
   }
   nuvens = nuvens.filter(n => n.t > 0);
@@ -1361,15 +1403,15 @@ function armasNovas(dt) {
     for (const p of partes) {
       if (!p.viva || Math.abs(p.x - m.x) > 30 || Math.abs(p.y - m.y) > 30) continue;
       if (Math.hypot(p.x - m.x, p.y - m.y) < raio(p) + 10) {
-        explodir(m.x, m.y, m.r, m.dano, "tinta"); m.boom = true;
-        if (m.cacho > 0) for (let k = 0; k < m.cacho; k++) { const ag = k * 6.283 / m.cacho + Math.random() * 0.5; retardos.push({ x: m.x + Math.cos(ag) * m.r * 0.9, y: m.y + Math.sin(ag) * m.r * 0.9, r: m.r * 0.7, dano: m.dano * 0.55, t: 0.12 + k * 0.07 }); }   // Campo Devastador (Suprema): explosões em cacho ao redor
-        if (m.queima) for (const q of partes) if (q.viva && Math.hypot(q.x - m.x, q.y - m.y) < m.r + raio(q)) { q.queT = Math.max(q.queT || 0, MARCA_QUEIMA); q.queDps = Math.max(q.queDps || 0, m.dano * 0.4); }   // Mina Incendiária
+        explodir(m.x, m.y, m.r, m.dano, "tinta", m.dono); m.boom = true;
+        if (m.cacho > 0) for (let k = 0; k < m.cacho; k++) { const ag = k * 6.283 / m.cacho + Math.random() * 0.5; retardos.push({ x: m.x + Math.cos(ag) * m.r * 0.9, y: m.y + Math.sin(ag) * m.r * 0.9, r: m.r * 0.7, dano: m.dano * 0.55, dono: m.dono, t: 0.12 + k * 0.07 }); }   // Campo Devastador (Suprema): explosões em cacho ao redor
+        if (m.queima) for (const q of partes) if (q.viva && Math.hypot(q.x - m.x, q.y - m.y) < m.r + raio(q)) marcarEfeito(q, "que", m.dono, MARCA_QUEIMA, m.dano * 0.4);   // Mina Incendiária
         break;
       }
     }
   }
   minas = minas.filter(m => !m.boom && m.t < m.vida);
-  for (const e of retardos) { e.t -= dt; if (e.t <= 0) { explodir(e.x, e.y, e.r, e.dano, e.est || "tinta"); e.fim = true; } }   // explosões do cacho (com atraso)
+  for (const e of retardos) { e.t -= dt; if (e.t <= 0) { explodir(e.x, e.y, e.r, e.dano, e.est || "tinta", e.dono); e.fim = true; } }   // explosões do cacho (com atraso)
   retardos = retardos.filter(e => !e.fim);
   for (const o of ondasChoque) {                    // Onda de Choque
     o.r += o.vel * dt;
@@ -1377,7 +1419,7 @@ function armasNovas(dt) {
       if (!p.viva || o.acertou.has(p.i) || !dentroTela(p)) continue;
       const d = Math.hypot(p.x - CX, p.y - CY);
       if (Math.abs(d - o.r) >= raio(p) + 10) continue;
-      o.acertou.add(p.i); ferir(p, o.dano, false, "onda");
+      o.acertou.add(p.i); ferir(p, o.dano, false, "onda", o.A);
       if (p.viva) { p.empT = 0.3; p.empDx = (p.x - CX) / (d || 1) * 18; p.empDy = (p.y - CY) / (d || 1) * 18; }
       if (!o.empurrou) { o.empurrou = true; cabeca = Math.max(CAB_MIN, cabeca - o.A.empurra); }
     }
@@ -1393,9 +1435,9 @@ function armasNovas(dt) {
     while (f.trilha.length && f.trilha[0].t <= 0) f.trilha.shift();
     for (const p of partes) {
       if (!p.viva || !dentroTela(p)) continue;
-      if (f.t < f.dur && tempo >= (p.fenixEm || 0) && Math.hypot(p.x - f.x, p.y - f.y) < raio(p) + 10) { ferir(p, f.dano, false, "fogo"); p.fenixEm = tempo + 0.4; faisca(p.x, p.y, "#ff9a3d", 3, 90, 0.3, 1.8); continue; }
+      if (f.t < f.dur && tempo >= (p.fenixEm || 0) && Math.hypot(p.x - f.x, p.y - f.y) < raio(p) + 10) { ferir(p, f.dano, false, "fogo", f.dono, "fênix"); p.fenixEm = tempo + 0.4; faisca(p.x, p.y, "#ff9a3d", 3, 90, 0.3, 1.8); continue; }
       if (tempo < (p.fogoEm || 0)) continue;
-      for (const q of f.trilha) if (Math.abs(q.x - p.x) < raio(p) + 6 && Math.abs(q.y - p.y) < raio(p) + 6 && Math.hypot(q.x - p.x, q.y - p.y) < raio(p) + 6) { ferir(p, f.dano * 0.4, false, "fogo"); p.fogoEm = tempo + 0.3; break; }
+      for (const q of f.trilha) if (Math.abs(q.x - p.x) < raio(p) + 6 && Math.abs(q.y - p.y) < raio(p) + 6 && Math.hypot(q.x - p.x, q.y - p.y) < raio(p) + 6) { ferir(p, f.dano * 0.4, false, "fogo", f.dono, "rastro"); p.fogoEm = tempo + 0.3; break; }
     }
   }
   fenixes = fenixes.filter(f => f.t < f.dur || f.trilha.length);
@@ -1407,7 +1449,7 @@ function armasNovas(dt) {
       if (!p.viva || !dentroTela(p)) continue;
       let m = Infinity;
       for (let k = 1; k < o.pts.length; k++) m = Math.min(m, distSeg(p.x, p.y, o.pts[k - 1].x, o.pts[k - 1].y, o.pts[k].x, o.pts[k].y));
-      if (m < o.larg / 2 + raio(p) * 0.6) { ferir(p, o.dano, false, "pincel"); if (n++ % 3 === 0) respingo(p.x, p.y); }
+      if (m < o.larg / 2 + raio(p) * 0.6) { ferir(p, o.dano, false, "pincel", o.dono); if (n++ % 3 === 0) respingo(p.x, p.y); }
     }
   }
   pinceladas = pinceladas.filter(o => o.t < o.dur);
@@ -1645,17 +1687,17 @@ function atualizar(dt) {
       if (!p.viva || b.acertou.has(p.i) || p.y < -14 || p.y > H + 14 || p.x < -14 || p.x > W + 14) continue;
       if (Math.hypot(p.x - b.x, p.y - b.y) < raio(p) + (b.larg || b.arma.larg || 3)) {
         if (b.arma.explode) {
-          explodir(b.x, b.y, b.explode, b.dano); b.vida = 0;
+          explodir(b.x, b.y, b.explode, b.dano, undefined, b.arma); b.vida = 0;
           const A2 = b.arma, ck = evo(A2, "cacho");
-          if (evo(A2, "incendeia") > 0) for (const q of partes) if (q.viva && Math.hypot(q.x - b.x, q.y - b.y) < b.explode + raio(q)) { q.queT = Math.max(q.queT || 0, MARCA_QUEIMA); q.queDps = Math.max(q.queDps || 0, b.dano * 1.2); }   // Meteoro Infernal (Suprema): a explosão incendeia
-          if (ck > 0) for (let k = 0; k < ck; k++) { const ag = k * 6.283 / ck + Math.random() * 0.5; retardos.push({ x: b.x + Math.cos(ag) * b.explode * 0.9, y: b.y + Math.sin(ag) * b.explode * 0.9, r: b.explode * 0.6, dano: b.dano * 0.5, t: 0.12 + k * 0.07 }); }   // Meteoro Infernal (Suprema): explosões menores em volta
+          if (evo(A2, "incendeia") > 0) for (const q of partes) if (q.viva && Math.hypot(q.x - b.x, q.y - b.y) < b.explode + raio(q)) marcarEfeito(q, "que", A2.nome, MARCA_QUEIMA, b.dano * 1.2);   // Meteoro Infernal (Suprema): a explosão incendeia
+          if (ck > 0) for (let k = 0; k < ck; k++) { const ag = k * 6.283 / ck + Math.random() * 0.5; retardos.push({ x: b.x + Math.cos(ag) * b.explode * 0.9, y: b.y + Math.sin(ag) * b.explode * 0.9, r: b.explode * 0.6, dano: b.dano * 0.5, dono: A2.nome, t: 0.12 + k * 0.07 }); }   // Meteoro Infernal (Suprema): explosões menores em volta
         }
         else { const A = b.arma, crit = Math.random() < Math.min(0.75, CRIT + bonusCrit + evo(A, "crit") + (marcada(p) ? evo(A, "critM") : 0));
         const d = b.dano * (1 + bonusMarca(A, p) + (b.volta ? evo(A, "volta") : 0));   // evoluções: mais dano contra partes marcadas e na volta do Bumerangue
         ferir(p, crit ? d * (2 + bonusDanoCrit) : d, crit, undefined, A); b.acertou.add(p.i); efeitoAcerto(b, p);
         faisca(b.x, b.y, corDe(b.arma), crit ? 8 : 3, 90, 0.3, 1.5);   // faíscas do impacto
-        if (crit && evo(A, "critBoom") > 0) explodir(b.x, b.y, 36, b.dano * evo(A, "critBoom"), "tinta");   // Machado do Carrasco (Suprema): o crítico explode
-        if ((b.acertou.size === 1 || evo(A, "boomTodos") > 0) && evo(A, "boom") > 0) explodir(b.x, b.y, 38 * (1 + evo(A, "boomR")), b.dano * evo(A, "boom"), "tinta");   // Balista (nível 2): explode no primeiro acerto; na Suprema, em todo acerto
+        if (crit && evo(A, "critBoom") > 0) explodir(b.x, b.y, 36, b.dano * evo(A, "critBoom"), "tinta", A);   // Machado do Carrasco (Suprema): o crítico explode
+        if ((b.acertou.size === 1 || evo(A, "boomTodos") > 0) && evo(A, "boom") > 0) explodir(b.x, b.y, 38 * (1 + evo(A, "boomR")), b.dano * evo(A, "boom"), "tinta", A);   // Balista (nível 2): explode no primeiro acerto; na Suprema, em todo acerto
         if (--b.furos <= 0) b.vida = 0; }
       }
     }
@@ -4246,8 +4288,8 @@ function novaSolar() {                             // Esplendor: explosão de lu
   const d = NOVA.dano * (1 + 0.2 * nivDano) * DANO_ARMAS;
   for (const p of partes) {
     if (!p.viva || !dentroTela(p, 0)) continue;
-    ferir(p, d, false, "solar");
-    if (p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, d * NOVA.queima); }
+    ferir(p, d, false, "solar", "Esplendor", "golpe");
+    if (p.viva) marcarEfeito(p, "que", "Esplendor", MARCA_QUEIMA, d * NOVA.queima);
   }
   faisca(CX, CY, "#ffd34a", 24, 260, 0.7, 2.4);
   som("explosao");
@@ -4733,6 +4775,26 @@ function medirFps(agora) {
 // Painel de dano (só no jogo): lista ao vivo do dano de cada arma nesta partida, do maior para o menor.
 // Cada linha: ícone, nome, valor, % do total e uma barra de fundo (a maior arma enche a linha toda). Vazio = "Sem dano ainda".
 const PAINEL_DANO = { x: BOTAO_DANO.x + BOTAO_DANO.w - 168, y: BOTAO_DANO.y + BOTAO_DANO.h + 4, w: 168, linha: 20, maxLinhas: 6 };
+function linhasDano() {                             // monta as linhas do painel (o desenho e o toque usam esta mesma conta)
+  const P = PAINEL_DANO;
+  let lista = Object.entries(danoArmas).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const total = lista.reduce((t, [, v]) => t + v, 0);
+  if (lista.length > P.maxLinhas) {                         // muitas armas (Infinito): as menores viram uma linha só
+    const resto = lista.slice(P.maxLinhas - 1);
+    lista = lista.slice(0, P.maxLinhas - 1).concat([["+" + resto.length + " outras", resto.reduce((t, [, v]) => t + v, 0)]]);
+  }
+  const linhas = [];
+  for (const [nome, v] of lista) {
+    linhas.push({ nome, v, sub: false });
+    if (nome === danoAberto && danoEfeitos[nome]) for (const [r, x] of Object.entries(danoEfeitos[nome]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1])) linhas.push({ nome: r, v: x, sub: true, base: v, dono: nome });
+  }
+  const dica = danoAberto === null && lista.length ? 14 : 0;
+  return { lista, total, linhas, dica, altura: 26 + Math.max(1, linhas.length) * P.linha + 4 + dica };
+}
+function tocarPainelDano(p) {                       // toque dentro do painel: numa arma abre/fecha os efeitos dela
+  const P = PAINEL_DANO, ln = linhasDano().linhas[Math.floor((p.y - P.y - 26) / P.linha)];
+  if (ln && !ln.sub && ln.nome[0] !== "+") { danoAberto = danoAberto === ln.nome ? null : ln.nome; som("carta"); }
+}
 function desenharDano(TB) {
   const B = BOTAO_DANO;
   pressao("dano", B.x, B.y, B.w, B.h, !fim);
@@ -4742,28 +4804,31 @@ function desenharDano(TB) {
   ctx.fillText("Dano " + (verDano ? "▴" : "▾"), B.x + B.w / 2, B.y + 18); ctx.textAlign = "left"; ctx.restore();
   if (!verDano || fim) return;
   const P = PAINEL_DANO;
-  let lista = Object.entries(danoArmas).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const total = lista.reduce((s, [, v]) => s + v, 0);
-  if (lista.length > P.maxLinhas) {                         // muitas armas (Infinito): as menores viram uma linha só
-    const resto = lista.slice(P.maxLinhas - 1);
-    lista = lista.slice(0, P.maxLinhas - 1).concat([["+" + resto.length + " outras", resto.reduce((s, [, v]) => s + v, 0)]]);
-  }
-  const altura = 26 + Math.max(1, lista.length) * P.linha + 4;
+  const L = linhasDano(), lista = L.lista, total = L.total, linhas = L.linhas, altura = L.altura;
   ctx.save();
   ctx.fillStyle = "rgba(14,11,9,.82)"; ctx.fillRect(P.x, P.y, P.w, altura);
   ctx.strokeStyle = TB.borda; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, P.w - 1, altura - 1);
   ctx.textAlign = "left"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = TB.ativo; ctx.fillText("DANO TOTAL", P.x + 8, P.y + 17);
   ctx.textAlign = "right"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(fmt(total), P.x + P.w - 8, P.y + 17);
-  if (!lista.length) { ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#8c7f6e"; ctx.fillText("Sem dano ainda", P.x + 8, P.y + 26 + 14); }
+  if (!linhas.length) { ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#8c7f6e"; ctx.fillText("Sem dano ainda", P.x + 8, P.y + 26 + 14); }
   const maior = lista.length ? lista[0][1] : 1;
-  lista.forEach(([nome, v], k) => {
-    const y = P.y + 26 + k * P.linha, A = ARMAS.find(a => a.nome === nome), cor = A ? corDe(A) : "#a99a83";
-    ctx.globalAlpha = 0.3; ctx.fillStyle = cor; ctx.fillRect(P.x + 4, y + 1, (P.w - 8) * (v / maior), P.linha - 2); ctx.globalAlpha = 1;   // barra
+  linhas.forEach((ln, k) => {
+    const y = P.y + 26 + k * P.linha, A = ARMAS.find(a => a.nome === (ln.sub ? ln.dono : ln.nome)), cor = A ? corDe(A) : "#a99a83";
+    if (ln.sub) {                                          // linha de efeito (dentro da arma aberta): recuada, sem ícone, % em relação à arma
+      ctx.globalAlpha = 0.22; ctx.fillStyle = cor; ctx.fillRect(P.x + 14, y + 1, (P.w - 18) * (ln.v / ln.base), P.linha - 2); ctx.globalAlpha = 1;
+      ctx.textAlign = "left"; ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#e2d4ba"; ctx.fillText("· " + ln.nome.charAt(0).toUpperCase() + ln.nome.slice(1), P.x + 20, y + 14, 84);
+      ctx.textAlign = "right"; ctx.fillStyle = "#fff0d2"; ctx.fillText(fmt(ln.v), P.x + P.w - 36, y + 14);
+      ctx.fillStyle = "#cbbfa9"; ctx.fillText(Math.round(ln.v / ln.base * 100) + "%", P.x + P.w - 6, y + 14);
+      return;
+    }
+    ctx.globalAlpha = 0.3; ctx.fillStyle = cor; ctx.fillRect(P.x + 4, y + 1, (P.w - 8) * (ln.v / maior), P.linha - 2); ctx.globalAlpha = 1;   // barra
+    if (ln.nome === danoAberto) { ctx.strokeStyle = cor; ctx.lineWidth = 1; ctx.strokeRect(P.x + 4.5, y + 1.5, P.w - 9, P.linha - 3); }   // arma aberta
     if (A) desenharArmaCarta(A.orbita ? "aneis" : (A.estilo || "flecha"), P.x + 15, y + P.linha / 2, 0.26);   // ícone pequeno da arma
-    ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(A ? A.curto : nome, P.x + 28, y + 14, 72);
-    ctx.textAlign = "right"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#fff0d2"; ctx.fillText(fmt(v), P.x + P.w - 36, y + 14);
-    ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(Math.round(v / total * 100) + "%", P.x + P.w - 6, y + 14);
+    ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(A ? A.curto : ln.nome, P.x + 28, y + 14, 72);
+    ctx.textAlign = "right"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#fff0d2"; ctx.fillText(fmt(ln.v), P.x + P.w - 36, y + 14);
+    ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(Math.round(ln.v / total * 100) + "%", P.x + P.w - 6, y + 14);
   });
+  if (L.dica) { ctx.textAlign = "left"; ctx.font = "9px system-ui, sans-serif"; ctx.fillStyle = "#8c7f6e"; ctx.fillText("Toque numa arma para ver os efeitos", P.x + 8, P.y + altura - 6); }
   ctx.restore(); ctx.textAlign = "left";
 }
 function desenharFps() {                           // canto direito; no jogo fica abaixo do botão "?"
