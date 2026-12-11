@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.72.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.73.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.73.0", itens: ["FORMA SUPREMA para as 7 armas Míticas (roxas): agora elas têm um 5º nível dourado, único em cada arma. Meteoro Infernal (Cajado de Fogo), Tempestade Eterna (Corrente de Raios), Eclipse de Hélios (Chakram), Legião Espectral (Espíritos Caçadores), Horizonte de Eventos (Buraco Negro), Pandemia (Nuvem Tóxica) e Coroa Solar (Raio Solar).", "Elas ganharam também uma 4ª evolução normal, então a Forma Suprema é o 5º e último nível. As Míticas agora entram na regra de uma Forma Suprema por batalha (até 3 no Infinito), como as outras armas."] },
   { versao: "1.72.2", itens: ["As janelas de Novidades, Conquistas e Dificuldade não tremem mais junto com a baforada do Dragão de Fogo nem dão zoom com a respiração da pérola do Dragão de Jade: ficam paradas enquanto você lê."] },
   { versao: "1.72.1", itens: ["Valores de cadência corrigidos na tela: a carta do baú agora mostra o valor real, +8,7% (antes dizia +8%), e o total de cadência no status aparece com uma casa decimal (por exemplo, +18,1%) em vez de arredondado. A força da melhoria não mudou."] },
   { versao: "1.72.0", itens: ["Novo botão BATALHAR do Dragão Celestial: agora é uma janela para o universo, com nebulosas coloridas, estrelas passando devagar (as mais perto andam mais rápido) e, de vez em quando, uma estrela cadente cruzando. Saíram as peninhas douradas das pontas e a constelação gravada."] },
@@ -346,13 +347,17 @@ const EVO = {
   "Cajado de Fogo": { niveis: [
     { nome: "Chama Intensa", desc: "Explosão 30% maior e +25% de dano.", explode: 0.3, dano: 0.25 },
     { nome: "Conjuração Rápida", desc: "Atira 20% mais rápido e +20% de dano.", cad: 0.2, dano: 0.2 },
-    { nome: "Orbes Duplos", desc: "Dispara +1 bola de fogo por vez e explosão 25% maior.", n: 1, explode: 0.25 }
+    { nome: "Orbes Duplos", desc: "Dispara +1 bola de fogo por vez e explosão 25% maior.", n: 1, explode: 0.25 },
+    { nome: "Combustão", desc: "+30% de dano e conjura 15% mais rápido.", dano: 0.3, cad: 0.15 },
+    { nome: "Meteoro Infernal", desc: "+1 bola de fogo, +50% de dano e explosão 40% maior. A explosão incendeia as partes e solta 4 explosões menores em volta.", n: 1, dano: 0.5, explode: 0.4, incendeia: 1, cacho: 4 }
   ] },
   "Sopro de Dragão": { desc: "+1 chama por sopro", n: 1 },
   "Corrente de Raios": { niveis: [
     { nome: "Alta Voltagem", desc: "+35% de dano e fura +4 partes.", dano: 0.35, furos: 4 },
     { nome: "Sobrecarga", desc: "Atira 20% mais rápido e +20% de chance de crítico.", cad: 0.2, crit: 0.2 },
-    { nome: "Relâmpago Bifurcado", desc: "Dispara +1 raio por vez e +50% de dano em partes marcadas.", n: 1, cGelo: 0.5, cVeneno: 0.5, cQueima: 0.5 }
+    { nome: "Relâmpago Bifurcado", desc: "Dispara +1 raio por vez e +50% de dano em partes marcadas.", n: 1, cGelo: 0.5, cVeneno: 0.5, cQueima: 0.5 },
+    { nome: "Condutor Perfeito", desc: "+30% de dano, +10% de chance de crítico e fura +3 partes.", dano: 0.3, crit: 0.1, furos: 3 },
+    { nome: "Tempestade Eterna", desc: "+1 raio, +50% de dano e fura +6 partes. Os raios rebatem nas bordas da tela e todo acerto crítico explode.", n: 1, dano: 0.5, furos: 6, quica: 1, critBoom: 0.6 }
   ] },
   "Dez Anéis": { desc: "+30% de dano", dano: 0.3 },
   "Lâmina Sagrada": { desc: "fura +3 partes", furos: 3 },
@@ -360,12 +365,16 @@ const EVO = {
   "Chakram de Hélios": { niveis: [
     { nome: "Borda Incandescente", desc: "Acerta +4 partes e incendeia os alvos (queimadura).", furos: 4, mQueima: 1 },
     { nome: "Órbita Solar", desc: "+35% de dano e atira 20% mais rápido.", dano: 0.35, cad: 0.2 },
-    { nome: "Discos Gêmeos", desc: "Arremessa +1 chakram por vez e +50% de dano em partes queimando.", n: 1, cQueima: 0.5 }
+    { nome: "Discos Gêmeos", desc: "Arremessa +1 chakram por vez e +50% de dano em partes queimando.", n: 1, cQueima: 0.5 },
+    { nome: "Fio Solar", desc: "+30% de dano, atira 15% mais rápido e acerta +4 partes.", dano: 0.3, cad: 0.15, furos: 4 },
+    { nome: "Eclipse de Hélios", desc: "+1 chakram, +50% de dano e atira 15% mais rápido. A cada 3 arremessos sai um chakram COLOSSO, com 4x o dano, que fura o dragão inteiro.", n: 1, dano: 0.5, cad: 0.15, larg: 3, colosso: 3 }
   ] },
   "Espíritos Caçadores": { niveis: [
     { nome: "Almas Gélidas", desc: "Os espíritos marcam o alvo com gelo e causam +25% de dano.", mGelo: 1, dano: 0.25 },
     { nome: "Enxame Espiritual", desc: "+1 espírito por invocação e atira 15% mais rápido.", n: 1, cad: 0.15 },
-    { nome: "Fúria Espectral", desc: "+1 espírito, +30% de dano e +50% de dano em partes congeladas.", n: 1, dano: 0.3, cGelo: 0.5 }
+    { nome: "Fúria Espectral", desc: "+1 espírito, +30% de dano e +50% de dano em partes congeladas.", n: 1, dano: 0.3, cGelo: 0.5 },
+    { nome: "Pacto Espectral", desc: "+30% de dano, +10% de chance de crítico e fura +1 parte.", dano: 0.3, crit: 0.1, furos: 1 },
+    { nome: "Legião Espectral", desc: "+2 espíritos, +40% de dano e fura +2 partes. Cada acerto congela as partes vizinhas, e parte congelada que morre se estilhaça em explosão.", n: 2, dano: 0.4, furos: 2, almas: 1, geloRaio: 1 }
   ] },
   "Ira de Zeus": { desc: "+1 raio por trovoada", n: 1 },
   "Bumerangue": { niveis: [
@@ -401,17 +410,23 @@ const EVO = {
   "Buraco Negro": { niveis: [
     { nome: "Gravidade Densa", desc: "Explosão 30% maior e +30% de dano.", area: 0.3, dano: 0.3 },
     { nome: "Colapso Rápido", desc: "Conjura 20% mais rápido e +25% de dano.", cad: 0.2, dano: 0.25 },
-    { nome: "Singularidade Dupla", desc: "Lança +1 buraco negro por vez e explosão 25% maior.", n: 1, area: 0.25 }
+    { nome: "Singularidade Dupla", desc: "Lança +1 buraco negro por vez e explosão 25% maior.", n: 1, area: 0.25 },
+    { nome: "Massa Crítica", desc: "Explosão 20% maior, +30% de dano e conjura 15% mais rápido.", area: 0.2, dano: 0.3, cad: 0.15 },
+    { nome: "Horizonte de Eventos", desc: "+1 buraco, +50% de dano, explosão 35% maior e puxada 50% mais forte. Até 5 buracos ao mesmo tempo, e cada um explode de novo logo depois.", n: 1, dano: 0.5, area: 0.35, puxa: 0.5, eco: 1 }
   ] },
   "Nuvem Tóxica": { niveis: [
     { nome: "Névoa Densa", desc: "Nuvem 35% maior e +30% de dano contínuo.", area: 0.35, dano: 0.3 },
     { nome: "Vapores Corrosivos", desc: "Lança 20% mais rápido e +35% de dano contínuo.", cad: 0.2, dano: 0.35 },
-    { nome: "Fumaça Dupla", desc: "Lança +1 nuvem tóxica por vez e nuvem 25% maior.", n: 1, area: 0.25 }
+    { nome: "Fumaça Dupla", desc: "Lança +1 nuvem tóxica por vez e nuvem 25% maior.", n: 1, area: 0.25 },
+    { nome: "Esporos Letais", desc: "Nuvem 25% maior, +30% de dano contínuo e lança 15% mais rápido.", area: 0.25, dano: 0.3, cad: 0.15 },
+    { nome: "Pandemia", desc: "+1 nuvem, +40% de dano e atira 20% mais rápido. A nuvem envenena as partes, o veneno salta para as vizinhas e parte envenenada que morre solta outra nuvem.", n: 1, dano: 0.4, cad: 0.2, toxina: 1, contagio: 1, peste: 1 }
   ] },
   "Raio Solar": { niveis: [
     { nome: "Feixe Concentrado", desc: "+35% de dano contínuo e feixe mais largo.", dano: 0.35, larg: 3 },
     { nome: "Calor Abrasador", desc: "O feixe incendeia as partes atingidas (queimadura) e causa +25% de dano.", mQueima: 1, dano: 0.25 },
-    { nome: "Sol Ardente", desc: "Queima 20% mais rápido e +50% de dano em partes queimando.", cad: 0.2, cQueima: 0.5 }
+    { nome: "Sol Ardente", desc: "Queima 20% mais rápido e +50% de dano em partes queimando.", cad: 0.2, cQueima: 0.5 },
+    { nome: "Núcleo Estelar", desc: "+30% de dano, feixe mais largo e +30% de dano em partes queimando.", dano: 0.3, larg: 2, cQueima: 0.3 },
+    { nome: "Coroa Solar", desc: "+50% de dano, feixe bem mais largo e queima 20% mais rápido. Dois feixes extras saem em leque ao lado do principal e todos causam +50% de dano em partes queimando.", dano: 0.5, larg: 4, cad: 0.2, feixes: 1, cQueima: 0.5 }
   ] },
   "Onda de Choque": { desc: "+30% de dano", dano: 0.3 },
   "Fênix": { desc: "+1 fênix (voa no sentido oposto)", n: 1 },
@@ -424,8 +439,8 @@ const evo = (A, k) => {                            // efeito total k da arma A
   let s = 0; for (let i = 0; i < n; i++) s += E.niveis[i][k] || 0;   // formato novo: soma os níveis já pegos
   return s;
 };
-const maxNiv = A => EVO[A.nome].niveis ? EVO[A.nome].niveis.length : MAX_NIV_ARMA;   // níveis de evolução da arma: 4 nas armas do herói, Básicas e Avançadas (o 4º é a Forma Suprema) e 3 nas outras
-const temSuprema = A => !!(EVO[A.nome] && EVO[A.nome].niveis && EVO[A.nome].niveis.length >= 4);   // só quem tem 4 níveis tem Forma Suprema (as Míticas têm 3 e não têm)
+const maxNiv = A => EVO[A.nome].niveis ? EVO[A.nome].niveis.length : MAX_NIV_ARMA;   // níveis de evolução da arma: 4 nas armas do herói, Básicas e Avançadas (o 4º é a Forma Suprema), 5 nas Míticas (o 5º é a Suprema) e 3 nas outras
+const temSuprema = A => !!(EVO[A.nome] && EVO[A.nome].niveis && EVO[A.nome].niveis.length >= 4);   // só quem tem 4 níveis tem Forma Suprema (Básicas, Avançadas, Míticas e as armas dos heróis)
 const supDe = A => temSuprema(A) && (nivArma[A.nome] || 0) >= EVO[A.nome].niveis.length;   // a arma já está na Forma Suprema?
 const cadEvo = A => EVO[A.nome].niveis ? Math.max(0.25, 1 - evo(A, "cad")) : Math.pow(1 - (EVO[A.nome].cad || 0), nivArma[A.nome] || 0);   // multiplicador do tempo entre tiros
 // Melhorias: cada uma tem um nome, uma descrição e uma função que muda o estado do jogo
@@ -1205,6 +1220,11 @@ function efeitoAcerto(b, p) {
     }
     faisca(p.x, p.y, "#ffd34a", 4, 90, 0.3, 1.6);
   }
+  if (evo(A, "almas") > 0 && p.viva) {   // Legião Espectral (Suprema): congela a parte e as vizinhas; a que morrer congelada se estilhaça
+    p.geloT = MARCA_GELO; p.estD = Math.max(p.estD || 0, b.dano * 0.9);
+    for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; q.estD = Math.max(q.estD || 0, b.dano * 0.5); }
+    faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5);
+  }
   if (A.gelo) {
     lentoT = Math.max(lentoT, A.gelo * (1 + evo(A, "gelo"))); p.geloT = MARCA_GELO; faisca(p.x, p.y, "#bfeaff", 3, 70, 0.3, 1.5);
     if (evo(A, "geloArea") > 0) for (const q of vizinhas(p, 2 + evo(A, "geloRaio"))) { q.geloT = MARCA_GELO; if (evo(A, "estilhaco") > 0) q.estD = Math.max(q.estD || 0, b.dano * 0.5); }   // Nevasca: congela as vizinhas (na Era Glacial, mais vizinhas)
@@ -1230,10 +1250,10 @@ function lancarLob(A, buff) {
 function pousarLob(b) {
   const A = b.arma;
   if (A.lob === "buraco") {
-    if (buracos.length < 3) buracos.push({ x: b.x, y: b.y, t: 0, dur: A.duracao, dano: b.dano, R: 100, r: A.explode * (1 + evo(A, "area")), tick: 0.35 });
+    if (buracos.length < 3 + (evo(A, "eco") > 0 ? 2 : 0)) buracos.push({ x: b.x, y: b.y, t: 0, dur: A.duracao, dano: b.dano, R: 100 * (1 + evo(A, "puxa")), r: A.explode * (1 + evo(A, "area")), tick: 0.35, eco: evo(A, "eco") > 0 });
     som("aviso");
   } else {
-    nuvens.push({ x: b.x, y: b.y, t: A.duracao, t0: A.duracao, r: A.raio * (1 + evo(A, "area")), dano: b.dano, tick: 0.2, seed: Math.random() * 10 });
+    nuvens.push({ x: b.x, y: b.y, t: A.duracao, t0: A.duracao, r: A.raio * (1 + evo(A, "area")), dano: b.dano, tick: 0.2, seed: Math.random() * 10, ven: evo(A, "toxina") > 0 });
     if (nuvens.length > 7) nuvens.shift();
   }
   faisca(b.x, b.y, A.lob === "buraco" ? "#c9a6ff" : "#a8e04a", 8, 80, 0.4, 2);
@@ -1252,17 +1272,21 @@ function plantarMinas(A, buff) {
   while (minas.length > 12 + (evo(A, "cacho") > 0 ? 6 : 0)) minas.shift();
 }
 // Raio Solar: feixe contínuo na direção da mira; fere todas as partes que ele cruza a cada 0,15 s
+const angFeixes = A => evo(A, "feixes") > 0 ? [0, -0.32, 0.32] : [0];   // ângulos dos feixes em relação à mira (Coroa Solar tem 3)
 function raioSolar(A, buff, dt, i) {
   recargas[i] = (recargas[i] || 0) - dt; if (recargas[i] > 0) return;
   recargas[i] = 0.15 * Math.pow(0.92, nivCad) * cadEvo(A) / buff;
-  const c = Math.cos(mira), s = Math.sin(mira), x0 = CX + c * 28, y0 = CY + s * 28, d = danoDe(A, buff);
+  const x0 = CX + Math.cos(mira) * 28, y0 = CY + Math.sin(mira) * 28, d = danoDe(A, buff);
   for (const p of partes) {
     if (!p.viva || !dentroTela(p)) continue;
-    const dx = p.x - x0, dy = p.y - y0, t = dx * c + dy * s;
-    if (t < 0 || t > 560) continue;
-    if (Math.abs(-dx * s + dy * c) < raio(p) + A.larg + evo(A, "larg")) {
-      ferir(p, d * (1 + bonusMarca(A, p)), false, "solar"); faisca(p.x, p.y, "#ffe27a", 1, 60, 0.2, 1.5);
-      if (evo(A, "mQueima") > 0 && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, d * 1.5); }   // Calor Abrasador: o feixe incendeia
+    for (const off of angFeixes(A)) {   // Coroa Solar (Suprema): 3 feixes em leque; os outros têm só 1
+      const c = Math.cos(mira + off), s = Math.sin(mira + off), dx = p.x - x0, dy = p.y - y0, t = dx * c + dy * s;
+      if (t < 0 || t > 560) continue;
+      if (Math.abs(-dx * s + dy * c) < raio(p) + A.larg + evo(A, "larg")) {
+        ferir(p, d * (1 + bonusMarca(A, p)), false, "solar"); faisca(p.x, p.y, "#ffe27a", 1, 60, 0.2, 1.5);
+        if (evo(A, "mQueima") > 0 && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, d * 1.5); }   // Calor Abrasador: o feixe incendeia
+        break;   // cada parte leva 1 acerto por pulso, mesmo se dois feixes a cruzarem
+      }
     }
   }
 }
@@ -1309,7 +1333,7 @@ function armasNovas(dt) {
       p.x += dx * k; p.y += dy * k;
       if (dispara) ferir(p, h.dano * 0.08, false, "buraco");
     }
-    if (h.t >= h.dur) { explodir(h.x, h.y, h.r, h.dano, "buraco"); h.fim = true; }
+    if (h.t >= h.dur) { explodir(h.x, h.y, h.r, h.dano, "buraco"); if (h.eco) retardos.push({ x: h.x, y: h.y, r: h.r * 1.4, dano: h.dano * 0.7, t: 0.35, est: "buraco" }); h.fim = true; }   // Horizonte de Eventos (Suprema): explode de novo
   }
   buracos = buracos.filter(h => !h.fim);
   for (const n of nuvens) {                         // Nuvem Tóxica: fere as partes que estão dentro dela
@@ -1317,7 +1341,10 @@ function armasNovas(dt) {
     if (Math.random() < dt * 6) faisca(n.x + (Math.random() - 0.5) * n.r, n.y + (Math.random() - 0.5) * n.r, "#a8e04a", 1, 14, 0.8, 2);
     if (n.tick > 0) continue;
     n.tick = 0.4;
-    for (const p of partes) if (p.viva && Math.hypot(p.x - n.x, p.y - n.y) < n.r + raio(p) * 0.5) ferir(p, n.dano, false, "nuvem");
+    for (const p of partes) if (p.viva && Math.hypot(p.x - n.x, p.y - n.y) < n.r + raio(p) * 0.5) {
+      ferir(p, n.dano, false, "nuvem");
+      if (n.ven && p.viva) { p.venT = Math.max(p.venT || 0, 3); p.venDps = Math.max(p.venDps || 0, n.dano * 2.5); }   // Pandemia (Suprema): a nuvem envenena
+    }
   }
   nuvens = nuvens.filter(n => n.t > 0);
   for (const m of minas) {                          // Minas: armam em 0,4 s; explodem quando uma parte chega perto
@@ -1333,7 +1360,7 @@ function armasNovas(dt) {
     }
   }
   minas = minas.filter(m => !m.boom && m.t < m.vida);
-  for (const e of retardos) { e.t -= dt; if (e.t <= 0) { explodir(e.x, e.y, e.r, e.dano, "tinta"); e.fim = true; } }   // explosões do cacho (com atraso)
+  for (const e of retardos) { e.t -= dt; if (e.t <= 0) { explodir(e.x, e.y, e.r, e.dano, e.est || "tinta"); e.fim = true; } }   // explosões do cacho (com atraso)
   retardos = retardos.filter(e => !e.fim);
   for (const o of ondasChoque) {                    // Onda de Choque
     o.r += o.vel * dt;
@@ -1463,10 +1490,13 @@ function desenharArmasNovas() {
   }
   const sol = meus.map(i => ARMAS[i]).find(a => a.feixe);
   if (sol) {                                        // raio solar: feixe com brilho, que acompanha a mira
-    const c = Math.cos(mira), s = Math.sin(mira), x0 = CX + c * 28, y0 = CY + s * 28, pulso = 1 + 0.12 * Math.sin(tempo * 40), ext = evo(sol, "larg") * 2;   // ext: largura extra do feixe (Feixe Concentrado)
+    const x0 = CX + Math.cos(mira) * 28, y0 = CY + Math.sin(mira) * 28, pulso = 1 + 0.12 * Math.sin(tempo * 40), ext = evo(sol, "larg") * 2;   // ext: largura extra do feixe (Feixe Concentrado)
     ctx.globalCompositeOperation = "lighter";
-    for (const [w, cor, al] of [[16, "#ffb000", 0.16], [9, "#ffd45a", 0.4], [3.2, "#fff7d0", 0.95]]) {
-      ctx.globalAlpha = al; ctx.strokeStyle = cor; ctx.lineWidth = (w + (w > 4 ? ext : 0)) * pulso; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + c * 560, y0 + s * 560); ctx.stroke();
+    for (const off of angFeixes(sol)) {
+      const c = Math.cos(mira + off), s = Math.sin(mira + off);
+      for (const [w, cor, al] of [[16, "#ffb000", 0.16], [9, "#ffd45a", 0.4], [3.2, "#fff7d0", 0.95]]) {
+        ctx.globalAlpha = al; ctx.strokeStyle = cor; ctx.lineWidth = (w + (w > 4 ? ext : 0)) * pulso; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + c * 560, y0 + s * 560); ctx.stroke();
+      }
     }
     ctx.globalAlpha = 0.6; ctx.fillStyle = "#ffd45a"; ctx.beginPath(); ctx.arc(x0, y0, 9 * pulso, 0, 7); ctx.fill();
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
@@ -1605,7 +1635,12 @@ function atualizar(dt) {
       if (b.vida <= 0) break;
       if (!p.viva || b.acertou.has(p.i) || p.y < -14 || p.y > H + 14 || p.x < -14 || p.x > W + 14) continue;
       if (Math.hypot(p.x - b.x, p.y - b.y) < raio(p) + (b.larg || b.arma.larg || 3)) {
-        if (b.arma.explode) { explodir(b.x, b.y, b.explode, b.dano); b.vida = 0; }
+        if (b.arma.explode) {
+          explodir(b.x, b.y, b.explode, b.dano); b.vida = 0;
+          const A2 = b.arma, ck = evo(A2, "cacho");
+          if (evo(A2, "incendeia") > 0) for (const q of partes) if (q.viva && Math.hypot(q.x - b.x, q.y - b.y) < b.explode + raio(q)) { q.queT = Math.max(q.queT || 0, MARCA_QUEIMA); q.queDps = Math.max(q.queDps || 0, b.dano * 1.2); }   // Meteoro Infernal (Suprema): a explosão incendeia
+          if (ck > 0) for (let k = 0; k < ck; k++) { const ag = k * 6.283 / ck + Math.random() * 0.5; retardos.push({ x: b.x + Math.cos(ag) * b.explode * 0.9, y: b.y + Math.sin(ag) * b.explode * 0.9, r: b.explode * 0.6, dano: b.dano * 0.5, t: 0.12 + k * 0.07 }); }   // Meteoro Infernal (Suprema): explosões menores em volta
+        }
         else { const A = b.arma, crit = Math.random() < Math.min(0.75, CRIT + bonusCrit + evo(A, "crit") + (marcada(p) ? evo(A, "critM") : 0));
         const d = b.dano * (1 + bonusMarca(A, p) + (b.volta ? evo(A, "volta") : 0));   // evoluções: mais dano contra partes marcadas e na volta do Bumerangue
         ferir(p, crit ? d * (2 + bonusDanoCrit) : d, crit); b.acertou.add(p.i); efeitoAcerto(b, p);
@@ -4232,7 +4267,7 @@ const AJUDA = [
     `As armas que você encontra durante a partida atiram ao mesmo tempo (no máximo ${MAX_ARMAS}). Você nunca pega a mesma arma duas vezes.`,
     "A barra de baixo mostra as suas armas. Toque numa para torná-la a principal: ela ganha +20% em tudo.",
     "O deck do Arsenal define quais 8 armas podem aparecer nos baús. São 3 decks (DECK 1, 2 e 3): o que estiver escolhido é o usado na partida. Sua arma inicial é escolhida na aba Heróis. As armas têm 4 raridades: Básica, Avançada, Mítica e Heróica. No deck cabem até 3 cartas Míticas e até 2 Heróicas, cada limite por conta própria; o resto é Básica ou Avançada, à sua escolha.",
-    "Nos baús de melhoria aparecem evoluções das armas que você já tem. As armas do herói (Tinta, Respingos e Traço), as Básicas e as Avançadas têm 4 evoluções próprias e bem fortes: a última é a FORMA SUPREMA (carta dourada), um poder único de cada arma.",
+    "Nos baús de melhoria aparecem evoluções das armas que você já tem. As armas do herói (Tinta, Respingos e Traço), as Básicas, as Avançadas têm 4 evoluções próprias e as Míticas têm 5, todas bem fortes: a última é a FORMA SUPREMA (carta dourada), um poder único de cada arma.",
     "Gelo (azul), veneno (verde) e queimadura (laranja) marcam a parte do dragão. Algumas evoluções causam mais dano ou mais crítico nas partes marcadas: combine armas que marcam com armas que aproveitam.",
     "O número que sobe quando você acerta é o dano. Número grande e vermelho é acerto crítico!"] },
   { titulo: "Baús", itens: [
