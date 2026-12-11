@@ -56,9 +56,11 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.71.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.72.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.72.1", itens: ["Valores de cadência corrigidos na tela: a carta do baú agora mostra o valor real, +8,7% (antes dizia +8%), e o total de cadência no status aparece com uma casa decimal (por exemplo, +18,1%) em vez de arredondado. A força da melhoria não mudou."] },
+  { versao: "1.72.0", itens: ["Novo botão BATALHAR do Dragão Celestial: agora é uma janela para o universo, com nebulosas coloridas, estrelas passando devagar (as mais perto andam mais rápido) e, de vez em quando, uma estrela cadente cruzando. Saíram as peninhas douradas das pontas e a constelação gravada."] },
   { versao: "1.71.0", itens: ["Deck mais livre: acabou o limite de 4 cartas Míticas e Heróicas juntas. Agora dá para ter até 3 Míticas (roxas) e até 2 Heróicas (douradas) no mesmo deck, cada limite por conta própria (por exemplo, 3 Míticas + 2 Heróicas)."] },
   { versao: "1.70.3", itens: ["Lista de Conquistas: cada conquista que chega na borda de cima ou de baixo agora some inteira e por igual (círculo, ✓ e textos), sem ficar cortada pela metade nem com degradê no círculo."] },
   { versao: "1.70.2", itens: ["Lista de Conquistas: as linhas que chegam na borda de cima e de baixo agora somem aos poucos, e o círculo de concluído não aparece mais cortado pela metade."] },
@@ -428,7 +430,7 @@ const cadEvo = A => EVO[A.nome].niveis ? Math.max(0.25, 1 - evo(A, "cad")) : Mat
 // Melhorias: cada uma tem um nome, uma descrição e uma função que muda o estado do jogo
 const MELHORIAS = [
   { nome: "Dano +20%", desc: "Vale para todas as armas", principal: true, f() { nivDano++; } },       // principal = as 4 melhorias clássicas: todo baú de melhoria traz pelo menos uma
-  { nome: "Cadência +8%", desc: "Todas as armas atiram mais rápido", principal: true, f() { nivCad++; } },
+  { nome: "Cadência +8,7%", desc: "Todas as armas atiram mais rápido", principal: true, f() { nivCad++; } },
   { nome: "Recuo +25%", desc: "Dragão recua mais a cada parte morta", principal: true, f() { recuo += 0.25; } },
   { nome: "Perfuração +1", desc: "Os tiros furam mais uma parte", principal: true, f() { furosExtra++; } },
   { nome: "Crítico +7%", desc: "Mais chance de acerto crítico", ok: () => CRIT + bonusCrit < 0.5, f() { bonusCrit += 0.07; } },   // ok = condição para a carta aparecer
@@ -728,7 +730,7 @@ function comConfirmacao(id, acao) { if (confirmar !== id) { confirmar = id; retu
 // Estatísticas do topo da tela: cada linha da lista abaixo é uma linha na partida. O jogador liga e desliga em Opções > Estatísticas.
 const ESTATS = [
   [{ id: "principal", nome: "Principal", texto: () => `Principal: ${ARMAS[armaSel].nome}` }, { id: "partes", nome: "Partes", texto: () => inf ? `Destruídas: ${mortes}` : `Partes: ${restantes}` }],
-  [{ id: "dano", nome: "Dano", texto: () => `Dano +${nivDano * 20}%` }, { id: "cadencia", nome: "Cadência", texto: () => `Cadência +${Math.round((Math.pow(1 / 0.92, nivCad) - 1) * 100)}%` }, { id: "vida", nome: "Vida", texto: () => `Vida ×${fatorVida().toFixed(1)}` }],
+  [{ id: "dano", nome: "Dano", texto: () => `Dano +${nivDano * 20}%` }, { id: "cadencia", nome: "Cadência", texto: () => `Cadência +${((Math.pow(1 / 0.92, nivCad) - 1) * 100).toFixed(1).replace(".", ",")}%` }, { id: "vida", nome: "Vida", texto: () => `Vida ×${fatorVida().toFixed(1)}` }],
   [{ id: "critico", nome: "Crítico", texto: () => `Crítico ${Math.round((CRIT + bonusCrit) * 100)}%` }, { id: "danocrit", nome: "Dano crítico", texto: () => `Dano crítico ${(2 + bonusDanoCrit).toFixed(2).replace(".", ",")}x` }],
   [{ id: "perfuracao", nome: "Perfuração", texto: () => `Perfuração +${furosExtra}` }, { id: "recuo", nome: "Recuo", texto: () => `Recuo +${Math.round((recuo - 1) * 100)}%` }, { id: "tempo", nome: "Tempo", texto: () => `Tempo ${Math.floor(tempo / 60)}:${String(Math.floor(tempo % 60)).padStart(2, "0")}` }]
 ];
@@ -3245,23 +3247,39 @@ function desenharBotaoBatalha(trancado) {          // botão BATALHAR: um design
     if (!trancado) { ctx.shadowColor = "rgba(255,120,40,0.95)"; ctx.shadowBlur = 10 * esc; }
     textoCentral("BATALHAR", 179.5, 530, "bold 25px system-ui, sans-serif", trancado ? "#8c7f6e" : "#fff4d8");
   } else if (tema === "branco") {
-    // ===== CELESTIAL: PLACA ESTELAR — noite índigo com moldura de ouro, constelação gravada, nebulosa que respira, raios de luz nas pontas e estrelas cintilando =====
+    // ===== CELESTIAL: JANELA PARA O UNIVERSO — moldura de ouro com o espaço dentro: nebulosas, estrelas passando e estrela cadente de vez em quando =====
     const cy = Y + A / 2, placa = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X + 14, Y + 4, L - 28, A - 8, 18) : ctx.rect(X + 14, Y + 4, L - 28, A - 8); };
     ctx.globalAlpha = dim;
-    for (const s of [-1, 1]) for (let k = 0; k < 9; k++) {   // raios de luz dourada saindo das pontas, ondulando
-      const f = (k - 4) / 4, sw = Math.sin(T * 1.9 + k * 0.9 + (s > 0 ? 2 : 0)) * 0.14;
-      tufo(s < 0 ? X + 20 : X + L - 20, cy + f * 15, (s < 0 ? Math.PI - f * 1.1 : f * 1.1) + sw * s, 22 + 9 * (1 - Math.abs(f)) + 2 * Math.sin(T * 2.4 + k), 4.2, f * 0.2 * s, k % 2 ? "#f1d58a" : "#fff6d8", "#2a1f5a");
-    }
     ctx.save(); ctx.shadowColor = `rgba(255,210,120,${(0.5 + 0.4 * pulso) * dim})`; ctx.shadowBlur = (10 + 18 * pulso) * esc; ctx.strokeStyle = "#1b1240"; ctx.lineWidth = 6.5; placa(); ctx.stroke(); ctx.shadowBlur = 0;
     ctx.strokeStyle = "#e9c65f"; ctx.lineWidth = 3; placa(); ctx.stroke();
-    const g = ctx.createLinearGradient(X, Y, X + L, Y + A); g.addColorStop(0, "#1e1458"); g.addColorStop(0.5, "#4a2f94"); g.addColorStop(1, "#1e1458"); ctx.fillStyle = g; placa(); ctx.fill(); ctx.restore();
+    const g = ctx.createLinearGradient(X, Y, X + L, Y + A); g.addColorStop(0, "#050312"); g.addColorStop(0.5, "#150b3c"); g.addColorStop(1, "#06041a"); ctx.fillStyle = g; placa(); ctx.fill(); ctx.restore();   // fundo: espaço profundo
     ctx.save(); placa(); ctx.clip(); ctx.translate(X, Y); ctx.lineCap = "round";
-    ctx.globalCompositeOperation = "lighter"; brilhoRedondo(L * 0.3 + 14 * Math.sin(T * 0.5), A * 0.5, 60, "170,120,255", 0.28); brilhoRedondo(L * 0.72 + 14 * Math.cos(T * 0.4), A * 0.45, 50, "255,200,120", 0.16); ctx.globalCompositeOperation = "source-over";   // nebulosa
-    const pts = [[24, 46], [50, 24], [80, 42], [110, 22], [140, 44], [168, 24], [192, 44]];   // constelação gravada
-    ctx.strokeStyle = "rgba(232,220,255,0.28)"; ctx.lineWidth = 0.8; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
-    pts.forEach(([x, y], i) => { ctx.fillStyle = "#ffe9b0"; ctx.globalAlpha = dim * (0.5 + 0.45 * Math.sin(T * 1.6 + i * 1.3)); ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); });
-    ctx.globalAlpha = dim;
-    const sx = -50 + ((T * 34) % (L + 120)), sh = ctx.createLinearGradient(sx, 0, sx + 40, A * 0.6); sh.addColorStop(0, "rgba(255,236,170,0)"); sh.addColorStop(0.5, "rgba(255,236,170,0.35)"); sh.addColorStop(1, "rgba(255,236,170,0)"); ctx.fillStyle = sh; ctx.fillRect(0, 0, L, A);
+    // UNIVERSO: faixa da Via Láctea, nebulosas que derivam devagar, 3 camadas de estrelas passando (as de perto andam mais rápido) e, de vez em quando, uma estrela cadente
+    ctx.globalCompositeOperation = "lighter";
+    ctx.save(); ctx.translate(L / 2, A / 2); ctx.rotate(-0.32); const via = ctx.createLinearGradient(0, -22, 0, 22); via.addColorStop(0, "rgba(150,120,255,0)"); via.addColorStop(0.5, "rgba(190,170,255,0.16)"); via.addColorStop(1, "rgba(150,120,255,0)"); ctx.fillStyle = via; ctx.fillRect(-L, -22, 2 * L, 44); ctx.restore();   // Via Láctea
+    brilhoRedondo(L * 0.25 + 18 * Math.sin(T * 0.21), A * 0.55 + 6 * Math.sin(T * 0.33), 48, "150,80,255", 0.30);    // nebulosa violeta
+    brilhoRedondo(L * 0.62 + 16 * Math.cos(T * 0.17), A * 0.35 + 5 * Math.cos(T * 0.29), 40, "255,90,170", 0.18);   // nebulosa rosa
+    brilhoRedondo(L * 0.85 + 10 * Math.sin(T * 0.25 + 1), A * 0.7, 34, "70,190,255", 0.16);                           // nebulosa azul
+    const W = L + 10;
+    for (const [n, vel, r, alfa, sem] of [[38, 3.5, 0.55, 0.55, 1000], [20, 8, 0.85, 0.75, 1100], [9, 16, 1.25, 0.95, 1200]]) {   // camadas de estrelas: longe, meio e perto (quantas, velocidade em px/s, raio, brilho, semente)
+      for (let k = 0; k < n; k++) {
+        const x = ((sorteioFixo(sem + k) * W - T * vel) % W + W) % W - 5, y = 3 + sorteioFixo(sem + 50 + k) * (A - 6), tw = 0.6 + 0.4 * Math.sin(T * (1.5 + sorteioFixo(sem + 90 + k) * 3) + k), c = sorteioFixo(sem + 130 + k);
+        ctx.globalAlpha = dim * alfa * tw; ctx.fillStyle = c < 0.2 ? "#ffd9a8" : c < 0.4 ? "#b8d4ff" : "#ffffff";
+        ctx.beginPath(); ctx.arc(x, y, r * (0.8 + 0.4 * sorteioFixo(sem + 170 + k)), 0, 7); ctx.fill();
+      }
+    }
+    const CICLO = 3.2, nc = Math.floor(T / CICLO), uc = (T - nc * CICLO) / 0.85;   // estrela cadente: a cada 3,2 s pode passar uma (nem sempre: ~55% das vezes), atravessando em 0,85 s
+    if (!trancado && uc < 1 && sorteioFixo(nc + 1300) < 0.55) {
+      const dir = sorteioFixo(nc + 1320) < 0.5 ? -1 : 1, ang = 0.06 + 0.07 * sorteioFixo(nc + 1330), dx = Math.cos(ang) * dir, dy = Math.sin(ang);   // quase na horizontal, pela faixa de cima: não passa atrás das letras
+      const sx = dir > 0 ? -10 + sorteioFixo(nc + 1310) * 40 : L + 10 - sorteioFixo(nc + 1310) * 40, sy = 11 + sorteioFixo(nc + 1340) * 5;
+      const hx = sx + dx * uc * 175, hy = sy + dy * uc * 175, cauda = 58 * Math.min(1, uc * 4), a = Math.min(1, uc * 6) * (1 - uc * uc);
+      const tx = hx - dx * cauda, ty = hy - dy * cauda, rastro = ctx.createLinearGradient(hx, hy, tx, ty);
+      rastro.addColorStop(0, `rgba(255,250,235,${0.95 * a})`); rastro.addColorStop(0.3, `rgba(200,190,255,${0.5 * a})`); rastro.addColorStop(1, "rgba(160,140,255,0)");
+      ctx.globalAlpha = 1; ctx.strokeStyle = rastro; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+      const cab = ctx.createRadialGradient(hx, hy, 0, hx, hy, 10); cab.addColorStop(0, `rgba(255,255,245,${a})`); cab.addColorStop(0.35, `rgba(220,210,255,${0.45 * a})`); cab.addColorStop(1, "rgba(180,160,255,0)");
+      ctx.fillStyle = cab; ctx.fillRect(hx - 10, hy - 10, 20, 20); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(hx, hy, 1.4, 0, 7); ctx.fill();
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = dim;
     ctx.strokeStyle = "rgba(233,198,95,0.8)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(11, 9, L - 22, A - 18, 13) : ctx.rect(11, 9, L - 22, A - 18); ctx.stroke();
     ctx.restore();
     if (!trancado) for (let k = 0; k < 3; k++) { const u = (T / 2.6 + k / 3) % 1, px = X + 30 + (L - 60) * ((k * 0.37 + 0.13) % 1), py = Y + 12 + (A - 24) * ((k * 0.61 + 0.2) % 1), r = 6 * Math.sin(Math.PI * u);   // estrelas que cintilam
