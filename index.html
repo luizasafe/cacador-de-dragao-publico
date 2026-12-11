@@ -56,9 +56,11 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.73.0";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.75.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.75.0", itens: ["PAINEL DE DANO: durante a partida, o botão \"Dano\" (abaixo da velocidade do dragão) abre uma lista ao vivo com o dano de cada arma, do maior para o menor, com total, porcentagem e barra. Toque de novo para fechar; o jogo lembra sua escolha. Parte do dano ainda aparece em \"Outros\" (explosões, veneno e outros efeitos entram nas próximas versões)."] },
+  { versao: "1.74.0", itens: ["Preparação para o painel de dano: o jogo agora anota, em cada partida, quanto dano cada arma causou. Ainda não aparece na tela."] },
   { versao: "1.73.0", itens: ["FORMA SUPREMA para as 7 armas Míticas (roxas): agora elas têm um 5º nível dourado, único em cada arma. Meteoro Infernal (Cajado de Fogo), Tempestade Eterna (Corrente de Raios), Eclipse de Hélios (Chakram), Legião Espectral (Espíritos Caçadores), Horizonte de Eventos (Buraco Negro), Pandemia (Nuvem Tóxica) e Coroa Solar (Raio Solar).", "Elas ganharam também uma 4ª evolução normal, então a Forma Suprema é o 5º e último nível. As Míticas agora entram na regra de uma Forma Suprema por batalha (até 3 no Infinito), como as outras armas."] },
   { versao: "1.72.2", itens: ["As janelas de Novidades, Conquistas e Dificuldade não tremem mais junto com a baforada do Dragão de Fogo nem dão zoom com a respiração da pérola do Dragão de Jade: ficam paradas enquanto você lê."] },
   { versao: "1.72.1", itens: ["Valores de cadência corrigidos na tela: a carta do baú agora mostra o valor real, +8,7% (antes dizia +8%), e o total de cadência no status aparece com uma casa decimal (por exemplo, +18,1%) em vez de arredondado. A força da melhoria não mudou."] },
@@ -535,6 +537,10 @@ function pontoNoCaminho(d) {   // distância percorrida -> x,y (busca binária)
 const CAB_INI = LQ - 24, CAB_MIN = CAB_INI - 500;   // posição inicial da cabeça e o máximo que ela recua
 let balas, premios, efeitos, partes, cabeca, mira, miraAlvo, meus, armaSel, nivDano, nivCad, recuo, furosExtra, semClassica, mortes, pontuacao, recargas, tempo, ciclo, fase, velMult, compVisivel, sprintRestante, textos, gotas, fx, tremor, maiorDano, cargas, congelado, ondaTinta, fim, restantes, fila, escolha, anelT, nivArma, bonusCrit, bonusDanoCrit, congelaExtra, congelaTotal, semEvo, supremaDe, supremaBloq, confirmaSup;
 let minas = [], buracos = [], nuvens = [], ondasChoque = [], fenixes = [], pinceladas = [], lentoT = 0, contTiros = {}, retardos = [];   // estado das armas novas (zerado em reiniciar)
+let danoArmas = {};   // dano desta partida por arma: { "nome da arma": total } (zerado em reiniciar)
+let verDano = false;  // painel de dano aberto? (a escolha fica salva no aparelho)
+try { verDano = localStorage.getItem("verDano") === "1"; } catch (e) {}
+const BOTAO_DANO = { x: 282, y: 76, w: 70, h: 28 };   // botão "Dano", no canto direito, na mesma altura do botão de velocidade; o desenho e o toque usam esta mesma área
 let supremas = [], seletor = null, slotsDados = 0, partidaEst = { crit: 0, suprema: 0, pincel: 0, vel: 99 }, estatSomada = false, checkConqT = 0;   // partidaEst = contadores desta partida (conquistas); estatSomada = já foram somados ao perfil no fim   // Formas Supremas atuais (nomes das armas), tela de escolha "qual sai" e quantos espaços extras já foram anunciados
 let mer = { est: 0, t: 0, prox: 30, sub: 0, rompe: 0, hx: 0, hy: 0 };   // Mergulho do Jade (est: 0 nada, 1 marolas/aviso, 2 submerso, 3 ofegante; sub = 0..1 quanto está debaixo da água; rompe = tempo da animação da Pincelada)
 let rug = { est: 0, t: 0, prox: 30, hx: 0, hy: 0, raio: 0 }, duplaFeita = false, prepAtual = SPRINT.prep;   // Rugido Celestial do Branco (est: 0 nada, 1 anúncio, 2 onda, 3 vulnerável) e sprint duplo
@@ -548,7 +554,7 @@ let inf = false, proxI = 0, pontBase = 0;                        // inf = esta p
 function reiniciar() {
   _ok = _v(); inf = infinito; proxI = N_PARTES; pontBase = 0;
   montarCaminho(DRAGOES[dragaoSel].rota);
-  balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = [];
+  balas = []; premios = []; efeitos = []; fila = []; escolha = null; minas = []; buracos = []; nuvens = []; ondasChoque = []; fenixes = []; pinceladas = []; lentoT = 0; contTiros = {}; retardos = []; danoArmas = {};
   cabeca = CAB_INI; mira = miraAlvo = -Math.PI / 2;
   meus = [indiceArma(armaDoHeroi(HEROIS[heroiSel]))]; armaSel = meus[0]; partidaEst = { crit: 0, suprema: 0, pincel: 0, vel: 99 }; estatSomada = false; supremas = []; seletor = null; slotsDados = 0;   // armas que você já pegou; começa com a arma inicial escolhida para o herói
   nivDano = 0; nivCad = 0; recuo = 1; furosExtra = 0; semClassica = 0; mortes = 0; pontuacao = 0; recargas = {}; tempo = 0; ciclo = SPRINT.inicio.primeiro; fase = 0; duplaFeita = false; prepAtual = sprDe().prep; rug = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].rugido || { primeiro: 30 }).primeiro, hx: 0, hy: 0, raio: 0 }; mer = { est: 0, t: 0, prox: (DRAGOES[dragaoSel].mergulho || { primeiro: 30 }).primeiro, sub: 0, rompe: 0, hx: 0, hy: 0 }; velMult = 0.8; compVisivel = 0; sprintRestante = 0; textos = []; gotas = []; fx = []; tremor = 0; maiorDano = 0; cargas = ehSol() ? NOVA.cargas : SKILL.cargas; congelado = 0; nivArma = {}; semEvo = 0; supremaDe = null; supremaBloq = {}; confirmaSup = null; bonusCrit = 0; bonusDanoCrit = 0; congelaExtra = 0; congelaTotal = ehSol() ? NOVA.ofusca : SKILL.congela; ondaTinta = 0; anelT = 0; fim = false; restantes = N_PARTES;
@@ -901,6 +907,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
   }
   if (Math.hypot(p.x - 332, p.y - 22) < 22) { ajuda = true; paginaAjuda = 0; return; }   // botão ? abre a ajuda
   if (!fim && p.x < 40 && p.y < 40) { abrirPainel("pausa"); return; }                   // engrenagem
+  if (!fim && dentroDe(p, BOTAO_DANO)) { verDano = !verDano; guardar("verDano", verDano ? "1" : "0"); som("carta"); return; }   // botão "Dano": abre/fecha o painel (o jogo não pausa)
   if (fim) {                                      // telas de fim: só o botão embaixo avança, e só depois da trava
     const B = BOTAO_FIM;
     if (performance.now() - fimDesde > BLOQUEIO_FIM && p.x >= B.x && p.x <= B.x + B.w && p.y >= B.y && p.y <= B.y + B.h) {
@@ -1007,8 +1014,8 @@ function trovoada(A, buff) {
   som("explosao"); tremor = Math.max(tremor, 1.8);
   for (let k = 0; k < A.n + evo(A, "n"); k++) {
     const alvo = vis[Math.floor(Math.random() * vis.length)];
-    for (const q of partes) if (q.viva && q !== alvo && Math.hypot(q.x - alvo.x, q.y - alvo.y) < 24) ferir(q, d * 0.5);
-    ferir(alvo, d);
+    for (const q of partes) if (q.viva && q !== alvo && Math.hypot(q.x - alvo.x, q.y - alvo.y) < 24) ferir(q, d * 0.5, false, undefined, A);
+    ferir(alvo, d, false, undefined, A);
     efeitos.push({ zeus: true, x: alvo.x, y: alvo.y, dx: (Math.random() - 0.5) * 70, seed: Math.random() * 100, t: 0.35 });
     faisca(alvo.x, alvo.y, "#dff3ff", 8, 130, 0.35, 2);
   }
@@ -1034,12 +1041,14 @@ function quicar(b) {
   if (bateu) { b.acertou.clear(); if (b.furos0 !== undefined && evo(b.arma, "renova") > 0) b.furos = b.furos0; faisca(b.x, b.y, "#ffd35a", 6, 110, 0.3, 1.6); }   // Traço Eterno (Suprema): a cada rebatida recupera os furos e corta tudo de novo
 }
 function bonusVuln() { return rug.est === 3 ? DRAGOES[dragaoSel].rugido.bonus : mer.est === 3 ? DRAGOES[dragaoSel].mergulho.bonus : 1; }   // dano extra enquanto o dragão está exausto (Rugido) ou ofegante (Mergulho)
-function ferir(p, d, crit, modo) {   // modo (opcional) = dano contínuo/em área: sem som e com número colorido (veja COR_DOT na seção 6B)
+function ferir(p, d, crit, modo, arma) {   // modo (opcional) = dano contínuo/em área: sem som e com número colorido (veja COR_DOT na seção 6B)
   if (mer.est === 2) { if (!modo && Math.random() < 0.35) faisca(p.x, p.y, "#9fe8ef", 2, 50, 0.3, 1.6); return; }   // Mergulho: submerso, nada o atinge
   if (!modo) som(crit ? "critico" : "acerto");
   p.flash = modo ? 0.05 : 0.1; maiorDano = Math.max(maiorDano, d * NUM);   // a parte pisca ao ser atingida
   if (textos.length < 40 && (!modo || (textos.length < 26 && Math.random() < 0.4))) textos.push({ x: p.x + (Math.random() - 0.5) * 12, y: p.y - 8, txt: fmt(d * NUM), t: crit ? 0.95 : 0.7, grande: d * NUM >= 500, crit, cor: modo ? COR_DOT[modo] : undefined });   // número de dano que sobe e some
   if (crit) partidaEst.crit++;
+  const dono = arma ? arma.nome : "Outros";                       // quem bateu (sem etiqueta = "Outros")
+  danoArmas[dono] = (danoArmas[dono] || 0) + d * NUM;             // soma o mesmo número que sobe na tela
   p.vida -= d / fatorVida() * bonusVuln();   // quanto mais partes mortas, mais dano é preciso (vida efetiva maior)
   if (p.vida <= 0 && p.viva) {
     p.viva = false; mortes++; pontuacao += 100 * VELS[velIdx]; pontBase += 100;
@@ -1283,7 +1292,7 @@ function raioSolar(A, buff, dt, i) {
       const c = Math.cos(mira + off), s = Math.sin(mira + off), dx = p.x - x0, dy = p.y - y0, t = dx * c + dy * s;
       if (t < 0 || t > 560) continue;
       if (Math.abs(-dx * s + dy * c) < raio(p) + A.larg + evo(A, "larg")) {
-        ferir(p, d * (1 + bonusMarca(A, p)), false, "solar"); faisca(p.x, p.y, "#ffe27a", 1, 60, 0.2, 1.5);
+        ferir(p, d * (1 + bonusMarca(A, p)), false, "solar", A); faisca(p.x, p.y, "#ffe27a", 1, 60, 0.2, 1.5);
         if (evo(A, "mQueima") > 0 && p.viva) { p.queT = Math.max(p.queT || 0, MARCA_QUEIMA); p.queDps = Math.max(p.queDps || 0, d * 1.5); }   // Calor Abrasador: o feixe incendeia
         break;   // cada parte leva 1 acerto por pulso, mesmo se dois feixes a cruzarem
       }
@@ -1615,7 +1624,7 @@ function atualizar(dt) {
   else if (A.orbita) { anelT += dt * buff;                                  // anéis: dano por contato, com intervalo de 0,25 s por parte
     for (const a of posAneis()) for (const p of partes) {
       if (!p.viva || anelT < p.livreEm || p.y < -14 || p.y > H + 14) continue;
-      if (Math.hypot(p.x - a.x, p.y - a.y) < raio(p) + 9) { ferir(p, 0.9 * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS); faisca(p.x, p.y, "#ffcf55", 2, 70, 0.25, 1.5); p.livreEm = anelT + 0.25; }
+      if (Math.hypot(p.x - a.x, p.y - a.y) < raio(p) + 9) { ferir(p, 0.9 * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS, false, undefined, A); faisca(p.x, p.y, "#ffcf55", 2, 70, 0.25, 1.5); p.livreEm = anelT + 0.25; }
     }
   } else {                                         // cada arma tem a sua própria recarga
     recargas[i] = (recargas[i] || 0) - dt;
@@ -1643,7 +1652,7 @@ function atualizar(dt) {
         }
         else { const A = b.arma, crit = Math.random() < Math.min(0.75, CRIT + bonusCrit + evo(A, "crit") + (marcada(p) ? evo(A, "critM") : 0));
         const d = b.dano * (1 + bonusMarca(A, p) + (b.volta ? evo(A, "volta") : 0));   // evoluções: mais dano contra partes marcadas e na volta do Bumerangue
-        ferir(p, crit ? d * (2 + bonusDanoCrit) : d, crit); b.acertou.add(p.i); efeitoAcerto(b, p);
+        ferir(p, crit ? d * (2 + bonusDanoCrit) : d, crit, undefined, A); b.acertou.add(p.i); efeitoAcerto(b, p);
         faisca(b.x, b.y, corDe(b.arma), crit ? 8 : 3, 90, 0.3, 1.5);   // faíscas do impacto
         if (crit && evo(A, "critBoom") > 0) explodir(b.x, b.y, 36, b.dano * evo(A, "critBoom"), "tinta");   // Machado do Carrasco (Suprema): o crítico explode
         if ((b.acertou.size === 1 || evo(A, "boomTodos") > 0) && evo(A, "boom") > 0) explodir(b.x, b.y, 38 * (1 + evo(A, "boomR")), b.dano * evo(A, "boom"), "tinta");   // Balista (nível 2): explode no primeiro acerto; na Suprema, em todo acerto
@@ -2137,7 +2146,7 @@ function desenhar() {
   ESTATS.map(l => l.filter(e => !estatsOcultas.includes(e.id)).map(e => e.texto()).join("   ")).filter(t => t)
     .forEach((t, k) => ctx.fillText(t, 46, 17 + k * 16, 262));   // 262 = largura máxima, para não bater no "?"
   ctx.fillStyle = TB.destaque; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillText(`PONTOS ${Math.floor(pontuacao).toLocaleString("pt-BR")}`, 92, 94);
-  if (inf && tempo >= APERTA.inicio) { ctx.textAlign = "right"; ctx.fillStyle = "#ff8a5c"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(`PRESSÃO ${Math.floor(minAperta()) + 1}`, W - 10, 94); ctx.textAlign = "left"; }   // Infinito: sobe a cada minuto depois de APERTA.inicio
+  if (inf && tempo >= APERTA.inicio) { ctx.textAlign = "right"; ctx.fillStyle = "#ff8a5c"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(`PRESSÃO ${Math.floor(minAperta()) + 1}`, W - 86, 94); ctx.textAlign = "left"; }   // Infinito: sobe a cada minuto depois de APERTA.inicio
   pressao("engrenagem", 4, 4, 36, 36);
   ctx.strokeStyle = TB.texto; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);   // engrenagem
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 8, 22 + Math.sin(a) * 8); ctx.lineTo(22 + Math.cos(a) * 11, 22 + Math.sin(a) * 11); }
@@ -2147,6 +2156,7 @@ function desenhar() {
   ctx.strokeStyle = velIdx ? TB.ativo : TB.borda; ctx.lineWidth = 1.5; ctx.strokeRect(8, 76, 70, 28);
   ctx.fillStyle = velIdx ? TB.ativo : TB.texto; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center";
   ctx.fillText(`Dragão ${VELS[velIdx]}x`, 43, 94); ctx.textAlign = "left"; ctx.restore();
+  desenharDano(TB);                                // botão "Dano" e, se aberto, a lista de dano por arma
   if (mirando && modo === "joystick") {
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(base.x, base.y, 40, 0, 7); ctx.stroke();
     const d = Math.min(40, Math.hypot(dedo.x - base.x, dedo.y - base.y)), a = Math.atan2(dedo.y - base.y, dedo.x - base.x);
@@ -4719,6 +4729,42 @@ function medirFps(agora) {
   quadros++;
   const passou = agora - inicioContagem;           // milissegundos desde o começo desta contagem
   if (passou >= 500) { fps = Math.round(quadros * 1000 / passou); quadros = 0; inicioContagem = agora; }
+}
+// Painel de dano (só no jogo): lista ao vivo do dano de cada arma nesta partida, do maior para o menor.
+// Cada linha: ícone, nome, valor, % do total e uma barra de fundo (a maior arma enche a linha toda). Vazio = "Sem dano ainda".
+const PAINEL_DANO = { x: BOTAO_DANO.x + BOTAO_DANO.w - 168, y: BOTAO_DANO.y + BOTAO_DANO.h + 4, w: 168, linha: 20, maxLinhas: 6 };
+function desenharDano(TB) {
+  const B = BOTAO_DANO;
+  pressao("dano", B.x, B.y, B.w, B.h, !fim);
+  ctx.fillStyle = TB.painel2; ctx.fillRect(B.x, B.y, B.w, B.h);
+  ctx.strokeStyle = verDano ? TB.ativo : TB.borda; ctx.lineWidth = 1.5; ctx.strokeRect(B.x, B.y, B.w, B.h);
+  ctx.fillStyle = verDano ? TB.ativo : TB.texto; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Dano " + (verDano ? "▴" : "▾"), B.x + B.w / 2, B.y + 18); ctx.textAlign = "left"; ctx.restore();
+  if (!verDano || fim) return;
+  const P = PAINEL_DANO;
+  let lista = Object.entries(danoArmas).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const total = lista.reduce((s, [, v]) => s + v, 0);
+  if (lista.length > P.maxLinhas) {                         // muitas armas (Infinito): as menores viram uma linha só
+    const resto = lista.slice(P.maxLinhas - 1);
+    lista = lista.slice(0, P.maxLinhas - 1).concat([["+" + resto.length + " outras", resto.reduce((s, [, v]) => s + v, 0)]]);
+  }
+  const altura = 26 + Math.max(1, lista.length) * P.linha + 4;
+  ctx.save();
+  ctx.fillStyle = "rgba(14,11,9,.82)"; ctx.fillRect(P.x, P.y, P.w, altura);
+  ctx.strokeStyle = TB.borda; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, P.w - 1, altura - 1);
+  ctx.textAlign = "left"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = TB.ativo; ctx.fillText("DANO TOTAL", P.x + 8, P.y + 17);
+  ctx.textAlign = "right"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(fmt(total), P.x + P.w - 8, P.y + 17);
+  if (!lista.length) { ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#8c7f6e"; ctx.fillText("Sem dano ainda", P.x + 8, P.y + 26 + 14); }
+  const maior = lista.length ? lista[0][1] : 1;
+  lista.forEach(([nome, v], k) => {
+    const y = P.y + 26 + k * P.linha, A = ARMAS.find(a => a.nome === nome), cor = A ? corDe(A) : "#a99a83";
+    ctx.globalAlpha = 0.3; ctx.fillStyle = cor; ctx.fillRect(P.x + 4, y + 1, (P.w - 8) * (v / maior), P.linha - 2); ctx.globalAlpha = 1;   // barra
+    if (A) desenharArmaCarta(A.orbita ? "aneis" : (A.estilo || "flecha"), P.x + 15, y + P.linha / 2, 0.26);   // ícone pequeno da arma
+    ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(A ? A.curto : nome, P.x + 28, y + 14, 72);
+    ctx.textAlign = "right"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#fff0d2"; ctx.fillText(fmt(v), P.x + P.w - 36, y + 14);
+    ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(Math.round(v / total * 100) + "%", P.x + P.w - 6, y + 14);
+  });
+  ctx.restore(); ctx.textAlign = "left";
 }
 function desenharFps() {                           // canto direito; no jogo fica abaixo do botão "?"
   ctx.save(); ctx.textAlign = "right"; ctx.font = "bold 11px system-ui, sans-serif";
