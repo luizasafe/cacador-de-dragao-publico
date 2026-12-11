@@ -56,9 +56,10 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.72.1";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.72.2";                              // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.72.2", itens: ["As janelas de Novidades, Conquistas e Dificuldade não tremem mais junto com a baforada do Dragão de Fogo nem dão zoom com a respiração da pérola do Dragão de Jade: ficam paradas enquanto você lê."] },
   { versao: "1.72.1", itens: ["Valores de cadência corrigidos na tela: a carta do baú agora mostra o valor real, +8,7% (antes dizia +8%), e o total de cadência no status aparece com uma casa decimal (por exemplo, +18,1%) em vez de arredondado. A força da melhoria não mudou."] },
   { versao: "1.72.0", itens: ["Novo botão BATALHAR do Dragão Celestial: agora é uma janela para o universo, com nebulosas coloridas, estrelas passando devagar (as mais perto andam mais rápido) e, de vez em quando, uma estrela cadente cruzando. Saíram as peninhas douradas das pontas e a constelação gravada."] },
   { versao: "1.71.0", itens: ["Deck mais livre: acabou o limite de 4 cartas Míticas e Heróicas juntas. Agora dá para ter até 3 Míticas (roxas) e até 2 Heróicas (douradas) no mesmo deck, cada limite por conta própria (por exemplo, 3 Míticas + 2 Heróicas)."] },
@@ -3394,9 +3395,11 @@ function desenharLobby() {
   desenharBotaoBatalha(dragTrancado);
   ctx.restore();
   ctx.save(); ctx.setTransform(baseTela); desenharNavegacao(); ctx.restore();   // a barra de baixo não acompanha o tremor nem o zoom
+  ctx.save(); ctx.setTransform(baseTela);           // janelas (Novidades, Conquistas, Dificuldade) com a matriz normal da tela: não tremem com a baforada do Fogo nem dão zoom com a pérola do Jade
   if (novidadesAbertas) desenharNovidades();
   if (conquistasAbertas) desenharConquistas();
   if (dificAberta) desenharJanelaDific();
+  ctx.restore();
   // A mesma engrenagem da partida, agora acessível no lobby antes de batalhar.
   pressao("engrenagemLobby", 4, 4, 36, 36);   // pressao() já abre o ctx.save(); um save extra aqui deixava 1 save sem restore por quadro (o tremor se acumulava)
   ctx.strokeStyle = "#cbbfa9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);
