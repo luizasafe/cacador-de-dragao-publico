@@ -90,9 +90,13 @@
 
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.85.1";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.86.3";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.86.3", itens: ["HERÓIS no estilo Lobby 2.0: fundo com brilho suave na cor do dragão, setas e botão USAR em pílula, espaços de arma com cantos arredondados e contorno fino, cadeado desenhado e a versão saiu de baixo do título. Nada muda nos heróis nem no seu progresso."] },
+  { versao: "1.86.2", itens: ["Arsenal mais amplo: sem a versão embaixo do título e sem a linha de dica, o deck subiu e a COLEÇÃO ganhou um painel maior, com mais cartas à vista. As mensagens de trocar carta aparecem agora logo abaixo das abas de deck."] },
+  { versao: "1.86.1", itens: ["Arsenal: a COLEÇÃO agora fica dentro de um painel com contorno, com o título no topo e as cartas sumindo suavemente nas bordas, sem cortes secos.", "No computador, dá para rolar a coleção com a roda do mouse."] },
+  { versao: "1.86.0", itens: ["LOBBY 2.0 no ARSENAL: abas de deck em pílula, cartas com cantos arredondados e contorno fino, etiquetas NO DECK / NÍVEL / SUBSTITUIR mais leves, espaços bloqueados tracejados e brilho suave com a cor do dragão escolhido no fundo. As regras, os decks e o seu progresso continuam iguais."] },
   { versao: "1.85.1", itens: ["Carrossel de dragões: símbolos um pouco mais juntos."] },
   { versao: "1.85.0", itens: ["Carrossel de dragões: os símbolos ficaram mais espaçados, com o escolhido no centro.", "Barra de baixo nova: fundo escuro translúcido, ícones de traço fino e só a aba aberta acesa em dourado."] },
   { versao: "1.84.0", itens: ["LOBBY 2.0: a janela de DIFICULDADE ficou mais leve, no mesmo estilo do lobby: sem as caixas marrons, com cantos arredondados, contorno fino e a cor e o brilho do dragão escolhido nos detalhes. As opções, as gotas, o Infinito e os bloqueios continuam iguais.", "Dragão adormecido: o aviso ADORMECIDO e a dica de como acordá-lo subiram para cima do dragão e não cobrem mais o corpo dele."] },
@@ -696,7 +700,8 @@ const DESBLOQUEIO = {   // Quem não aparece aqui já vem liberada no nível 1: 
 };
 // Nível das cartas (permanente): ao fim de cada partida um baú dá cópias das cartas do deck (e da arma inicial). Juntando cópias a carta sobe de nível, sem limite.
 const linhasColecao = () => Math.ceil(ARMAS_DECK.length / COLECAO.colunas);
-const maxScrollColecao = () => Math.max(0, (linhasColecao() - 2) * COLECAO.passoY);   // a tela mostra 2 linhas; o resto fica para rolar
+const JANELA_COLECAO = { topo: 300, fim: 568 };      // janela onde a coleção aparece (y)
+const maxScrollColecao = () => Math.max(0, (linhasColecao() - 1) * COLECAO.passoY + COLECAO.alt + 24 - (JANELA_COLECAO.fim - JANELA_COLECAO.topo) + 6);   // até a última linha (carta + etiqueta) caber inteira na janela
 const NIVEL_CARTA = { dano: 0.05, cad: 0.02 };                  // cada nível da carta: +5% de dano e +2% de cadência
 const custoNivel = n => 2 + n;                                  // cópias para sair do nível n e chegar ao n+1
 const BAU_FINAL = { base: 1, porPartes: 40, vitoria: 5 };       // cartas do baú: base + 1 a cada "porPartes" partes destruídas + bônus se vencer
@@ -728,7 +733,7 @@ function garantirDeckLiberado() {                              // roda o ajuste 
 }
 // Medidas da grade da coleção: o desenho e o toque usam estas mesmas medidas, então nunca ficam fora de sincronia
 let scrollColecao = 0, velColecao = 0, arrasto = null;                          // rolagem da coleção (em px) e o arrasto em andamento: { x, y (onde o dedo tocou), rolagem0, moveu }
-const COLECAO = { colunas: 6, x0: 6, passoX: 58, larg: 54, y0: 332, passoY: 108, alt: 72 };
+const COLECAO = { colunas: 6, x0: 6, passoX: 58, larg: 54, y0: 300, passoY: 108, alt: 72 };
 const TAMANHO_DECK = 8;
 let decks = [], deckSel = 0;                       // 3 decks (listas de armas); deckSel = o deck escolhido, que é o usado nas partidas. deckArmas é sempre o deck escolhido
 let deckArmas = ARMAS_DECK.filter(i => nivelDe(i) <= 1).slice(0, TAMANHO_DECK);   // deck inicial: as cartas liberadas no nível 1 (as 4 Básicas iniciais)
@@ -876,19 +881,19 @@ function aoTocar(e) {                             // o que cada toque faz (menus
       for (let k = 0; k < 3; k++) if (dentroDe(p, ABA_DECK(k))) { trocarDeck(k); return; }   // abas DECK 1/2/3
       // Seleciona um dos oito espaços somente depois de tocar em SUBSTITUIR.
       if (aguardandoAlvo && p.y >= 150 && p.y < 310) {
-        const col = Math.floor((p.x - 13) / 86), row = Math.floor((p.y - 143) / 80), slot = row * 4 + col;
-        if (col >= 0 && col < 4 && row >= 0 && row < 2 && slot < deckArmas.length && p.x <= 13 + col * 86 + 78 && p.y <= 143 + row * 80 + 68) {
+        const col = Math.floor((p.x - 13) / 86), row = Math.floor((p.y - 113) / 80), slot = row * 4 + col;
+        if (col >= 0 && col < 4 && row >= 0 && row < 2 && slot < deckArmas.length && p.x <= 13 + col * 86 + 78 && p.y <= 113 + row * 80 + 68) {
           trocarCartaDeck(slot, cartaPendente); return;
         }
       }
       // Tocar em um espaço do deck abre os detalhes da carta.
-      if (!aguardandoAlvo && p.y >= 143 && p.y < 303) {
-        const col = Math.floor((p.x - 13) / 86), row = Math.floor((p.y - 143) / 80), slot = row * 4 + col;
+      if (!aguardandoAlvo && p.y >= 113 && p.y < 273) {
+        const col = Math.floor((p.x - 13) / 86), row = Math.floor((p.y - 113) / 80), slot = row * 4 + col;
         if (col >= 0 && col < 4 && row >= 0 && row < 2 && slot < deckArmas.length) { cartaDetalhe = deckArmas[slot]; return; }
       }
       // Coleção: cada carta tem uma pequena aba SUBSTITUIR logo abaixo.
       // Coleção: arrastar para cima/baixo rola as cartas. O toque só vale se o dedo não arrastou, então ele é tratado ao soltar (veja pointerup).
-      if (p.y >= 332 && p.y < 548) arrasto = { x: p.x, y: p.y, rolagem0: scrollColecao, moveu: false, ultimoY: p.y, t: performance.now(), ignorar: Math.abs(velColecao) > 30 }; velColecao = 0;   // tocar numa coleção que ainda desliza só a segura (ignorar = não abre carta)
+      if (p.y >= JANELA_COLECAO.topo && p.y < JANELA_COLECAO.fim) arrasto = { x: p.x, y: p.y, rolagem0: scrollColecao, moveu: false, ultimoY: p.y, t: performance.now(), ignorar: Math.abs(velColecao) > 30 }; velColecao = 0;   // tocar numa coleção que ainda desliza só a segura (ignorar = não abre carta)
       return;
     }
     if (dificAberta) {                              // janela de dificuldade: escolher fecha; tocar fora também
@@ -2670,7 +2675,7 @@ function soltarDedo() {                                   // dedo levantado: o "
 }
 function precisaAtraso(p) {                               // botões que trocam de tela esperam um instante, para o "apertar" aparecer antes da tela mudar
   if (tela === "lobby" && (novidadesAbertas || conquistasAbertas)) return dentroDe(p, FECHAR_NOVIDADES);   // arrastar a lista começa na hora
-  if (tela === "lobby") return !(menuArmas && cartaDetalhe === null && p.y >= 332 && p.y < 548);   // a coleção rola, então ela trata o toque sozinha
+  if (tela === "lobby") return !(menuArmas && cartaDetalhe === null && p.y >= JANELA_COLECAO.topo && p.y < JANELA_COLECAO.fim);   // a coleção rola, então ela trata o toque sozinha
   return !!fim || !!escolha || !!painel;                  // telas de fim de partida, escolha de cartas e menu de pausa
 }
 function textoCentral(txt, x, y, fonte, cor) {
@@ -3251,7 +3256,10 @@ function desenharNovidades() {                      // todas as versões numa li
   const r = FECHAR_NOVIDADES; ctx.fillStyle = "#9b3d24"; ctx.fillRect(r.x, r.y, r.w, r.h);
   textoCentral("FECHAR", r.x + r.w / 2, r.y + 26, "bold 15px system-ui, sans-serif", "#fff0d2");
 }
-addEventListener("wheel", e => { if (novidadesAbertas || conquistasAbertas) rolarNovidades(rolagemNov + e.deltaY * 0.5); });   // no computador, rola com a roda do mouse
+addEventListener("wheel", e => {
+  if (novidadesAbertas || conquistasAbertas) rolarNovidades(rolagemNov + e.deltaY * 0.5);
+  else if (tela === "lobby" && menuArmas && cartaDetalhe === null && !painel && !ajuda && !arrasto) { scrollColecao = Math.max(0, Math.min(maxScrollColecao(), scrollColecao + e.deltaY * 0.6)); velColecao = 0; e.preventDefault(); }   // Arsenal: roda do mouse rola a coleção
+}, { passive: false });   // no computador, rola com a roda do mouse
 let dificAberta = false, animDific = null, dificTremor = null, desbloqueioFim = [];   // animDific = conquista rodando; dificTremor = cartão trancado que foi tocado; desbloqueioFim = nomes liberados na última partida
 const cartaoDific = k => ({ x: 42, y: 176 + k * 96, w: 276, h: 84 });
 const FECHAR_DIFIC = { x: 188, y: 476, w: 132, h: 38 }, INFINITO_DIFIC = { x: 40, y: 476, w: 138, h: 38 };   // INFINITO liga/desliga o Modo Infinito; FECHAR fica ao lado
@@ -3582,12 +3590,18 @@ function desenharLobby() {
   }
   if (menuArmas || menuPerfil || menuHerois) {
     ctx.fillStyle = "#14110f"; ctx.fillRect(-20, -20, W + 40, H + 40);
+    if (menuArmas || menuHerois) {                     // Lobby 2.0: sem as linhas douradas; só um brilho suave no topo e outro embaixo, na cor do dragão escolhido
+      const cd = corDragao(), g1 = ctx.createRadialGradient(CX, 60, 10, CX, 60, 300); g1.addColorStop(0, corAlfa(cd, 0.16)); g1.addColorStop(1, corAlfa(cd, 0));
+      ctx.fillStyle = g1; ctx.fillRect(-20, -20, W + 40, 420);
+      const g2 = ctx.createRadialGradient(CX, 560, 10, CX, 560, 240); g2.addColorStop(0, corAlfa(cd, 0.08)); g2.addColorStop(1, corAlfa(cd, 0));
+      ctx.fillStyle = g2; ctx.fillRect(-20, 330, W + 40, 260);
+    } else {
     ctx.strokeStyle = "rgba(232,178,58,.10)"; ctx.lineWidth = 1;
-    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } }
   } else desenharClimaLobby();
   textoCentral("CAÇADOR DE DRAGÃO", CX, 48, "bold 22px system-ui, sans-serif", "#e8b23a");
   const noInicio = !menuArmas && !menuPerfil && !menuHerois;
-  textoCentral("v" + VERSAO + (noInicio ? (temNovidade() ? "  ·  ● NOVIDADES ›" : "  ·  NOVIDADES ›") : ""), CX, 68, "bold 11px system-ui, sans-serif", noInicio ? "#e8b23a" : "#8c7f6e");
+  if (!menuArmas && !menuHerois) textoCentral("v" + VERSAO + (noInicio ? (temNovidade() ? "  ·  ● NOVIDADES ›" : "  ·  NOVIDADES ›") : ""), CX, 68, "bold 11px system-ui, sans-serif", noInicio ? "#e8b23a" : "#8c7f6e");
   if (menuArmas) {
     desenharMenuArmas(); ctx.save(); ctx.setTransform(baseTela); desenharNavegacao(); ctx.restore();   // a barra de baixo não treme
     if (cartaDetalhe !== null) desenharDetalheCarta(cartaDetalhe);
@@ -3665,30 +3679,33 @@ function desenharSelecaoHeroi() {
   if (!h.emBreve) h.desenhar();
   ctx.restore(); }
   if (h.emBreve) textoCentral("?", CX, 238, "bold 52px system-ui, sans-serif", "#8c7f6e");
-  [[SETA_ESQ, "‹", "setaE"], [SETA_DIR, "›", "setaD"]].forEach(([r, sinal, id]) => {
+  const cd = corDragao();
+  [[SETA_ESQ, "‹", "setaE"], [SETA_DIR, "›", "setaD"]].forEach(([r, sinal, id]) => {   // setas em pílula de contorno fino
     pressao(id, r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "#211b16"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
-    textoCentral(sinal, r.x + r.w / 2, r.y + 43, "bold 34px system-ui, sans-serif", "#e8b23a");
+    caixaRedonda(r.x, r.y, r.w, r.h, Math.min(r.w, r.h) / 2); ctx.fillStyle = "rgba(16,12,10,.45)"; ctx.fill(); ctx.strokeStyle = corAlfa(cd, 0.7); ctx.lineWidth = 1.2; ctx.stroke();
+    textoCentral(sinal, r.x + r.w / 2, r.y + 43, "bold 34px system-ui, sans-serif", "#f2e3c6");
     ctx.restore();
   });
-  HEROIS.forEach((_, i) => { ctx.fillStyle = i === heroiVisto ? "#e8b23a" : "#4a4038"; ctx.beginPath(); ctx.arc(CX + (i - (HEROIS.length - 1) / 2) * 16, 310, 4, 0, 7); ctx.fill(); });   // bolinhas: em qual herói você está
-  textoCentral("ARMA INICIAL", CX, 342, "bold 11px system-ui, sans-serif", "#a99a83");
+  HEROIS.forEach((_, i) => { const sel = i === heroiVisto, bx = CX + (i - (HEROIS.length - 1) / 2) * 16; ctx.fillStyle = sel ? cd : "rgba(242,227,198,.22)"; ctx.beginPath(); ctx.arc(bx, 310, sel ? 4.5 : 3.5, 0, 7); ctx.fill(); });   // bolinhas: em qual herói você está
+  textoCentral("ARMA INICIAL", CX, 342, "bold 11px system-ui, sans-serif", "#b5a891");
+  ctx.fillStyle = corAlfa(cd, 0.3); ctx.fillRect(20, 338, CX - 64 - 20, 1); ctx.fillRect(CX + 64, 338, W - 20 - (CX + 64), 1);   // fios finos dos lados do título
   for (let k = 0; k < 3; k++) {
     const r = slotArma(k), nome = livre ? h.armas[k] : null, marcada = livre && armaDoHeroi(h) === nome, aberta = livre && armaLiberada(h, k), cx = r.x + r.w / 2;
     popSeMudou("slotArma" + k, marcada);              // trocou a arma inicial: o espaço dá um pulinho
     pressao("slotArma" + k, r.x, r.y, r.w, r.h, aberta);
-    ctx.fillStyle = marcada ? "#4b3b24" : "#191614"; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.strokeStyle = marcada ? "#fff0a6" : "#65594a"; ctx.lineWidth = marcada ? 2.5 : 1.2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    if (marcada) { ctx.save(); ctx.shadowColor = corAlfa(cd, 0.7); ctx.shadowBlur = 10; caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = "#2c2418"; ctx.fill(); ctx.restore(); }
+    else { caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = "#171412"; ctx.fill(); }
+    caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.strokeStyle = marcada ? "#f2e3c6" : "rgba(242,227,198,.22)"; ctx.lineWidth = marcada ? 1.8 : 1; ctx.stroke();
     if (nome) {
       const A = ARMAS[indiceArma(nome)], nv = nivelCarta(A);
       ctx.globalAlpha = aberta ? 1 : 0.28;          // arma bloqueada aparece apagada, para você ver o que vem
       desenharArmaCarta(A.estilo, cx, r.y + 44, 0.95);
       ctx.globalAlpha = 1;
-      if (!aberta) textoCentral("🔒", cx, r.y + 52, "22px system-ui, sans-serif", "#cbbfa9");
+      if (!aberta) desenharCadeado(cx, r.y + 44, 1, "#e8d9bb");
       textoCentral(A.curto, cx, r.y + (aberta ? 92 : 82), "bold 11px system-ui, sans-serif", aberta ? "#f7ead2" : "#8c7f6e");
       if (!aberta) textoCentral("NÍVEL " + h.nivelArmas[k], cx, r.y + 96, "bold 10px system-ui, sans-serif", "#e8b23a");
       if (nv > 0) textoCentral("Nv" + nv, r.x + r.w - 16, r.y + 14, "bold 9px system-ui, sans-serif", "#ffcf55");
-    } else textoCentral("🔒", cx, r.y + 60, "22px system-ui, sans-serif", "#8c7f6e");
+    } else desenharCadeado(cx, r.y + 52, 1, "#8c7f6e");
     ctx.restore();
   }
   textoCentral(livre ? ARMAS[indiceArma(armaDoHeroi(h))].desc : "Armas ainda desconhecidas", CX, 482, "12px system-ui, sans-serif", "#d6c8b1");
@@ -3696,8 +3713,9 @@ function desenharSelecaoHeroi() {
   const B = BOTAO_USAR, usando = heroiVisto === heroiSel;
   popSeMudou("usarHeroi", usando);
   pressao("usarHeroi", B.x, B.y, B.w, B.h, livre && !usando);
-  ctx.fillStyle = livre && !usando ? "#9b3d24" : "#3a3128"; ctx.fillRect(B.x, B.y, B.w, B.h);
-  textoCentral(usando ? "✓ HERÓI EM USO" : livre ? "USAR ESTE HERÓI" : "🔒 NÍVEL " + h.nivel + " · EM BREVE", CX, B.y + 27, "bold 13px system-ui, sans-serif", livre ? "#fff0d2" : "#a99a83");
+  if (livre && !usando) pilula(B.x, B.y, B.w, B.h, "rgba(155,61,36,.85)", "#f2c45b", 1.2);   // pode usar: pílula avermelhada com fio dourado
+  else pilula(B.x, B.y, B.w, B.h, "rgba(16,12,10,.45)", usando ? corAlfa(cd, 0.7) : "rgba(242,227,198,.2)", 1.2);
+  textoCentral(usando ? "✓ HERÓI EM USO" : livre ? "USAR ESTE HERÓI" : "NÍVEL " + h.nivel + " · EM BREVE", CX, B.y + 27, "bold 13px system-ui, sans-serif", livre ? "#fff0d2" : "#a99a83");
   ctx.restore();
 }
 // Ilustrações próprias em Canvas: cada arma tem silhueta, material e efeitos distintos.
@@ -3839,22 +3857,24 @@ function imagemPronta(chave, larg, alt, desenhar) {           // devolve a image
   }
   return im;
 }
+const RAIO_CARTA = 7;                              // Lobby 2.0: cantos redondos das cartas
 function desenharCartaCorpo(x, y, w, h, i, selecionada, noDeck, brilhando) {   // a carta em si, sem sombra pulsante
-  const a = ARMAS[i], cor = TIERS[a.t].cor;
-  ctx.fillStyle = selecionada ? "#4b3b24" : noDeck ? "#29231d" : "#191614"; ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = brilhando ? "#fff27a" : selecionada ? "#fff0a6" : noDeck ? cor : "#65594a"; ctx.lineWidth = brilhando ? 3 : noDeck ? 2 : 1.2; ctx.strokeRect(x, y, w, h);
-  ctx.fillStyle = cor; ctx.fillRect(x + 3, y + 3, w - 6, 5);
-  ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(x + 4, y + 11, w - 8, h - 34);
-  // Fundo ilustrado com halo da raridade e desenho exclusivo da arma.
-  const grad = ctx.createRadialGradient(x+w/2, y+h*.43, 2, x+w/2, y+h*.43, w*.48);
-  grad.addColorStop(0, cor + "66"); grad.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = grad; ctx.fillRect(x+4, y+10, w-8, h-34);
-  desenharArmaCarta(a.orbita ? "aneis" : (a.estilo || "flecha"), x+w/2, y+Math.min(39,h*.52), Math.min(w/66,h/76)*.78);
-  ctx.fillStyle = "#17130f"; ctx.fillRect(x + 2, y + h - 22, w - 4, 20);
+  const a = ARMAS[i], cor = TIERS[a.t].cor, R = RAIO_CARTA;
+  caixaRedonda(x, y, w, h, R); ctx.fillStyle = selecionada ? "#3d3020" : noDeck ? "#231e19" : "#171412"; ctx.fill();
+  ctx.save(); caixaRedonda(x, y, w, h, R); ctx.clip();                          // tudo o que vem a seguir fica dentro dos cantos redondos
+  const grad = ctx.createRadialGradient(x + w / 2, y + h * .43, 2, x + w / 2, y + h * .43, w * .55);   // halo da raridade atrás da arma
+  grad.addColorStop(0, cor + "55"); grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = grad; ctx.fillRect(x, y + 4, w, h - 22);
+  ctx.fillStyle = cor; ctx.globalAlpha = 0.85; ctx.fillRect(x, y, w, 4); ctx.globalAlpha = 1;               // fita fina da raridade no topo
+  ctx.restore();
+  desenharArmaCarta(a.orbita ? "aneis" : (a.estilo || "flecha"), x + w / 2, y + Math.min(39, h * .52), Math.min(w / 66, h / 76) * .78);
+  ctx.save(); caixaRedonda(x, y, w, h, R); ctx.clip(); ctx.fillStyle = "rgba(10,8,6,.62)"; ctx.fillRect(x, y + h - 21, w, 21); ctx.restore();   // faixa do nome, translúcida
   ctx.fillStyle = "#f7ead2"; ctx.font = "bold 8px system-ui, sans-serif"; ctx.textAlign = "center";
   const nome = a.curto.length > 10 ? a.curto.slice(0, 9) + "…" : a.curto;
-  ctx.fillText(nome, x + w/2, y + h - 9);
-  const nv = nivelCarta(a); if (nv > 0) { ctx.textAlign = "right"; ctx.fillStyle = "#ffcf55"; ctx.fillText("Nv" + nv, x + w - 4, y + 19); }   // nível permanente da carta
+  ctx.fillText(nome, x + w / 2, y + h - 8);
+  caixaRedonda(x, y, w, h, R);                                                   // contorno fino por cima de tudo
+  ctx.strokeStyle = brilhando ? "#fff27a" : selecionada ? "#fff0a6" : noDeck ? cor : "rgba(242,227,198,.22)"; ctx.lineWidth = brilhando ? 2.5 : noDeck || selecionada ? 1.6 : 1; ctx.stroke();
+  const nv = nivelCarta(a); if (nv > 0) { ctx.textAlign = "right"; ctx.fillStyle = "#ffcf55"; ctx.fillText("Nv" + nv, x + w - 5, y + 18); }   // nível permanente da carta
 }
 function desenharCarta(x, y, w, h, i, selecionada, noDeck, brilhando=false) {
   const a = ARMAS[i], cor = TIERS[a.t].cor;
@@ -3869,7 +3889,7 @@ function desenharCarta(x, y, w, h, i, selecionada, noDeck, brilhando=false) {
     const R = tipoHalo === "t" ? 5 : tipoHalo === "s" ? 10 : 18, M = Math.ceil(R * 1.6), cH = tipoHalo === "b" ? "#fff27a" : cor;   // R = desfoque em pixels da tela
     const halo = imagemPronta("h|" + i + "|" + w + "|" + h + "|" + tipoHalo + "|" + kk, pw + 2 * Math.ceil(M * k), ph + 2 * Math.ceil(M * k), () => {
       ctx.scale(k, k); ctx.shadowColor = cH; ctx.shadowBlur = R; ctx.strokeStyle = cH; ctx.lineWidth = 2;
-      ctx.strokeRect(M, M, w, h); ctx.strokeRect(M, M, w, h);   // duas vezes: o brilho fica mais forte, como era antes
+      caixaRedonda(M, M, w, h, RAIO_CARTA); ctx.stroke(); caixaRedonda(M, M, w, h, RAIO_CARTA); ctx.stroke();   // duas vezes: o brilho fica mais forte, como era antes
     });
     ctx.globalAlpha = tipoHalo === "t" ? 0.15 + 0.65 * pulso : 0.7 + 0.3 * pulso;
     ctx.drawImage(halo, px(x) - M, px(y) - M, halo.width / k, halo.height / k); ctx.globalAlpha = 1;
@@ -4032,62 +4052,68 @@ function desenharAvisoRapido() {                  // faixa vermelha que desce do
   ctx.fillStyle = "#f0d9b5"; ctx.font = "10px system-ui, sans-serif"; ctx.fillText(avisoRapido.sub, 58, 42);
   ctx.restore();
 }
-const ABA_DECK = k => ({ x: 13 + k * 112, y: 92, w: 106, h: 26 });   // as 3 abas de deck do Arsenal (o desenho e o toque usam esta mesma medida)
+const ABA_DECK = k => ({ x: 13 + k * 112, y: 64, w: 106, h: 26 });   // as 3 abas de deck do Arsenal (o desenho e o toque usam esta mesma medida)
+function pilula(x, y, w, h, preench, contorno, larg) {   // Lobby 2.0: pílula de tinta com contorno fino
+  caixaRedonda(x, y, w, h, h / 2); if (preench) { ctx.fillStyle = preench; ctx.fill(); }
+  if (contorno) { ctx.strokeStyle = contorno; ctx.lineWidth = larg || 1; ctx.stroke(); }
+}
 function desenharMenuArmas() {
+  const cd = corDragao();
   for (let k = 0; k < 3; k++) {                                       // abas DECK 1/2/3 (a escolhida é a usada nas partidas)
     const r = ABA_DECK(k), sel = k === deckSel; pressao("deck" + k, r.x, r.y, r.w, r.h);
-    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fillStyle = sel ? "#4a3a1c" : "#211b16"; ctx.fill(); ctx.strokeStyle = sel ? "#e8b23a" : "#72552b"; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
-    textoCentral("DECK " + (k + 1), r.x + r.w / 2, r.y + 18, "bold 13px system-ui, sans-serif", sel ? "#ffd36b" : "#cbbfa9"); ctx.restore();
+    if (sel) { ctx.save(); ctx.shadowColor = corAlfa(cd, 0.8); ctx.shadowBlur = 9; pilula(r.x, r.y, r.w, r.h, corAlfa(cd, 0.14), cd, 1.4); ctx.restore(); }
+    else pilula(r.x, r.y, r.w, r.h, "rgba(16,12,10,.45)", "rgba(242,227,198,.20)", 1);
+    textoCentral("DECK " + (k + 1), r.x + r.w / 2, r.y + 18, "bold 13px system-ui, sans-serif", sel ? "#f2e3c6" : "#b5a891"); ctx.restore();
   }
-  textoCentral(deckArmas.length + " / " + TAMANHO_DECK + " EQUIPADAS  ·  MÍTICAS " + qtdClasse(deckArmas, 2) + "/" + LIMITE_CLASSE[2] + "  ·  HERÓICAS " + qtdClasse(deckArmas, 3) + "/" + LIMITE_CLASSE[3], CX, 130, "bold 9px system-ui, sans-serif", "#cbbfa9");
+  const msgTroca = aguardandoAlvo ? "Toque numa carta brilhando para trocar, ou em CANCELAR" : cartaPendente !== null ? "Toque em SUBSTITUIR para escolher a carta que sairá" : null;   // durante a troca, a instrução ocupa o lugar do resumo do deck
+  if (msgTroca) textoCentral(msgTroca, CX, 102, "bold 10px system-ui, sans-serif", "#f2c45b");
+  else textoCentral(deckArmas.length + " / " + TAMANHO_DECK + " EQUIPADAS  ·  MÍTICAS " + qtdClasse(deckArmas, 2) + "/" + LIMITE_CLASSE[2] + "  ·  HERÓICAS " + qtdClasse(deckArmas, 3) + "/" + LIMITE_CLASSE[3], CX, 102, "bold 9px system-ui, sans-serif", "#b5a891");
   // Deck em duas fileiras de quatro. Os espaços brilham quando a substituição está ativa.
   const abre = ARMAS_DECK.map(nivelDe).sort((a, b) => a - b);          // abre[k] = nível em que o espaço k do deck passa a existir
   for (let slot = 0; slot < TAMANHO_DECK; slot++) {
-    const col = slot % 4, row = Math.floor(slot / 4), x = 13 + col * 86, y = 143 + row * 80;
+    const col = slot % 4, row = Math.floor(slot / 4), x = 13 + col * 86, y = 113 + row * 80;
     const i = deckArmas[slot];
-    if (i === undefined) {                                             // espaço que ainda não existe: abre quando o jogador libera mais cartas
-      ctx.fillStyle = "#14110f"; ctx.fillRect(x, y, 78, 68); ctx.strokeStyle = "#3a3128"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, 77, 67);
+    if (i === undefined) {                                             // espaço que ainda não existe: contorno tracejado, sem caixa; abre quando o jogador libera mais cartas
+      ctx.save(); caixaRedonda(x + 0.5, y + 0.5, 77, 67, RAIO_CARTA); ctx.fillStyle = "rgba(16,12,10,.35)"; ctx.fill(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(242,227,198,.16)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
       textoCentral("BLOQUEADO", x + 39, y + 31, "bold 9px system-ui, sans-serif", "#6f6556"); textoCentral("nível " + abre[slot], x + 39, y + 47, "9px system-ui, sans-serif", "#6f6556"); continue;
     }
     if (!slotVoando(slot)) desenharCarta(x, y, 78, 68, i, false, true, aguardandoAlvo);   // enquanto a carta voa até aqui, o espaço espera vazio
-    ctx.fillStyle = "#cbbfa9"; ctx.font = "bold 8px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("" + (slot + 1), x + 3, y + 10);
+    ctx.fillStyle = "#cbbfa9"; ctx.font = "bold 8px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillText("" + (slot + 1), x + 6, y + 17);
     if (avisoRapido && idadeAviso() < DURACAO_AVISO && ARMAS[i].t === avisoRapido.t) {   // as cartas dessa raridade pulsam em vermelho: são as que podem ser trocadas
       const a = 0.5 + 0.5 * Math.sin(idadeAviso() * 9), fade = Math.min(1, DURACAO_AVISO - idadeAviso());
-      ctx.save(); ctx.globalAlpha = fade; ctx.strokeStyle = `rgba(255,${90 + 60 * a | 0},70,${0.6 + 0.4 * a})`; ctx.lineWidth = 3; ctx.strokeRect(x - 1.5, y - 1.5, 81, 71); ctx.restore();
+      ctx.save(); ctx.globalAlpha = fade; ctx.strokeStyle = `rgba(255,${90 + 60 * a | 0},70,${0.6 + 0.4 * a})`; ctx.lineWidth = 3; caixaRedonda(x - 1.5, y - 1.5, 81, 71, RAIO_CARTA + 1.5); ctx.stroke(); ctx.restore();
     }
   }
-  textoCentral("COLEÇÃO", CX, 321, "bold 14px system-ui, sans-serif", "#e8b23a");
+  { const PX = 2, PY = 272, PW = W - 4, PH = 298;                      // painel da COLEÇÃO: caixa escura com contorno fino, separada do deck
+    caixaRedonda(PX, PY, PW, PH, 12); ctx.fillStyle = "#110e0c"; ctx.fill(); ctx.strokeStyle = corAlfa(cd, 0.35); ctx.lineWidth = 1; ctx.stroke();
+    textoCentral("COLEÇÃO", CX, 292, "bold 14px system-ui, sans-serif", "#e8b23a");
+    ctx.fillStyle = corAlfa(cd, 0.3); ctx.fillRect(PX + 14, 287, CX - 54 - PX - 20, 1); ctx.fillRect(CX + 54 + 6, 287, PX + PW - 14 - (CX + 54 + 6), 1); }
   scrollColecao = Math.max(0, Math.min(maxScrollColecao(), scrollColecao));
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 330, W, 216); ctx.clip();      // só o que está dentro desta janela aparece: as cartas "entram" e "saem" ao rolar
+  ctx.save(); caixaRedonda(2, JANELA_COLECAO.topo, W - 4, JANELA_COLECAO.fim - JANELA_COLECAO.topo, 10); ctx.clip();      // só o que está dentro desta janela aparece: as cartas "entram" e "saem" ao rolar
   ARMAS_DECK.forEach((i, k) => {
     const C = COLECAO, col = k % C.colunas, row = Math.floor(k / C.colunas), x = C.x0 + col * C.passoX, y = C.y0 + row * C.passoY - scrollColecao;
-    if (y + C.alt + 4 < 330 || y > 546) return;                   // fora da janela da coleção: nem desenha (economiza muito)
+    if (y + C.alt + 4 < JANELA_COLECAO.topo || y > JANELA_COLECAO.fim) return;                   // fora da janela da coleção: nem desenha (economiza muito)
     const noDeck = deckArmas.includes(i), pendente = cartaPendente === i;
     desenharCarta(x, y, C.larg, C.alt, i, pendente, noDeck, false);
+    const etq = (txt, fundo, contorno, cor) => { pilula(x + 4, y + 77, C.larg - 8, 15, fundo, contorno, 1); textoCentral(txt, x + C.larg / 2, y + 87.5, "bold 7px system-ui, sans-serif", cor); };   // etiqueta em pílula embaixo da carta
     if (!liberada(i)) {                            // carta bloqueada: escurecida, com cadeado e o nível que a libera
-      ctx.fillStyle = "rgba(10,8,6,.72)"; ctx.fillRect(x, y, C.larg, C.alt);
-      textoCentral("🔒", x + C.larg / 2, y + 40, "18px system-ui, sans-serif", "#e8d9bb");
-      ctx.fillStyle = "#3a3128"; ctx.fillRect(x + 4, y + 76, C.larg - 8, 16);
-      textoCentral("NÍVEL " + nivelDe(i), x + C.larg / 2, y + 87, "bold 7px system-ui, sans-serif", "#cbbfa9");
+      ctx.save(); caixaRedonda(x, y, C.larg, C.alt, RAIO_CARTA); ctx.fillStyle = "rgba(10,8,6,.72)"; ctx.fill(); ctx.restore();
+      desenharCadeado(x + C.larg / 2, y + 32, 0.95, "#e8d9bb");
+      etq("NÍVEL " + nivelDe(i), "rgba(16,12,10,.45)", "rgba(242,227,198,.20)", "#b5a891");
     } else if (pendente) {              // aba contextual que aparece somente na carta tocada
-      ctx.fillStyle = aguardandoAlvo ? "#7a2a24" : "#9b3d24";
-      ctx.fillRect(x - 1, y + 76, C.larg + 2, 19);
-      ctx.strokeStyle = "#f2c45b"; ctx.lineWidth = 1; ctx.strokeRect(x - 1, y + 76, C.larg + 2, 19);
-      textoCentral(aguardandoAlvo ? "CANCELAR" : "SUBSTITUIR", x + C.larg / 2, y + 89, "bold 7px system-ui, sans-serif", "#fff2d5");
+      etq(aguardandoAlvo ? "CANCELAR" : "SUBSTITUIR", aguardandoAlvo ? "rgba(122,42,36,.85)" : "rgba(155,61,36,.85)", "#f2c45b", "#fff2d5");
     } else if (noDeck) {
-      ctx.fillStyle = "#6c9a68"; ctx.fillRect(x + 4, y + 76, C.larg - 8, 16);
-      textoCentral("NO DECK", x + C.larg / 2, y + 87, "bold 7px system-ui, sans-serif", "#fff");
+      etq("NO DECK", "rgba(108,154,104,.9)", null, "#fff");
     }
   });
+  { const f1 = ctx.createLinearGradient(0, JANELA_COLECAO.topo, 0, JANELA_COLECAO.topo + 18); f1.addColorStop(0, "#110e0c"); f1.addColorStop(1, "rgba(17,14,12,0)"); ctx.fillStyle = f1; ctx.fillRect(2, JANELA_COLECAO.topo, W - 4, 18);      // as cartas somem suavemente nas bordas do painel
+    const f2 = ctx.createLinearGradient(0, JANELA_COLECAO.fim, 0, JANELA_COLECAO.fim - 18); f2.addColorStop(0, "#110e0c"); f2.addColorStop(1, "rgba(17,14,12,0)"); ctx.fillStyle = f2; ctx.fillRect(2, JANELA_COLECAO.fim - 18, W - 4, 18); }
   ctx.restore();
   if (maxScrollColecao() > 0) {                    // barrinha à direita: mostra que dá para rolar e em que ponto você está
-    const vis = 214, total = linhasColecao() * COLECAO.passoY - 12, hBarra = Math.max(24, vis * vis / total), yBarra = 332 + scrollColecao / maxScrollColecao() * (vis - hBarra);
-    ctx.fillStyle = "rgba(255,255,255,.08)"; ctx.fillRect(W - 5, 332, 3, vis);
-    ctx.fillStyle = "rgba(232,178,58,.65)"; ctx.fillRect(W - 5, yBarra, 3, hBarra);
+    const vis = JANELA_COLECAO.fim - JANELA_COLECAO.topo, total = vis + maxScrollColecao(), hBarra = Math.max(24, vis * vis / total), yBarra = JANELA_COLECAO.topo + scrollColecao / maxScrollColecao() * (vis - hBarra);
+    ctx.fillStyle = "rgba(255,255,255,.06)"; caixaRedonda(W - 5, JANELA_COLECAO.topo, 3, vis, 1.5); ctx.fill();
+    ctx.fillStyle = corAlfa(cd, 0.7); caixaRedonda(W - 5, yBarra, 3, hBarra, 1.5); ctx.fill();
   }
-  ctx.fillStyle = "#cbbfa9"; ctx.font = "9px system-ui, sans-serif"; ctx.textAlign = "center";
-  const msg = aguardandoAlvo ? "Toque numa carta brilhando para trocar, ou em CANCELAR" : cartaPendente !== null ? "Toque em SUBSTITUIR para escolher a carta que sairá" : "Toque em uma carta da coleção para selecioná-la" + (maxScrollColecao() > 0 ? " · arraste para ver mais" : "");
-  ctx.fillText(msg, CX, 565);
 }
 
 // ===== SOM (sintetizado no próprio aparelho, sem arquivos) =====
@@ -4690,7 +4716,7 @@ const camJ = document.createElement("canvas"), xJ = camJ.getContext("2d");     /
 const ordemAba = id => ABAS.findIndex(a => a.id === id);
 const facil = (u, ida) => ida ? 1 - Math.pow(1 - u, 3) : (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);   // ida: arranca rápido e freia; volta: sai e chega devagar
 const suaveMov = u => u * u * (3 - 2 * u);
-const rectSlot = s => ({ x: 13 + (s % 4) * 86, y: 143 + Math.floor(s / 4) * 80, w: 78, h: 68 });   // mesmas medidas do deck no desenharMenuArmas
+const rectSlot = s => ({ x: 13 + (s % 4) * 86, y: 113 + Math.floor(s / 4) * 80, w: 78, h: 68 });   // mesmas medidas do deck no desenharMenuArmas
 const slotVoando = s => voos.length > 0 && voos.some(v => v.slot === s);   // o espaço fica vazio enquanto a carta ainda está a caminho
 const ENTRADA_PROPRIA = ["novidades", "dific", "detalhe", "painel", "escolha", "fim", "bau", "ajuda"];   // pop-ups que já entram com mola
 const JANELA_DE = { novidades: "desenharNovidades", dific: "desenharJanelaDific", detalhe: "desenharDetalheCarta", painel: "desenharPainel" };   // pop-ups que ganham a escala animada
@@ -4748,7 +4774,7 @@ function criarVoos(a, c, agora) {                   // compara o deck de antes e
     const antes = a.deck.indexOf(carta);            // já estava no deck (troca de lugar)? sai do espaço antigo
     let de;
     if (antes >= 0) de = rectSlot(antes);
-    else { const k = ARMAS_DECK.indexOf(carta); if (k < 0) return; de = { x: C.x0 + (k % C.colunas) * C.passoX, y: Math.max(300, Math.min(546, C.y0 + Math.floor(k / C.colunas) * C.passoY - a.scroll)), w: C.larg, h: C.alt }; }
+    else { const k = ARMAS_DECK.indexOf(carta); if (k < 0) return; de = { x: C.x0 + (k % C.colunas) * C.passoX, y: Math.max(274, Math.min(566, C.y0 + Math.floor(k / C.colunas) * C.passoY - a.scroll)), w: C.larg, h: C.alt }; }
     voos.push({ carta, slot: s, de, para: rectSlot(s), t0: agora, dur: MOV.voo });
   });
 }
