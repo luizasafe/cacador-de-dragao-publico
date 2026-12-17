@@ -54,11 +54,46 @@
   <div id="saveMsg"></div>
 </div></div>
 <script>
+// ===== MAPA DO CÓDIGO (para localizar: procure o nome com Ctrl+F) =====
+// 1. CONFIGURAÇÃO ........... VERSAO, NOVIDADES, ARMAS, HEROIS, armaDoHeroi
+// 2. TELA ................... ajustar
+// 3. O CAMINHO DO DRAGÃO .... DRAGOES, montarCaminho, suavizar, pontoNoCaminho
+// 4. ESTADO ................. reiniciar, fmt
+// 5. CONTROLE ............... ABAS, irPara, aoTocar, apontar
+//      heróis e deck ........ escolherHeroi, passarHeroi, escolherArma, ajustarDeck, trocarDeck, trocarCartaDeck
+//      menu de pausa ........ abrirPainel, botoesPainel, alternarEstat
+//      listas com rolagem ... arrastarNov, inerciaNov, arrastarColecao, inerciaColecao, tocarColecao
+// 6. TIRO, DANO E CARTAS .... atirar, guiar, ferir, explodir, sortearArma, formaSuprema, opcoesMelhoria, montarEscolha
+// 6B. ARMAS NOVAS ........... armasNovas, desenharArmasNovas, efeitoAcerto, tickEfeitos, marcarEfeito
+// 7. ATUALIZAÇÃO ............ atualizar
+// 8. DESENHO ................ desenhar, criarFundoBatalha
+//      tema de batalha ...... desenharFundoBatalha, desenharAtmosferaBatalha
+//      heróis ............... desenharHeroi, desenharHeroiTinta, desenharHeroiSol, desenharSelo
+// LOBBY E DECK DE ARMAS ..... desenharLobby
+//      toque ................ pressao, escalaMola, desenharOndas, soltarDedo, precisaAtraso, toqueLobby
+//      barra de baixo ....... desenharNavegacao, ICONES_ABA
+//      carrossel ............ desenharSeletorDragao, posCarrossel, iconeDragao, trocarVizinho, passarDragao
+//      dragão e cenário ..... desenharDragaoLobby, moverDragaoLobby, desenharClimaLobby, desenharClimaBranco, desenharCabeca
+//      janelas .............. desenharNovidades, desenharJanelaDific, desenharBotaoBatalha
+//      outras abas .......... desenharMenuArmas, desenharDetalheCarta, desenharSelecaoHeroi, desenharPerfil
+//      pausa e fim .......... desenharPainel, desenharBauFinal
+// SOM ....................... iniciarAudio, tom, som
+// VIDA DO DRAGÃO, RECORDES E HABILIDADE ATIVA ... fatorVida, salvarPerfil, usarHabilidade, novaSolar
+// CONQUISTAS ................ CONQUISTAS, checarConquistas, desenharConquistas
+//      progresso ............ progressoAtual, dificLiberada, registrarPartida, registrarRecorde, gerarBauFinal
+// AJUDA ..................... fecharAjuda, quebrar
+// EXPORTAR / IMPORTAR PROGRESSO .. gerarCodigo, lerCodigo, abrirCaixa
+// EFEITOS DAS ARMAS ......... faisca, desenharBala, desenharBalaTinta, desenharBalaSol
+// TRANSIÇÕES E ANIMAÇÕES .... movAntes, movDepois, cenaAtual, empurrar, janelaAnimada, popSeMudou
+// 9. LOOP ................... loop, medirFps, desenharFps, desenharDano
+// (segundo <script>, no fim do arquivo) registro do Service Worker (sw.js)
+
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.84.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.85.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.85.0", itens: ["Carrossel de dragões: os símbolos ficaram mais espaçados, com o escolhido no centro.", "Barra de baixo nova: fundo escuro translúcido, ícones de traço fino e só a aba aberta acesa em dourado."] },
   { versao: "1.84.0", itens: ["LOBBY 2.0: a janela de DIFICULDADE ficou mais leve, no mesmo estilo do lobby: sem as caixas marrons, com cantos arredondados, contorno fino e a cor e o brilho do dragão escolhido nos detalhes. As opções, as gotas, o Infinito e os bloqueios continuam iguais.", "Dragão adormecido: o aviso ADORMECIDO e a dica de como acordá-lo subiram para cima do dragão e não cobrem mais o corpo dele."] },
   { versao: "1.83.0", itens: ["Carrossel de dragões: símbolos mais próximos, deslizando juntos na troca."] },
   { versao: "1.82.0", itens: ["Atualização do lobby com o carrossel de dragões: toque no vizinho ou deslize o dedo para os lados. Seu progresso continua igual."] },
@@ -618,7 +653,7 @@ let avisoHeroi = "", heroiVisto = 0;               // heroiVisto = herói que es
 const slotArma = k => ({ x: SLOT_ARMA.x + k * SLOT_ARMA.passo, y: SLOT_ARMA.y, w: SLOT_ARMA.w, h: SLOT_ARMA.h });
 const migrarArco = cartas => { if (cartas.Arco) { if (!cartas.Tinta) cartas.Tinta = cartas.Arco; delete cartas.Arco; } };   // o Arco virou Tinta: o nível salvo passa para ela
 // Barra de abas: a lista é a única fonte da ordem; largura, desenho e toque são calculados a partir dela.
-const ABAS = [{ id: "inicio", icone: "⌂", nome: "INÍCIO" }, { id: "arsenal", icone: "⚔", nome: "ARSENAL" }, { id: "herois", icone: "✦", nome: "HERÓIS" }, { id: "perfil", icone: "♙", nome: "PERFIL" }];
+const ABAS = [{ id: "inicio", nome: "INÍCIO" }, { id: "arsenal", nome: "ARSENAL" }, { id: "herois", nome: "HERÓIS" }, { id: "perfil", nome: "PERFIL" }];
 const abaTocada = p => ABAS[Math.max(0, Math.min(ABAS.length - 1, Math.floor(p.x / (W / ABAS.length))))].id;   // posição x do toque -> id da aba
 function irPara(id) {                             // abre uma aba: liga só o menu dela ("inicio" deixa todos desligados)
   menuArmas = id === "arsenal"; menuHerois = id === "herois"; menuPerfil = id === "perfil"; creditosAbertos = false; instalarAberto = false;
@@ -2640,22 +2675,39 @@ function precisaAtraso(p) {                               // botões que trocam 
 function textoCentral(txt, x, y, fonte, cor) {
   ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = "center"; ctx.fillText(txt, x, y);
 }
+// Ícones da barra, em traço fino, desenhados em volta do ponto (0,0) numa área de 20x20.
+const ICONES_ABA = {
+  inicio() { ctx.moveTo(-10, -1); ctx.lineTo(0, -10); ctx.lineTo(10, -1);                    // telhado
+    ctx.moveTo(-7, -3); ctx.lineTo(-7, 9); ctx.lineTo(7, 9); ctx.lineTo(7, -3);             // paredes
+    ctx.moveTo(-2.5, 9); ctx.lineTo(-2.5, 3); ctx.lineTo(2.5, 3); ctx.lineTo(2.5, 9); },    // porta
+  arsenal() { for (const l of [1, -1]) {                                                    // duas espadas cruzadas (l espelha)
+    ctx.moveTo(-9 * l, -9); ctx.lineTo(9 * l, 9); ctx.moveTo(2 * l, 8); ctx.lineTo(8 * l, 2); } },
+  herois() { ctx.moveTo(0, -10); ctx.quadraticCurveTo(1.5, -1.5, 10, 0); ctx.quadraticCurveTo(1.5, 1.5, 0, 10);
+    ctx.quadraticCurveTo(-1.5, 1.5, -10, 0); ctx.quadraticCurveTo(-1.5, -1.5, 0, -10); },    // estrela de 4 pontas
+  perfil() { ctx.arc(0, -4, 4.5, 0, Math.PI * 2);                                           // cabeça
+    ctx.moveTo(-8, 9); ctx.bezierCurveTo(-8, 0, 8, 0, 8, 9); }                               // ombros
+};
 function desenharNavegacao() {
-  ctx.fillStyle = "#101a2b"; ctx.fillRect(-20, 578, W + 40, 62 + 40);   // sangria lateral e embaixo (cobre a borda do canvas)
+  ctx.fillStyle = "rgba(10,8,7,.62)"; ctx.fillRect(-20, 578, W + 40, 62 + 40);   // escuro translúcido: deixa passar um pouco do cenário; sangria lateral e embaixo
+  ctx.fillStyle = "rgba(242,227,198,.12)"; ctx.fillRect(-20, 578, W + 40, 1);    // fio claro separando a barra da tela
   const larg = W / ABAS.length;                     // 4 abas: 360 / 4 = 90 de largura cada
   const atual = menuArmas ? "arsenal" : menuHerois ? "herois" : menuPerfil ? "perfil" : "inicio";
   ABAS.forEach((aba, i) => {
-    const x = i * larg, ativa = aba.id === atual, cor = ativa ? "#f2c45b" : "#aebbd0";
-    ctx.fillStyle = ativa ? "#244765" : "#101a2b"; ctx.fillRect(x, 578, larg, 62);
-    if (i) { ctx.strokeStyle = "#344d69"; ctx.beginPath(); ctx.moveTo(x, 586); ctx.lineTo(x, 632); ctx.stroke(); }
+    const x = i * larg, cx = x + larg / 2, ativa = aba.id === atual;
+    const apertada = toqueAtual !== null && dentroDe(toqueAtual, { x, y: 578, w: larg, h: 62 });   // resposta ao toque que não depende de movimento
     popSeMudou("nav" + i, ativa);
-    pressao("nav" + i, x, 578, larg, 62);
-    textoCentral(aba.icone, x + larg / 2, 607, "bold 23px system-ui, sans-serif", cor);
-    textoCentral(aba.nome, x + larg / 2, 631, "bold 9px system-ui, sans-serif", cor);
+    pressao("nav" + i, x, 578, larg, 62, !reduzirMov);     // com "reduzir movimento", o botão não encolhe
+    ctx.save(); ctx.translate(cx, 599);
+    ctx.strokeStyle = ativa ? "#f2c45b" : apertada ? "#f2e3c6" : "#b5a891"; ctx.lineWidth = 1.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    if (ativa) { ctx.shadowColor = "rgba(242,196,91,.9)"; ctx.shadowBlur = 9; }   // só o ícone da aba aberta fica "aceso"
+    ctx.beginPath(); ICONES_ABA[aba.id](); ctx.stroke();
     ctx.restore();
+    textoCentral(aba.nome, cx, 625, "bold 11px system-ui, sans-serif", ativa || apertada ? "#f2e3c6" : "#b5a891");
+    if (ativa) { ctx.fillStyle = "#f2c45b"; ctx.fillRect(cx - 14, 631, 28, 1.5); }   // linha fina embaixo
+    ctx.restore();                                         // fecha o grupo aberto por pressao
   });
 }
-const iconeDragao = i => { const d = i - dragaoSel; return { x: CX + (d === 0 ? -22 : d > 0 ? 17 : -61), y: 362, w: 44, h: 44 }; };   // área de toque: a dos vizinhos se estende para fora, sem tomar o centro
+const iconeDragao = i => { const d = i - dragaoSel; return { x: CX + (d === 0 ? -22 : d > 0 ? 36 : -80), y: 362, w: 44, h: 44 }; };   // área de toque: 44x44 em volta de cada círculo (vizinhos a 58 px do centro)
 const BOTAO_DIFIC = { x: 75, y: 408, w: 210, h: 32 };                                                      // abre a janela de escolha da dificuldade
 function passarDragao(d) { dragaoSel = (dragaoSel + d + DRAGOES.length) % DRAGOES.length; guardar("dragaoSel", dragaoSel); while (dificSel > 0 && !dificLiberada(dificSel)) dificSel--; guardar("dificSel", dificSel); som("carta"); }   // se a dificuldade escolhida está trancada neste dragão (o Celestial tem progressão própria), desce para a maior liberada
 // Dragão do lobby: ele "anda" pelo meio da tela, sem rota fixa. A cabeça vai até destinos sorteados (vira um pouco para um lado, depois para o outro)
@@ -3468,7 +3520,7 @@ function desenharSeletorDragao() {                 // carrossel: o escolhido no 
     const d = i - pos, ad = Math.abs(d);
     if (ad >= 2) return;                            // fora das três posições
     const sel = i === dragaoSel, livre = dragaoLiberado(i), apertado = toqueLobby("icone" + i, iconeDragao(i));
-    const x = CX + d * 32, y = 384, raio = 16 * (1 - 0.4 * Math.min(1, ad));   // vizinho = 60% do tamanho
+    const x = CX + d * 58, y = 384, raio = 16 * (1 - 0.4 * Math.min(1, ad));   // vizinho = 60% do tamanho
     ctx.globalAlpha = apertado ? 1 : ad <= 1 ? 1 - 0.6 * ad : 0.4 * (2 - ad);
     ctx.beginPath(); ctx.arc(x, y, raio, 0, 7);
     ctx.fillStyle = movAnim ? "#100c0a" : "rgba(16,12,10,.6)"; ctx.fill();   // opaco durante a troca: não deixa o quadro antigo aparecer por baixo
