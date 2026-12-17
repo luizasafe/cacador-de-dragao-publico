@@ -56,9 +56,15 @@
 <script>
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.78.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.84.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.84.0", itens: ["LOBBY 2.0: a janela de DIFICULDADE ficou mais leve, no mesmo estilo do lobby: sem as caixas marrons, com cantos arredondados, contorno fino e a cor e o brilho do dragão escolhido nos detalhes. As opções, as gotas, o Infinito e os bloqueios continuam iguais.", "Dragão adormecido: o aviso ADORMECIDO e a dica de como acordá-lo subiram para cima do dragão e não cobrem mais o corpo dele."] },
+  { versao: "1.83.0", itens: ["Carrossel de dragões: símbolos mais próximos, deslizando juntos na troca."] },
+  { versao: "1.82.0", itens: ["Atualização do lobby com o carrossel de dragões: toque no vizinho ou deslize o dedo para os lados. Seu progresso continua igual."] },
+  { versao: "1.81.0", itens: ["LOBBY 2.0: o seletor de dragões virou um carrossel. Toque no vizinho ou deslize o dedo para os lados."] },
+  { versao: "1.80.0", itens: ["LOBBY 2.0: as setas laterais deram lugar a um seletor de ícones embaixo do nome. Toque na chama, na pérola ou na estrela para trocar de dragão."] },
+  { versao: "1.79.0", itens: ["LOBBY 2.0, etapa 1: tela inicial mais limpa. O nível ganhou destaque e uma barra de progresso, as setas e o botão de dificuldade ficaram mais leves e os detalhes mudam de cor conforme o dragão. Nada muda no jogo nem no seu progresso."] },
   { versao: "1.78.0", itens: ["PAINEL DE DANO, passo 3: toque numa arma da lista para abrir o detalhe por efeito (golpe direto, veneno, queimadura, explosão, nuvem, onda, estilhaço e outros), com o valor e a porcentagem de cada um dentro daquela arma. Toque de novo para fechar. O dano em si não mudou."] },
   { versao: "1.77.0", itens: ["PAINEL DE DANO, passo 2: explosões, Minas, Buraco Negro, Nuvem Tóxica, Onda de Choque, Fênix, Pincelada, Meteoro, Balista, Machado e o estilhaço de gelo agora levam o nome da arma no painel. O \"Outros\" deve ficar bem menor. O dano em si não mudou."] },
   { versao: "1.76.0", itens: ["PAINEL DE DANO, passo 1: veneno e queimadura agora são separados por arma em cada parte do dragão. Se duas armas envenenam ou queimam a mesma parte, cada uma causa o próprio dano e o crédito vai para a arma certa no painel (antes só o efeito mais forte valia). Para uma arma sozinha, nada muda. O Esplendor também aparece no painel com o nome dele."] },
@@ -872,8 +878,6 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     if (dentroDe(p, BOTAO_NOVIDADES)) { novidadesAbertas = true; rolagemNov = 0; marcarVista(); return; }
     // Abas inferiores. O botão grande BATALHAR é a única chamada para iniciar.
     if (p.y >= 578) { irPara(abaTocada(p)); return; }
-    if (dentroDe(p, SETA_DRAG_ESQ)) { passarDragao(-1); return; }
-    if (dentroDe(p, SETA_DRAG_DIR)) { passarDragao(1); return; }
     if (dentroDe(p, BOTAO_DIFIC)) { dificAberta = true; som("carta"); iniciarAnimDific(); return; }
     if (p.y >= 485 && p.y < 560 && p.x >= 56 && p.x <= 304) { if (!dragaoLiberado(dragaoSel)) { som("carta"); return; } iniciarAudio(); reiniciar(); registrarPartida(); tela = "jogo"; return; }
     return;
@@ -2651,7 +2655,7 @@ function desenharNavegacao() {
     ctx.restore();
   });
 }
-const SETA_DRAG_ESQ = { x: 10, y: 236, w: 44, h: 64 }, SETA_DRAG_DIR = { x: 306, y: 236, w: 44, h: 64 };   // setas que trocam o dragão
+const iconeDragao = i => { const d = i - dragaoSel; return { x: CX + (d === 0 ? -22 : d > 0 ? 17 : -61), y: 362, w: 44, h: 44 }; };   // área de toque: a dos vizinhos se estende para fora, sem tomar o centro
 const BOTAO_DIFIC = { x: 75, y: 408, w: 210, h: 32 };                                                      // abre a janela de escolha da dificuldade
 function passarDragao(d) { dragaoSel = (dragaoSel + d + DRAGOES.length) % DRAGOES.length; guardar("dragaoSel", dragaoSel); while (dificSel > 0 && !dificLiberada(dificSel)) dificSel--; guardar("dificSel", dificSel); som("carta"); }   // se a dificuldade escolhida está trancada neste dragão (o Celestial tem progressão própria), desce para a maior liberada
 // Dragão do lobby: ele "anda" pelo meio da tela, sem rota fixa. A cabeça vai até destinos sorteados (vira um pouco para um lado, depois para o outro)
@@ -2870,7 +2874,20 @@ function moverDragaoLobby(dt) {                     // o dragão escolhe um dest
   }
 }
 const FAISCAS_LOBBY = [[70,200],[300,215],[48,300],[318,330],[120,372],[250,190],[208,372],[92,258]];   // posições das estrelinhas que piscam em volta do dragão
-function desenharDragaoLobby() {                   // o dragão escolhido, passeando no meio da tela, com as setas dos lados
+// Lobby 2.0: cor de detalhe do dragão escolhido (o Celestial usa o violeta, porque o "brilho" dele é branco)
+const corDragao = () => { const K = DRAGOES[dragaoSel].cores; return K.violeta || K.brilho; };
+const corAlfa = (hex, a) => { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; };   // "#rrggbb" + transparência -> "rgba(...)" (para brilhos e gradientes)
+// Abre o grupo de desenho de um botão do lobby (feche com ctx.restore()) e diz se o dedo está sobre ele. Com "reduzir movimento", não encolhe.
+function toqueLobby(id, r) {
+  pressao(id, r.x, r.y, r.w, r.h, !reduzirMov);
+  return toqueAtual !== null && dentroDe(toqueAtual, r);
+}
+function caixaRedonda(x, y, w, h, raio) {          // caminho de retângulo com cantos redondos (funciona em aparelhos antigos)
+  ctx.beginPath(); ctx.moveTo(x + raio, y);
+  ctx.arcTo(x + w, y, x + w, y + h, raio); ctx.arcTo(x + w, y + h, x, y + h, raio);
+  ctx.arcTo(x, y + h, x, y, raio); ctx.arcTo(x, y, x + w, y, raio); ctx.closePath();
+}
+function desenharDragaoLobby() {                   // o dragão escolhido, passeando no meio da tela, 
   moverDragaoLobby(dtQuadro);
   const K = DRAGOES[dragaoSel].cores, T = tempo, D = dragLobby, B = D.corpo, n = B.length - 1, centro = LOBBY_ANDA.centro, C = 5;
   if (D.adormecido) {                               // adormecido, boiando na água: poça escura e marolas que se abrem e somem, sempre se mexendo
@@ -2996,10 +3013,6 @@ function desenharDragaoLobby() {                   // o dragão escolhido, passe
   });
   ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
   ctx.restore();
-  for (const [r, d] of [[SETA_DRAG_ESQ, -1], [SETA_DRAG_DIR, 1]]) {
-    ctx.fillStyle = "#211b16"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
-    const cx = r.x + r.w / 2, cy = r.y + r.h / 2; ctx.fillStyle = "#e8b23a"; ctx.beginPath(); ctx.moveTo(cx + d * 8, cy); ctx.lineTo(cx - d * 6, cy - 12); ctx.lineTo(cx - d * 6, cy + 12); ctx.fill();
-  }
 }
 // Clima do lobby: o fundo acompanha o dragão escolhido. Tudo é calculado a partir de "tempo", sem guardar partículas.
 const sorteioFixo = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };   // número "aleatório" que é sempre o mesmo para o mesmo n
@@ -3215,34 +3228,49 @@ function desenharCadeado(x, y, escala, cor, abre = 0) {   // cadeado de traços:
   ctx.fillStyle = "#14110f"; ctx.beginPath(); ctx.arc(0, 4, 2.2, 0, 7); ctx.fill(); ctx.fillRect(-0.9, 4, 1.8, 4.5);
   ctx.restore();
 }
-function desenharJanelaDific() {                    // um cartão por dificuldade; gota = quão difícil é; trancadas mostram cadeado e o que falta
+function aureolaCaixa(x, y, w, h, raio, cor, forca) {   // brilho barato (sem shadowBlur): três contornos largos e bem transparentes em volta da caixa
+  ctx.save(); ctx.strokeStyle = cor;
+  [[8, 0.05], [5, 0.08], [2.6, 0.13]].forEach(([lw, a]) => { ctx.globalAlpha = a * forca; ctx.lineWidth = lw; caixaRedonda(x, y, w, h, raio); ctx.stroke(); });
+  ctx.restore();
+}
+function desenharJanelaDific() {                    // Lobby 2.0: janela leve (tinta preta, contorno fino, cantos redondos); um cartão por dificuldade; gota = quão difícil é; trancadas mostram cadeado e o que falta
+  const OURO = "#e8b23a", cd = corDragao();         // dourado = marca; cd = cor do dragão escolhido (detalhes e brilho)
   ctx.fillStyle = "rgba(8,6,5,.82)"; ctx.fillRect(0, 0, W, H);
-  ctx.beginPath(); ctx.rect(26, 112, 308, 420); ctx.fillStyle = "#211b16"; ctx.fill(); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 2; ctx.stroke();
-  textoCentral("DIFICULDADE", CX, 152, "bold 21px system-ui, sans-serif", "#e8b23a");
+  caixaRedonda(26, 112, 308, 420, 22); ctx.fillStyle = "rgba(13,10,9,.97)"; ctx.fill();
+  ctx.save(); ctx.clip();                           // um clarão do dragão escolhido vindo do alto, só por dentro do painel
+  const gp = ctx.createRadialGradient(CX, 112, 6, CX, 112, 260); gp.addColorStop(0, corAlfa(cd, 0.2)); gp.addColorStop(1, corAlfa(cd, 0));
+  ctx.fillStyle = gp; ctx.fillRect(26, 112, 308, 420); ctx.restore();
+  aureolaCaixa(26, 112, 308, 420, 22, cd, 0.55);
+  caixaRedonda(26, 112, 308, 420, 22); ctx.strokeStyle = corAlfa(OURO, 0.7); ctx.lineWidth = 1.2; ctx.stroke();
+  textoCentral("DIFICULDADE", CX, 152, "bold 21px system-ui, sans-serif", OURO);
+  { const g = ctx.createLinearGradient(CX - 76, 0, CX + 76, 0); g.addColorStop(0, corAlfa(cd, 0)); g.addColorStop(0.5, corAlfa(cd, 0.95)); g.addColorStop(1, corAlfa(cd, 0));   // filete de pincel sob o título, na cor do dragão
+    ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(CX - 76, 164); ctx.lineTo(CX + 76, 164); ctx.stroke(); }
   const agora = performance.now();
   DIFICULDADES.forEach((d, k) => {
     const r = cartaoDific(k), trancada = dificTrancada(k), sel = k === dificSel && !trancada, an = tempoAnimDific(k);
     const tremor = dificTremor && dificTremor.k === k && agora - dificTremor.t0 < 320 ? Math.sin((agora - dificTremor.t0) / 22) * 6 * (1 - (agora - dificTremor.t0) / 320) : 0;   // balançada de lado quando toca num trancado
     pressao("dific" + k, r.x, r.y, r.w, r.h, !trancada);
     ctx.translate(tremor, 0);
-    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#14110f"; ctx.fill();
-    if (sel) { ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = "#e8b23a"; ctx.fill(); ctx.restore(); }   // escolhida: leve brilho dourado
-    ctx.strokeStyle = sel ? "#e8b23a" : trancada ? "#4a4038" : "#72552b"; ctx.lineWidth = sel ? 2.5 : 1; ctx.stroke();
+    caixaRedonda(r.x, r.y, r.w, r.h, 16);
+    ctx.fillStyle = trancada ? "rgba(242,227,198,.02)" : "rgba(242,227,198,.045)"; ctx.fill();
+    if (sel) { ctx.save(); ctx.globalAlpha = 0.13; ctx.fillStyle = cd; ctx.fill(); ctx.restore(); aureolaCaixa(r.x, r.y, r.w, r.h, 16, cd, 1); }   // escolhida: leve tom e brilho do dragão
+    caixaRedonda(r.x, r.y, r.w, r.h, 16);
+    ctx.strokeStyle = sel ? cd : trancada ? "rgba(242,227,198,.14)" : corAlfa(OURO, 0.38); ctx.lineWidth = sel ? 1.6 : 1; ctx.stroke();
     ctx.textAlign = "left";
-    ctx.font = "bold 18px system-ui, sans-serif"; ctx.fillStyle = trancada ? "#8c7f6e" : sel ? "#e8b23a" : "#f2e3c6"; ctx.fillText(d.nome.toUpperCase(), r.x + 16, r.y + 28);
+    ctx.font = "bold 18px system-ui, sans-serif"; ctx.fillStyle = trancada ? "#8c7f6e" : sel ? cd : "#f2e3c6"; ctx.fillText(d.nome.toUpperCase(), r.x + 18, r.y + 28);
     if (trancada) {                                  // o que falta para liberar
       const P = perfilJogador, sumiLib = dificLiberada(1);
       ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
       const cel = !!PROG_PROPRIA[DRAGOES[dragaoSel].id], nomeDrag = PROG_PROPRIA[DRAGOES[dragaoSel].id];   // no Jade e no Celestial a liberação é pelo progresso do próprio dragão
-      ctx.fillText(cel ? "Vença o " + nomeDrag + " na " + (d.id === "medio" ? "Aguada." : "Sumi.") : d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 16, r.y + 49);
-      ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#e8b23a";
-      ctx.fillText(cel ? (d.id === "medio" ? "Ainda sem vitórias na Aguada" : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro") : d.id === "medio" ? "Nível da conta: " + Math.min(P.nivel, NIVEL_SUMI) + " / " + NIVEL_SUMI : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro", r.x + 16, r.y + 69);
+      ctx.fillText(cel ? "Vença o " + nomeDrag + " na " + (d.id === "medio" ? "Aguada." : "Sumi.") : d.id === "medio" ? "Alcance o nível " + NIVEL_SUMI + " da conta." : "Vença uma partida na Sumi.", r.x + 18, r.y + 49);
+      ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = OURO;
+      ctx.fillText(cel ? (d.id === "medio" ? "Ainda sem vitórias na Aguada" : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro") : d.id === "medio" ? "Nível da conta: " + Math.min(P.nivel, NIVEL_SUMI) + " / " + NIVEL_SUMI : sumiLib ? "Ainda sem vitórias na Sumi" : "Libere a Sumi primeiro", r.x + 18, r.y + 69);
       const ang = an >= 0 ? Math.sin(an * 55) * 0.3 * (1 - an / TRANCA_ANIM_DIFIC) : 0;   // cadeado balança antes de abrir (só durante a conquista)
       ctx.save(); ctx.translate(r.x + r.w - 34, r.y + 42); ctx.rotate(ang); desenharCadeado(0, 0, 1.5, "#8c7f6e"); ctx.restore();
     } else {
-      ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(TEXTO_DIFIC[k], r.x + 16, r.y + 49);
+      ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(TEXTO_DIFIC[k], r.x + 18, r.y + 49);
       ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9";
-      ctx.fillText("XP " + d.xp * 100 + "%  ·  " + "recorde e nível próprios", r.x + 16, r.y + 69);   // cada dificuldade (e cada dragão) tem o seu recorde e o seu nível
+      ctx.fillText("XP " + d.xp * 100 + "%  ·  " + "recorde e nível próprios", r.x + 18, r.y + 69);   // cada dificuldade (e cada dragão) tem o seu recorde e o seu nível
       const t = an - TRANCA_ANIM_DIFIC;              // t = segundos desde que o cadeado abriu (só existe durante a conquista)
       desenharGota(r.x + r.w - 34, r.y + 42, k, 1.7 * (an >= 0 && t < 0.4 ? easeBack(Math.max(0, t) / 0.4) : 1));   // a gota "pula" ao ser liberada
       if (an >= 0 && t >= 0 && t < 1.3) {            // efeitos da conquista: cadeado que se abre e sobe, anel dourado, faíscas e borda piscando
@@ -3250,19 +3278,23 @@ function desenharJanelaDific() {                    // um cartão por dificuldad
         if (t < 0.3) { ctx.save(); ctx.globalAlpha = 1 - t / 0.3; desenharCadeado(cx, cy - t * 70, 1.5, "#e8b23a", Math.min(1, t * 8)); ctx.restore(); }
         ctx.strokeStyle = "#ffe08a"; ctx.globalAlpha = 0.85 * (1 - f); ctx.lineWidth = 3 - 2 * f; ctx.beginPath(); ctx.arc(cx, cy, 10 + f * 50, 0, 7); ctx.stroke();
         ctx.fillStyle = "#ffe08a"; for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + 0.3, dist = 14 + f * 42; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 2.4 * (1 - f), 0, 7); ctx.fill(); }
-        ctx.globalAlpha = 0.9 * (1 - f); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.9 * (1 - f); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 3; caixaRedonda(r.x, r.y, r.w, r.h, 16); ctx.stroke(); ctx.globalAlpha = 1;
       }
       if (an >= 1 && !perfilJogador.dificVistas.includes(chaveVista(k))) { perfilJogador.dificVistas.push(chaveVista(k)); salvarPerfil(); }   // a conquista já rodou o bastante: marca como vista
     }
     ctx.restore();
   });
   if (animDific && (agora - animDific.t0) / 1000 > DURACAO_ANIM_DIFIC) animDific = null;   // acabou
-  const r = FECHAR_DIFIC; ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.fillStyle = "#3a3128"; ctx.fill();
-  textoCentral("FECHAR", r.x + r.w / 2, r.y + 25, "bold 14px system-ui, sans-serif", "#fff0d2");
-  { const q = INFINITO_DIFIC; ctx.beginPath(); ctx.rect(q.x, q.y, q.w, q.h); ctx.fillStyle = infinito ? "#4a3a1c" : "#3a3128"; ctx.fill(); ctx.strokeStyle = infinito ? "#e8b23a" : "#72552b"; ctx.lineWidth = infinito ? 2 : 1; ctx.stroke();   // opção INFINITO: caixinha que fica dourada com um ✓ quando ligada
-    ctx.beginPath(); ctx.rect(q.x + 12, q.y + 11, 16, 16); ctx.fillStyle = infinito ? "#e8b23a" : "#14110f"; ctx.fill(); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 1.5; ctx.stroke();
-    if (infinito) { ctx.beginPath(); ctx.moveTo(q.x + 15, q.y + 19); ctx.lineTo(q.x + 19.5, q.y + 24); ctx.lineTo(q.x + 26, q.y + 14); ctx.strokeStyle = "#14110f"; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
-    textoCentral("INFINITO", q.x + 82, q.y + 25, "bold 14px system-ui, sans-serif", infinito ? "#ffd36b" : "#fff0d2"); }
+  { const r = FECHAR_DIFIC; caixaRedonda(r.x, r.y, r.w, r.h, r.h / 2); ctx.fillStyle = "rgba(242,227,198,.05)"; ctx.fill(); ctx.strokeStyle = corAlfa(OURO, 0.65); ctx.lineWidth = 1.2; ctx.stroke();   // FECHAR: pílula de contorno dourado fino, como o botão de dificuldade do lobby
+    textoCentral("FECHAR", r.x + r.w / 2, r.y + 25, "bold 14px system-ui, sans-serif", "#fff0d2"); }
+  { const q = INFINITO_DIFIC;                       // opção INFINITO: pílula que ganha o brilho e a cor do dragão, com a caixinha marcada, quando ligada
+    if (infinito) aureolaCaixa(q.x, q.y, q.w, q.h, q.h / 2, cd, 1);
+    caixaRedonda(q.x, q.y, q.w, q.h, q.h / 2); ctx.fillStyle = "rgba(242,227,198,.05)"; ctx.fill();
+    if (infinito) { ctx.save(); ctx.globalAlpha = 0.14; ctx.fillStyle = cd; ctx.fill(); ctx.restore(); }
+    ctx.strokeStyle = infinito ? cd : corAlfa(OURO, 0.4); ctx.lineWidth = infinito ? 1.6 : 1; ctx.stroke();
+    caixaRedonda(q.x + 14, q.y + 11, 16, 16, 5); ctx.fillStyle = infinito ? cd : "rgba(8,6,5,.6)"; ctx.fill(); ctx.strokeStyle = infinito ? cd : corAlfa(OURO, 0.85); ctx.lineWidth = 1.4; ctx.stroke();
+    if (infinito) { ctx.beginPath(); ctx.moveTo(q.x + 17.5, q.y + 19); ctx.lineTo(q.x + 21.5, q.y + 23.5); ctx.lineTo(q.x + 27, q.y + 14.5); ctx.strokeStyle = "#0d0a09"; ctx.lineWidth = 2.3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); }
+    textoCentral("INFINITO", q.x + 84, q.y + 25, "bold 14px system-ui, sans-serif", infinito ? "#fff0d2" : "#f2e3c6"); }
 }
 const VEIAS_BOTAO = (() => {                        // veias de lava do botão do Fogo: linhas quebradas fixas (sorteio fixo), todas as vezes iguais
   const v = [];
@@ -3416,6 +3448,67 @@ function desenharBotaoBatalha(trancado) {          // botão BATALHAR: um design
   }
   ctx.restore();
 }
+// Um símbolo por dragão (desenhado em volta do ponto 0,0, raio ~10). Dragão novo: basta acrescentar o símbolo dele aqui.
+const SIMBOLOS_DRAGAO = {
+  fogo() { ctx.beginPath(); ctx.moveTo(1, -10); ctx.bezierCurveTo(2, -4, 8, -2, 7, 3); ctx.bezierCurveTo(6, 11, -6, 11, -7, 3);
+    ctx.bezierCurveTo(-7, -1, -4, -3, -3, -5); ctx.quadraticCurveTo(-2, -2, 0, -1); ctx.quadraticCurveTo(2, -5, 1, -10); ctx.fill(); },
+  jade() { ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill(); ctx.fillStyle = "#f4fff9"; ctx.beginPath(); ctx.arc(-2.5, -2.5, 2, 0, 7); ctx.fill(); },
+  branco() { ctx.beginPath(); ctx.moveTo(0, -10); ctx.quadraticCurveTo(1.5, -1.5, 10, 0); ctx.quadraticCurveTo(1.5, 1.5, 0, 10);
+    ctx.quadraticCurveTo(-1.5, 1.5, -10, 0); ctx.quadraticCurveTo(-1.5, -1.5, 0, -10); ctx.fill(); }
+};
+let carDe = dragaoSel, carPara = dragaoSel, carT0 = 0;   // animação do carrossel: de qual posição, para qual, e quando começou
+function posCarrossel() {                                // posição atual (com fração durante os 200 ms do deslizamento)
+  const u = reduzirMov ? 1 : Math.min(1, (performance.now() - carT0) / 200);
+  return carDe + (carPara - carDe) * (1 - Math.pow(1 - u, 3));
+}
+function desenharSeletorDragao() {                 // carrossel: o escolhido no centro, um vizinho de cada lado, sem volta circular
+  if (dragaoSel !== carPara) { carDe = posCarrossel(); carPara = dragaoSel; carT0 = performance.now(); }
+  const pos = posCarrossel();
+  DRAGOES.forEach((dr, i) => {
+    const d = i - pos, ad = Math.abs(d);
+    if (ad >= 2) return;                            // fora das três posições
+    const sel = i === dragaoSel, livre = dragaoLiberado(i), apertado = toqueLobby("icone" + i, iconeDragao(i));
+    const x = CX + d * 32, y = 384, raio = 16 * (1 - 0.4 * Math.min(1, ad));   // vizinho = 60% do tamanho
+    ctx.globalAlpha = apertado ? 1 : ad <= 1 ? 1 - 0.6 * ad : 0.4 * (2 - ad);
+    ctx.beginPath(); ctx.arc(x, y, raio, 0, 7);
+    ctx.fillStyle = movAnim ? "#100c0a" : "rgba(16,12,10,.6)"; ctx.fill();   // opaco durante a troca: não deixa o quadro antigo aparecer por baixo
+    const aceso = Math.max(0, 1 - ad), alfa = ctx.globalAlpha;   // 0 a 1: acende e apaga junto com o deslizamento
+    ctx.strokeStyle = "#cbbfa9"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = "#e8b23a";
+    ctx.globalAlpha = alfa * (apertado ? 0.55 : 0.3 * aceso); ctx.lineWidth = 7; ctx.stroke();   // brilho dourado
+    ctx.globalAlpha = alfa * aceso; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = alfa;
+    ctx.save(); ctx.translate(x, y); ctx.scale(raio / 14, raio / 14);
+    const simbolo = cor => { ctx.fillStyle = cor; if (SIMBOLOS_DRAGAO[dr.id]) SIMBOLOS_DRAGAO[dr.id](); else { ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill(); } };
+    simbolo("#cbbfa9");
+    if (livre && aceso > 0) { ctx.globalAlpha = alfa * aceso; simbolo(dr.cores.violeta || dr.cores.brilho); ctx.globalAlpha = alfa; }
+    ctx.restore();
+    if (!livre) desenharCadeado(x + raio * 0.65, y + raio * 0.5, sel ? 0.5 : 0.4, "#e8b23a");
+    ctx.restore();                                  // fecha o grupo aberto por toqueLobby
+  });
+}
+// Gestos do carrossel: toque num vizinho (vale ao soltar) ou deslize para os lados (um dragão por deslize).
+let gestoDragao = null;
+const lobbyInicioLivre = () => tela === "lobby" && caixa.hidden && !menuArmas && !menuPerfil && !menuHerois && !painel && !ajuda && !novidadesAbertas && !conquistasAbertas && !dificAberta;
+function trocarVizinho(d) { const i = dragaoSel + d; if (i >= 0 && i < DRAGOES.length) passarDragao(d); }
+addEventListener("pointerdown", e => {
+  const p = posToque(e);
+  gestoDragao = lobbyInicioLivre() && p.y >= 150 && p.y <= 406 ? p : null;   // área do dragão + carrossel
+});
+addEventListener("pointermove", e => {
+  if (!gestoDragao) return;
+  const p = posToque(e), dx = p.x - gestoDragao.x, dy = p.y - gestoDragao.y;
+  if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+  gestoDragao = null; toqueAtual = null;
+  if (lobbyInicioLivre()) trocarVizinho(dx < 0 ? 1 : -1);   // dedo para a esquerda = próximo
+});
+addEventListener("pointerup", e => {
+  const g = gestoDragao; gestoDragao = null;
+  if (!g || !lobbyInicioLivre()) return;
+  const p = posToque(e);
+  if (Math.hypot(p.x - g.x, p.y - g.y) > 12) return;        // o dedo andou: não é um toque
+  for (const d of [-1, 1]) if (DRAGOES[dragaoSel + d] && dentroDe(g, iconeDragao(dragaoSel + d))) { iniciarAudio(); trocarVizinho(d); return; }
+});
+addEventListener("pointercancel", () => { gestoDragao = null; });
 function desenharLobby() {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
   ctx.fillStyle = "#14110f"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();   // limpa o canvas inteiro em pixels reais: o tremor não deixa mais resto de luz ("lighter") nas bordas
@@ -3449,16 +3542,20 @@ function desenharLobby() {
   }
   if (menuPerfil) { desenharPerfil(); desenharNavegacao(); ctx.restore(); return; }
   if (menuHerois) { desenharSelecaoHeroi(); desenharNavegacao(); ctx.restore(); return; }
-  ctx.fillStyle = "#211b16"; ctx.fillRect(35, 82, 290, 60); ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1.5; ctx.strokeRect(35, 82, 290, 60);
   const M = progressoAtual();   // nível e recorde do dragão + dificuldade escolhidos
   textoCentral("DECK " + (deckSel + 1), CX, 458, "bold 10px system-ui, sans-serif", "#cbbfa9");   // qual deck vale na próxima partida (troca no Arsenal)
-  textoCentral("NÍVEL " + M.nivel + (infinito ? "  ·  ∞" : ""), CX, 104, "bold 20px system-ui, sans-serif", "#f2e3c6");
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.85)"; ctx.shadowBlur = 4;   // sem caixa: a sombra mantém o texto legível sobre o fundo animado
+  textoCentral("NÍVEL " + M.nivel + (infinito ? "  ·  ∞" : ""), CX, 105, "bold 26px system-ui, sans-serif", "#f2e3c6");
+  { const ini = xpDoNivel(M.nivel), meta = xpDoNivel(M.nivel + 1), frac = Math.max(0, Math.min(1, (M.xp - ini) / (meta - ini)));   // XP até o próximo nível deste modo
+    ctx.fillStyle = "rgba(242,227,198,.18)"; caixaRedonda(100, 114, 160, 4, 2); ctx.fill();
+    if (frac > 0) { ctx.fillStyle = corDragao(); caixaRedonda(100, 114, Math.max(4, 160 * frac), 4, 2); ctx.fill(); } }
   const base = Math.min(M.pontos, SCORE_MAX_1X), pct = Math.min(100, base / SCORE_MAX_1X * 100), extra = Math.max(0, M.pontos - SCORE_MAX_1X);
   if (infinito) { const mm = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");   // Infinito: o recorde é de partes e tempo (não existe "100%")
-    textoCentral("RECORDE INFINITO  " + M.partes.toLocaleString("pt-BR") + " partes  ·  " + mm(M.tempo), CX, 121, "bold 10px system-ui, sans-serif", "#cbbfa9");
-    textoCentral("PONTUAÇÃO  " + M.pontos.toLocaleString("pt-BR"), CX, 135, "bold 10px system-ui, sans-serif", "#e8b23a"); } else {
-  textoCentral("RECORDE 1X  " + base.toLocaleString("pt-BR") + " / " + SCORE_MAX_1X.toLocaleString("pt-BR") + "  ·  " + pct.toFixed(1).replace(".", ",") + "%", CX, 121, "bold 10px system-ui, sans-serif", "#cbbfa9");
-  textoCentral("PONTUAÇÃO EXTRA  +" + extra.toLocaleString("pt-BR"), CX, 135, "bold 10px system-ui, sans-serif", "#e8b23a"); }
+    textoCentral("RECORDE INFINITO  " + M.partes.toLocaleString("pt-BR") + " partes  ·  " + mm(M.tempo), CX, 133, "9px system-ui, sans-serif", "#b5a891");
+    textoCentral("PONTUAÇÃO  " + M.pontos.toLocaleString("pt-BR"), CX, 146, "9px system-ui, sans-serif", "#c29a48"); } else {
+  textoCentral("RECORDE 1X  " + base.toLocaleString("pt-BR") + " / " + SCORE_MAX_1X.toLocaleString("pt-BR") + "  ·  " + pct.toFixed(1).replace(".", ",") + "%", CX, 133, "9px system-ui, sans-serif", "#b5a891");
+  textoCentral("PONTUAÇÃO EXTRA  +" + extra.toLocaleString("pt-BR"), CX, 146, "9px system-ui, sans-serif", "#c29a48"); }
+  ctx.restore();
   const dragTrancado = !dragaoLiberado(dragaoSel), temFiltro = false;   // ctx.filter é lento no Chrome (PC e Android) e o Safari ignora: o escurecimento vem só do gradiente abaixo
   ctx.save(); if (dragTrancado && temFiltro) ctx.filter = "brightness(0.55) saturate(0.55)";   // adormecido: apagadinho (escuro e sem muita cor)
   desenharDragaoLobby();
@@ -3466,17 +3563,26 @@ function desenharLobby() {
   if (dragTrancado && !temFiltro) { const g = ctx.createRadialGradient(CX, 285, 20, CX, 285, 130); g.addColorStop(0, "rgba(10,10,8,0.5)"); g.addColorStop(1, "rgba(10,10,8,0)"); ctx.fillStyle = g; ctx.fillRect(40, 150, 280, 270); }   // navegadores sem ctx.filter: só escurece em volta
   if (dragTrancado) {                               // dragão ainda trancado: escurece, mostra o cadeado e o que falta
     desenharCadeado(CX, 172, 1.2, "#e8b23a");
-    textoCentral("ADORMECIDO", CX, 358, "bold 12px system-ui, sans-serif", "#f2e3c6");
-    textoCentral(DRAGOES[dragaoSel].id === "branco" ? "Derrote o Dragão de Jade no Nanquim para acordá-lo" : "Derrote o Dragão de Fogo no Nanquim para acordá-lo", CX, 374, "bold 9px system-ui, sans-serif", "#cbbfa9");
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 4;   // o aviso fica ACIMA do dragão (entre o cadeado e o topo da espiral), sem cobrir o corpo dele; a sombra mantém a leitura sobre o fundo
+    textoCentral("ADORMECIDO", CX, 203, "bold 12px system-ui, sans-serif", "#f2e3c6");
+    textoCentral(DRAGOES[dragaoSel].id === "branco" ? "Derrote o Dragão de Jade no Nanquim para acordá-lo" : "Derrote o Dragão de Fogo no Nanquim para acordá-lo", CX, 216, "bold 9px system-ui, sans-serif", "#cbbfa9");
+    ctx.restore();
   }
-  textoCentral(DRAGOES[dragaoSel].nome.toUpperCase() + "  ·  " + (dragaoSel + 1) + "/" + DRAGOES.length, CX, 395, "bold 11px system-ui, sans-serif", "#f2e3c6");
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.9)"; ctx.shadowBlur = 4;
+  textoCentral(DRAGOES[dragaoSel].nome.toUpperCase(), CX, 358, "bold 11px system-ui, sans-serif", "#f2e3c6");
+  ctx.restore();
+  if (!(movAnim && movAnim.clima && lobbyInicioLivre())) desenharSeletorDragao();   // durante a troca, ele é desenhado por cima (veja movDepois)
   { const r = BOTAO_DIFIC, d = D();
-    pressao("dific", r.x, r.y, r.w, r.h);
-    ctx.fillStyle = "#211b16"; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    const apertado = toqueLobby("dific", r);
+    caixaRedonda(r.x, r.y, r.w, r.h, r.h / 2);
+    ctx.fillStyle = "rgba(16,12,10,.45)"; ctx.fill();
+    ctx.strokeStyle = corDragao();
+    if (apertado) { ctx.globalAlpha = 0.35; ctx.lineWidth = 6; ctx.stroke(); ctx.globalAlpha = 1; }
+    ctx.lineWidth = 1.2; ctx.stroke();
     desenharGota(r.x + 22, r.y + 17, dificSel, 0.85);   // a dificuldade aparece só pela gota que enche; o nome fica na cor do resto do lobby
     textoCentral(d.nome.toUpperCase() + (infinito ? "  ·  ∞" : ""), CX + 14, r.y + 21, "bold 14px system-ui, sans-serif", "#f2e3c6");
     textoCentral("▾", r.x + r.w - 18, r.y + 21, "bold 14px system-ui, sans-serif", "#e8b23a");
-    if (dificPendentes().length) { ctx.fillStyle = "#e8b23a"; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 260); ctx.beginPath(); ctx.arc(r.x + r.w - 4, r.y + 4, 4.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }   // há dificuldade nova: toque para ver
+    if (dificPendentes().length) { ctx.fillStyle = "#e8b23a"; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 260); ctx.beginPath(); ctx.arc(r.x + r.w - 8, r.y + 3, 4.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }   // há dificuldade nova: toque para ver
     ctx.restore(); }
   pressao("batalhar", 72, 485, 215, 72);
   desenharBotaoBatalha(dragTrancado);
@@ -4749,6 +4855,9 @@ function movDepois() {                              // roda DEPOIS de desenhar: 
       }
       if (m.clima && movAnim) { nuvensTroca(m, u); climaTroca(m, u); }   // nuvens primeiro; brasas/névoa surgem quando elas abrem
     }
+  }
+  if (m && m.clima && lobbyInicioLivre()) {          // carrossel por cima do quadro antigo e das nuvens, para o deslizamento aparecer
+    const k = cv.width / W; ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0); desenharSeletorDragao(); ctx.restore();
   }
   desenharVoos(agora);
 }
