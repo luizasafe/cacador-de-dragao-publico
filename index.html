@@ -90,9 +90,10 @@
 
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.85.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.85.1";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.85.1", itens: ["Carrossel de dragões: símbolos um pouco mais juntos."] },
   { versao: "1.85.0", itens: ["Carrossel de dragões: os símbolos ficaram mais espaçados, com o escolhido no centro.", "Barra de baixo nova: fundo escuro translúcido, ícones de traço fino e só a aba aberta acesa em dourado."] },
   { versao: "1.84.0", itens: ["LOBBY 2.0: a janela de DIFICULDADE ficou mais leve, no mesmo estilo do lobby: sem as caixas marrons, com cantos arredondados, contorno fino e a cor e o brilho do dragão escolhido nos detalhes. As opções, as gotas, o Infinito e os bloqueios continuam iguais.", "Dragão adormecido: o aviso ADORMECIDO e a dica de como acordá-lo subiram para cima do dragão e não cobrem mais o corpo dele."] },
   { versao: "1.83.0", itens: ["Carrossel de dragões: símbolos mais próximos, deslizando juntos na troca."] },
@@ -2707,7 +2708,7 @@ function desenharNavegacao() {
     ctx.restore();                                         // fecha o grupo aberto por pressao
   });
 }
-const iconeDragao = i => { const d = i - dragaoSel; return { x: CX + (d === 0 ? -22 : d > 0 ? 36 : -80), y: 362, w: 44, h: 44 }; };   // área de toque: 44x44 em volta de cada círculo (vizinhos a 58 px do centro)
+const iconeDragao = i => { const d = i - dragaoSel; return { x: CX + (d === 0 ? -22 : d > 0 ? 22 : -66), y: 362, w: 44, h: 44 }; };   // área de toque: 44x44 em volta de cada círculo (vizinhos a 42 px do centro; a área deles cresce para fora, sem tomar a do centro)
 const BOTAO_DIFIC = { x: 75, y: 408, w: 210, h: 32 };                                                      // abre a janela de escolha da dificuldade
 function passarDragao(d) { dragaoSel = (dragaoSel + d + DRAGOES.length) % DRAGOES.length; guardar("dragaoSel", dragaoSel); while (dificSel > 0 && !dificLiberada(dificSel)) dificSel--; guardar("dificSel", dificSel); som("carta"); }   // se a dificuldade escolhida está trancada neste dragão (o Celestial tem progressão própria), desce para a maior liberada
 // Dragão do lobby: ele "anda" pelo meio da tela, sem rota fixa. A cabeça vai até destinos sorteados (vira um pouco para um lado, depois para o outro)
@@ -3520,7 +3521,7 @@ function desenharSeletorDragao() {                 // carrossel: o escolhido no 
     const d = i - pos, ad = Math.abs(d);
     if (ad >= 2) return;                            // fora das três posições
     const sel = i === dragaoSel, livre = dragaoLiberado(i), apertado = toqueLobby("icone" + i, iconeDragao(i));
-    const x = CX + d * 58, y = 384, raio = 16 * (1 - 0.4 * Math.min(1, ad));   // vizinho = 60% do tamanho
+    const x = CX + d * 42, y = 384, raio = 16 * (1 - 0.4 * Math.min(1, ad));   // vizinho = 60% do tamanho
     ctx.globalAlpha = apertado ? 1 : ad <= 1 ? 1 - 0.6 * ad : 0.4 * (2 - ad);
     ctx.beginPath(); ctx.arc(x, y, raio, 0, 7);
     ctx.fillStyle = movAnim ? "#100c0a" : "rgba(16,12,10,.6)"; ctx.fill();   // opaco durante a troca: não deixa o quadro antigo aparecer por baixo
