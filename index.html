@@ -90,9 +90,12 @@
 
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.86.3";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.87.2";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.87.2", itens: ["Troca entre Início, Arsenal, Heróis e Perfil: corrigido o corte no alto da tela durante a animação. Agora só o título fica parado e tudo abaixo dele desliza inteiro."] },
+  { versao: "1.87.1", itens: ["Heróis: a troca de herói ficou fluida. Os medalhões agora mudam na hora, com um pulinho, e só o conteúdo abaixo deles desliza, sem cortes nem imagem dupla no meio da animação."] },
+  { versao: "1.87.0", itens: ["HERÓIS 2.0: cada herói agora tem a sua própria cor, que muda o brilho do fundo, o contorno das armas e o botão. A Tinta é violeta e a Rainha do Sol é dourada.", "Gotas de tinta sobem atrás do Espírito da Tinta; brasas e raios de luz giram atrás da Rainha do Sol.", "Sem as setas: três medalhões no topo para trocar de herói (o ponto dourado marca o que está em uso). Também dá para deslizar o dedo sobre o brasão.", "Nome em dois níveis, uma fala de cada herói e a habilidade (Pincelada ou Esplendor) à mostra."] },
   { versao: "1.86.3", itens: ["HERÓIS no estilo Lobby 2.0: fundo com brilho suave na cor do dragão, setas e botão USAR em pílula, espaços de arma com cantos arredondados e contorno fino, cadeado desenhado e a versão saiu de baixo do título. Nada muda nos heróis nem no seu progresso."] },
   { versao: "1.86.2", itens: ["Arsenal mais amplo: sem a versão embaixo do título e sem a linha de dica, o deck subiu e a COLEÇÃO ganhou um painel maior, com mais cartas à vista. As mensagens de trocar carta aparecem agora logo abaixo das abas de deck."] },
   { versao: "1.86.1", itens: ["Arsenal: a COLEÇÃO agora fica dentro de um painel com contorno, com o título no topo e as cartas sumindo suavemente nas bordas, sem cortes secos.", "No computador, dá para rolar a coleção com a roda do mouse."] },
@@ -292,9 +295,12 @@ const corDe = a => a.t >= 0 ? TIERS[a.t].cor : "#ffffff";
 // hab = habilidade do botão redondo: "pincelada" (padrão) ou "nova" (Esplendor); selo = desenho opcional embaixo do herói (senão vale a mancha de tinta);
 // nivel = nível do jogador necessário para usar; emBreve = espaço reservado para um herói que ainda não foi criado (não dá para escolher).
 const HEROIS = [
-  { id: "tinta", nome: "Espírito da Tinta", desc: "Tinta viva guiada por um pincel dourado", nivel: 1, armas: ["Tinta", "Respingos", "Traço"], nivelArmas: [1, 20, 35], hab: "pincelada", desenhar: () => desenharHeroiTinta() },
-  { id: "sol", nome: "Espírito da Rainha do Sol", desc: "Rainha de luz que incendeia tudo o que toca", nivel: 10, armas: ["Centelha Solar", "Fagulhas", "Corona"], nivelArmas: [1, 25, 40], hab: "nova", desenhar: () => desenharHeroiSol(), retrato: () => desenharRetratoSol(), selo: () => desenharSeloSol() },
-  { id: "vaga3", nome: "???", desc: "Um novo espírito está adormecido", nivel: 20, emBreve: true }
+  { id: "tinta", nome: "Espírito da Tinta", desc: "Tinta viva guiada por um pincel dourado", nivel: 1, armas: ["Tinta", "Respingos", "Traço"], nivelArmas: [1, 20, 35], hab: "pincelada", desenhar: () => desenharHeroiTinta(),
+    nomeAlto: "ESPÍRITO DA", nomeGrande: "TINTA", fala: "Cada traço meu é um golpe.", habNome: "PINCELADA", habTxt: () => "prende o dragão por " + SKILL.congela + " s · " + SKILL.cargas + " usos",
+    tema: { acento: "#a98bff", claro: "#e6dcff", luz: "150,120,255", botao: "#5a3fb0" } },
+  { id: "sol", nome: "Espírito da Rainha do Sol", desc: "Rainha de luz que incendeia tudo o que toca", nivel: 10, armas: ["Centelha Solar", "Fagulhas", "Corona"], nivelArmas: [1, 25, 40], hab: "nova", nomeAlto: "ESPÍRITO DA", nomeGrande: "RAINHA DO SOL", fala: "Onde eu toco, a luz queima.", habNome: "ESPLENDOR", habTxt: () => "ofusca o dragão por " + String(NOVA.ofusca).replace(".", ",") + " s e queima · " + NOVA.cargas + " usos",
+    tema: { acento: "#ffb03a", claro: "#fff0b8", luz: "255,170,50", botao: "#b4551a" }, desenhar: () => desenharHeroiSol(), retrato: () => desenharRetratoSol(), selo: () => desenharSeloSol() },
+  { id: "vaga3", nome: "???", desc: "Um novo espírito está adormecido", nivel: 20, emBreve: true, nomeAlto: "UM NOVO ESPÍRITO", nomeGrande: "???", fala: "Adormecido… por enquanto.", habNome: "HABILIDADE", habTxt: () => "ainda desconhecida", tema: { acento: "#8c8070", claro: "#cbbfa9", luz: "140,128,112", botao: "#3a3128" } }
 ];
 let heroiSel = 0;                                  // índice do herói escolhido em HEROIS
 let armaEscolhida = {};                            // arma inicial escolhida de cada herói: { id do herói: nome da arma }
@@ -651,9 +657,9 @@ const SCORE_MAX_1X = N_PARTES * 100 + 500; // partes destruídas + bônus por vi
 let tela = "lobby", menuArmas = false, menuPerfil = false, menuHerois = false, cartaDetalhe = null, creditosAbertos = false, instalarAberto = false;
 // Aba Heróis: o desenho e o toque usam as mesmas medidas.
 const BOTAO_HEROI = { x: 14, y: 476, w: 92, h: 98 };                // área na tela inicial (herói + nome) que abre a aba Heróis
-const SETA_ESQ = { x: 14, y: 188, w: 48, h: 64 }, SETA_DIR = { x: 298, y: 188, w: 48, h: 64 };
-const SLOT_ARMA = { x: 20, y: 356, w: 100, h: 104, passo: 110 };     // os três espaços de arma, lado a lado
-const BOTAO_USAR = { x: 60, y: 520, w: 240, h: 44 };
+const MEDALHAO = i => ({ x: CX + (i - 1) * 58 - 22, y: 64, w: 44, h: 44 });   // os três medalhões que trocam de herói (no topo)
+const SLOT_ARMA = { x: 20, y: 382, w: 100, h: 96, passo: 110 };     // os três espaços de arma, lado a lado
+const BOTAO_USAR = { x: 60, y: 524, w: 240, h: 40 };
 let avisoHeroi = "", heroiVisto = 0;               // heroiVisto = herói que está na tela (pode ser diferente do escolhido)
 const slotArma = k => ({ x: SLOT_ARMA.x + k * SLOT_ARMA.passo, y: SLOT_ARMA.y, w: SLOT_ARMA.w, h: SLOT_ARMA.h });
 const migrarArco = cartas => { if (cartas.Arco) { if (!cartas.Tinta) cartas.Tinta = cartas.Arco; delete cartas.Arco; } };   // o Arco virou Tinta: o nível salvo passa para ela
@@ -683,6 +689,7 @@ function escolherHeroi(i) {
 function passarHeroi(direcao) {                   // -1 = anterior, +1 = próximo; o resto da divisão (%) faz a lista dar a volta
   heroiVisto = (heroiVisto + direcao + HEROIS.length) % HEROIS.length; avisoHeroi = "";
 }
+function irParaHeroi(i) { if (i < 0 || i >= HEROIS.length || i === heroiVisto) return; heroiVisto = i; avisoHeroi = ""; som("carta"); }   // medalhão ou deslize: mostra o herói i (a troca anima sozinha)
 function escolherArma(k) {
   const h = HEROIS[heroiVisto];
   if (!heroiLiberado(h)) return;
@@ -860,8 +867,8 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     }
     if (menuHerois) {
       if (p.y >= 578) { irPara(abaTocada(p)); return; }
-      if (dentroDe(p, SETA_ESQ)) passarHeroi(-1);
-      else if (dentroDe(p, SETA_DIR)) passarHeroi(1);
+      const m = [0, 1, 2].find(k => dentroDe(p, MEDALHAO(k)));
+      if (m !== undefined) irParaHeroi(m);
       else if (dentroDe(p, BOTAO_USAR)) escolherHeroi(heroiVisto);
       else { const k = [0, 1, 2].find(k => dentroDe(p, slotArma(k))); if (k !== undefined) escolherArma(k); }
       return;
@@ -3569,7 +3576,19 @@ addEventListener("pointerup", e => {
   if (Math.hypot(p.x - g.x, p.y - g.y) > 12) return;        // o dedo andou: não é um toque
   for (const d of [-1, 1]) if (DRAGOES[dragaoSel + d] && dentroDe(g, iconeDragao(dragaoSel + d))) { iniciarAudio(); trocarVizinho(d); return; }
 });
-addEventListener("pointercancel", () => { gestoDragao = null; });
+addEventListener("pointercancel", () => { gestoDragao = null; gestoHeroi = null; });
+// Heróis: deslizar o dedo para os lados sobre o brasão troca de herói (sem dar a volta: o primeiro e o último são as pontas)
+let gestoHeroi = null;
+const heroisLivre = () => tela === "lobby" && menuHerois && caixa.hidden && !painel && !ajuda && !novidadesAbertas && !conquistasAbertas && !dificAberta;
+addEventListener("pointerdown", e => { const p = posToque(e); gestoHeroi = heroisLivre() && p.y >= 120 && p.y <= 340 ? p : null; });
+addEventListener("pointermove", e => {
+  if (!gestoHeroi) return;
+  const p = posToque(e), dx = p.x - gestoHeroi.x, dy = p.y - gestoHeroi.y;
+  if (Math.abs(dx) < 35 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+  gestoHeroi = null; toqueAtual = null;
+  if (heroisLivre()) irParaHeroi(heroiVisto + (dx < 0 ? 1 : -1));
+});
+addEventListener("pointerup", () => { gestoHeroi = null; });
 function desenharLobby() {
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
   ctx.fillStyle = "#14110f"; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();   // limpa o canvas inteiro em pixels reais: o tremor não deixa mais resto de luz ("lighter") nas bordas
@@ -3591,8 +3610,8 @@ function desenharLobby() {
   if (menuArmas || menuPerfil || menuHerois) {
     ctx.fillStyle = "#14110f"; ctx.fillRect(-20, -20, W + 40, H + 40);
     if (menuArmas || menuHerois) {                     // Lobby 2.0: sem as linhas douradas; só um brilho suave no topo e outro embaixo, na cor do dragão escolhido
-      const cd = corDragao(), g1 = ctx.createRadialGradient(CX, 60, 10, CX, 60, 300); g1.addColorStop(0, corAlfa(cd, 0.16)); g1.addColorStop(1, corAlfa(cd, 0));
-      ctx.fillStyle = g1; ctx.fillRect(-20, -20, W + 40, 420);
+      const cd = menuHerois ? HEROIS[heroiVisto].tema.acento : corDragao(), g1 = ctx.createRadialGradient(CX, menuHerois ? 230 : 60, 10, CX, menuHerois ? 230 : 60, 300); g1.addColorStop(0, corAlfa(cd, 0.16)); g1.addColorStop(1, corAlfa(cd, 0));
+      ctx.fillStyle = g1; ctx.fillRect(-20, -20, W + 40, 620);
       const g2 = ctx.createRadialGradient(CX, 560, 10, CX, 560, 240); g2.addColorStop(0, corAlfa(cd, 0.08)); g2.addColorStop(1, corAlfa(cd, 0));
       ctx.fillStyle = g2; ctx.fillRect(-20, 330, W + 40, 260);
     } else {
@@ -3669,53 +3688,98 @@ function desenharLobby() {
   if (painel) desenharPainel();
   ctx.restore();
 }
+function auraHeroi(h, cx, cy) {                     // detalhe vivo atrás do brasão: tudo calculado de "tempo" (nada guardado); cada herói tem o seu
+  const T = tempo, id = h.id;
+  ctx.save();
+  if (id === "sol") {                               // raios de luz girando bem devagar + brasas subindo
+    ctx.translate(cx, cy); ctx.rotate(T * 0.06);
+    for (let k = 0; k < 12; k++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(-5, -62); ctx.lineTo(5, -62); ctx.lineTo(16, -168); ctx.lineTo(-16, -168); ctx.closePath(); ctx.fillStyle = "rgba(255,190,70," + (0.035 + 0.03 * Math.sin(T * 0.9 + k * 1.7)) + ")"; ctx.fill(); }
+  }
+  ctx.restore(); ctx.save();
+  const N = id === "tinta" ? 18 : id === "sol" ? 22 : 10;
+  for (let j = 0; j < N; j++) {
+    const vel = id === "sol" ? 0.11 : id === "tinta" ? 0.06 : 0.04, u = (T * vel + sorteioFixo(j + 500)) % 1;
+    const x = cx + (sorteioFixo(j + 520) - 0.5) * 230 + Math.sin(T * 0.8 + j * 2.1) * 7, y = cy + 110 - u * 230, a = Math.sin(u * Math.PI);
+    const r = 1 + sorteioFixo(j + 540) * (id === "tinta" ? 3 : 2.2);
+    if (id === "tinta") {                           // gotas de tinta: violeta e brancas, as maiores alongadas
+      ctx.fillStyle = j % 3 ? "rgba(169,139,255," + (a * 0.55) + ")" : "rgba(255,255,255," + (a * 0.35) + ")";
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * (j % 4 ? 1 : 1.7), 0, 0, 7); ctx.fill();
+    } else if (id === "sol") {                      // brasas douradas
+      ctx.fillStyle = "rgba(" + (j % 2 ? "255,200,90" : "255,140,50") + "," + (a * 0.7) + ")"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    } else { ctx.fillStyle = "rgba(190,175,150," + (a * 0.25) + ")"; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 7); ctx.fill(); }   // ???: poeira cinza
+  }
+  ctx.restore();
+}
+function glifoMedalhao(h, cx, cy, r, cor) {         // símbolo pequeno de cada herói, para o medalhão
+  ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = cor; ctx.fillStyle = cor; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (h.id === "tinta") { ctx.beginPath(); ctx.moveTo(0, -r * 0.55); ctx.quadraticCurveTo(r * 0.55, r * 0.05, 0, r * 0.5); ctx.quadraticCurveTo(-r * 0.55, r * 0.05, 0, -r * 0.55); ctx.closePath(); ctx.fill(); }   // gota de tinta
+  else if (h.id === "sol") { ctx.beginPath(); ctx.arc(0, 0, r * 0.26, 0, 7); ctx.fill(); ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42); ctx.lineTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62); } ctx.stroke(); }   // sol com raios
+  else { ctx.font = "bold " + Math.round(r * 1.0) + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("?", 0, r * 0.34); }
+  ctx.restore();
+}
 function desenharSelecaoHeroi() {
-  const h = HEROIS[heroiVisto], livre = heroiLiberado(h);
-  textoCentral(h.nome.toUpperCase(), CX, 106, "bold 19px system-ui, sans-serif", "#e8b23a");
-  textoCentral(h.desc, CX, 125, "11px system-ui, sans-serif", "#cbbfa9");
-  if (h.retrato && !h.emBreve) h.retrato(); else {   // herói com retrato próprio (ilustração grande) ou o desenho normal em tamanho dobrado
-  ctx.save(); ctx.translate(CX, 220); ctx.scale(2, 2); ctx.translate(-CX, -CY);   // herói em tamanho dobrado: o centro dele (CX, CY) vai para (CX, 220)
-  (h.selo || desenharSelo)();
-  if (!h.emBreve) h.desenhar();
-  ctx.restore(); }
-  if (h.emBreve) textoCentral("?", CX, 238, "bold 52px system-ui, sans-serif", "#8c7f6e");
-  const cd = corDragao();
-  [[SETA_ESQ, "‹", "setaE"], [SETA_DIR, "›", "setaD"]].forEach(([r, sinal, id]) => {   // setas em pílula de contorno fino
-    pressao(id, r.x, r.y, r.w, r.h);
-    caixaRedonda(r.x, r.y, r.w, r.h, Math.min(r.w, r.h) / 2); ctx.fillStyle = "rgba(16,12,10,.45)"; ctx.fill(); ctx.strokeStyle = corAlfa(cd, 0.7); ctx.lineWidth = 1.2; ctx.stroke();
-    textoCentral(sinal, r.x + r.w / 2, r.y + 43, "bold 34px system-ui, sans-serif", "#f2e3c6");
+  const h = HEROIS[heroiVisto], livre = heroiLiberado(h), T = h.tema, cd = T.acento, bob = reduzirMov ? 0 : Math.sin(tempo * 1.3) * 2.5;
+  // --- medalhões no topo: trocam de herói (o escolhido fica maior e aceso; o ponto dourado marca o herói em uso) ---
+  HEROIS.forEach((H, i) => {
+    const r = MEDALHAO(i), cx = r.x + r.w / 2, cy = r.y + r.h / 2, sel = i === heroiVisto, lib = heroiLiberado(H), uso = i === heroiSel, TT = H.tema;
+    popSeMudou("medalhao" + i, sel); pressao("medalhao" + i, r.x, r.y, r.w, r.h);
+    ctx.globalAlpha = sel ? 1 : 0.62;
+    ctx.save(); if (sel) { ctx.shadowColor = corAlfa(TT.acento, 0.85); ctx.shadowBlur = 12; }
+    ctx.beginPath(); ctx.arc(cx, cy, sel ? 19 : 16, 0, 7); ctx.fillStyle = "#0b0907"; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, sel ? 19 : 16, 0, 7); ctx.strokeStyle = sel ? TT.acento : corAlfa(TT.acento, 0.55); ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
+    if (lib || H.emBreve) glifoMedalhao(H, cx, cy, sel ? 19 : 16, sel ? TT.claro : TT.acento); else desenharCadeado(cx, cy - 1, 0.7, "#cbbfa9");
+    ctx.globalAlpha = 1;
+    if (uso) { ctx.fillStyle = "#e8b23a"; ctx.beginPath(); ctx.arc(cx, r.y + r.h + 1, 2.4, 0, 7); ctx.fill(); }
     ctx.restore();
   });
-  HEROIS.forEach((_, i) => { const sel = i === heroiVisto, bx = CX + (i - (HEROIS.length - 1) / 2) * 16; ctx.fillStyle = sel ? cd : "rgba(242,227,198,.22)"; ctx.beginPath(); ctx.arc(bx, 310, sel ? 4.5 : 3.5, 0, 7); ctx.fill(); });   // bolinhas: em qual herói você está
-  textoCentral("ARMA INICIAL", CX, 342, "bold 11px system-ui, sans-serif", "#b5a891");
-  ctx.fillStyle = corAlfa(cd, 0.3); ctx.fillRect(20, 338, CX - 64 - 20, 1); ctx.fillRect(CX + 64, 338, W - 20 - (CX + 64), 1);   // fios finos dos lados do título
+  // --- nome em dois níveis e a fala do herói ---
+  const esp = t => [...t].join("\u200A");
+  textoCentral(esp(h.nomeAlto), CX, 132, "bold 10px system-ui, sans-serif", corAlfa(T.claro, 0.8));
+  ctx.fillStyle = corAlfa(cd, 0.35); { const w = ctx.measureText(esp(h.nomeAlto)).width / 2; ctx.fillRect(22, 128, CX - w - 10 - 22, 1); ctx.fillRect(CX + w + 10, 128, W - 22 - (CX + w + 10), 1); }
+  ctx.save(); ctx.shadowColor = corAlfa(cd, 0.8); ctx.shadowBlur = 12;
+  textoCentral(h.nomeGrande, CX, 160, "bold " + (h.nomeGrande.length > 8 ? 26 : 32) + "px system-ui, sans-serif", T.claro);
+  ctx.restore();
+  textoCentral("“" + h.fala + "”", CX, 180, "italic 11px system-ui, sans-serif", "#cbbfa9");
+  // --- brasão (menor, para sobrar espaço) com o detalhe vivo atrás ---
+  const CYB = 258;
+  auraHeroi(h, CX, CYB + bob);
+  if (h.retrato && !h.emBreve) { ctx.save(); ctx.translate(CX, CYB + bob); ctx.scale(0.76, 0.76); ctx.translate(-CX, -218); h.retrato(); ctx.restore(); }
+  else { ctx.save(); ctx.translate(CX, CYB + bob); ctx.scale(1.7, 1.7); ctx.translate(-CX, -CY); (h.selo || desenharSelo)(); if (!h.emBreve) h.desenhar(); ctx.restore(); }
+  if (h.emBreve) textoCentral("?", CX, CYB + 18, "bold 52px system-ui, sans-serif", "#8c7f6e");
+  // --- habilidade ---
+  { const y = 330, hh = 26; pilula(24, y, 312, hh, "rgba(16,12,10,.45)", corAlfa(cd, 0.45), 1);
+    ctx.font = "bold 11px system-ui, sans-serif"; const w1 = ctx.measureText(h.habNome).width; ctx.font = "10px system-ui, sans-serif"; const dt = " · " + h.habTxt(), w2 = ctx.measureText(dt).width, x0 = CX - (w1 + w2) / 2;
+    ctx.textAlign = "left"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = T.claro; ctx.fillText(h.habNome, x0, y + 17);
+    ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(dt, x0 + w1, y + 17); }
+  textoCentral("ARMA INICIAL", CX, 374, "bold 11px system-ui, sans-serif", "#b5a891");
+  ctx.fillStyle = corAlfa(cd, 0.3); ctx.fillRect(20, 370, CX - 64 - 20, 1); ctx.fillRect(CX + 64, 370, W - 20 - (CX + 64), 1);
   for (let k = 0; k < 3; k++) {
     const r = slotArma(k), nome = livre ? h.armas[k] : null, marcada = livre && armaDoHeroi(h) === nome, aberta = livre && armaLiberada(h, k), cx = r.x + r.w / 2;
     popSeMudou("slotArma" + k, marcada);              // trocou a arma inicial: o espaço dá um pulinho
     pressao("slotArma" + k, r.x, r.y, r.w, r.h, aberta);
-    if (marcada) { ctx.save(); ctx.shadowColor = corAlfa(cd, 0.7); ctx.shadowBlur = 10; caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = "#2c2418"; ctx.fill(); ctx.restore(); }
+    if (marcada) { ctx.save(); ctx.shadowColor = corAlfa(cd, 0.75); ctx.shadowBlur = 10; caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = "#211a14"; ctx.fill(); ctx.restore(); }
     else { caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.fillStyle = "#171412"; ctx.fill(); }
-    caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.strokeStyle = marcada ? "#f2e3c6" : "rgba(242,227,198,.22)"; ctx.lineWidth = marcada ? 1.8 : 1; ctx.stroke();
+    caixaRedonda(r.x, r.y, r.w, r.h, 10); ctx.strokeStyle = marcada ? T.claro : "rgba(242,227,198,.22)"; ctx.lineWidth = marcada ? 1.8 : 1; ctx.stroke();
     if (nome) {
       const A = ARMAS[indiceArma(nome)], nv = nivelCarta(A);
       ctx.globalAlpha = aberta ? 1 : 0.28;          // arma bloqueada aparece apagada, para você ver o que vem
-      desenharArmaCarta(A.estilo, cx, r.y + 44, 0.95);
+      desenharArmaCarta(A.estilo, cx, r.y + 38, 0.95);
       ctx.globalAlpha = 1;
-      if (!aberta) desenharCadeado(cx, r.y + 44, 1, "#e8d9bb");
-      textoCentral(A.curto, cx, r.y + (aberta ? 92 : 82), "bold 11px system-ui, sans-serif", aberta ? "#f7ead2" : "#8c7f6e");
-      if (!aberta) textoCentral("NÍVEL " + h.nivelArmas[k], cx, r.y + 96, "bold 10px system-ui, sans-serif", "#e8b23a");
+      if (!aberta) desenharCadeado(cx, r.y + 38, 1, "#e8d9bb");
+      textoCentral(A.curto, cx, r.y + (aberta ? 84 : 74), "bold 11px system-ui, sans-serif", aberta ? "#f7ead2" : "#8c7f6e");
+      if (!aberta) textoCentral("NÍVEL " + h.nivelArmas[k], cx, r.y + 88, "bold 10px system-ui, sans-serif", "#e8b23a");
       if (nv > 0) textoCentral("Nv" + nv, r.x + r.w - 16, r.y + 14, "bold 9px system-ui, sans-serif", "#ffcf55");
-    } else desenharCadeado(cx, r.y + 52, 1, "#8c7f6e");
+    } else desenharCadeado(cx, r.y + 46, 1, "#8c7f6e");
     ctx.restore();
   }
-  textoCentral(livre ? ARMAS[indiceArma(armaDoHeroi(h))].desc : "Armas ainda desconhecidas", CX, 482, "12px system-ui, sans-serif", "#d6c8b1");
-  textoCentral(avisoHeroi, CX, 503, "11px system-ui, sans-serif", "#e8b23a");
+  textoCentral(livre ? ARMAS[indiceArma(armaDoHeroi(h))].desc : "Armas ainda desconhecidas", CX, 497, "12px system-ui, sans-serif", "#d6c8b1");
+  textoCentral(avisoHeroi, CX, 514, "11px system-ui, sans-serif", "#e8b23a");
   const B = BOTAO_USAR, usando = heroiVisto === heroiSel;
   popSeMudou("usarHeroi", usando);
   pressao("usarHeroi", B.x, B.y, B.w, B.h, livre && !usando);
-  if (livre && !usando) pilula(B.x, B.y, B.w, B.h, "rgba(155,61,36,.85)", "#f2c45b", 1.2);   // pode usar: pílula avermelhada com fio dourado
+  if (livre && !usando) pilula(B.x, B.y, B.w, B.h, corAlfa(T.botao, 0.92), T.claro, 1.2);   // pode usar: pílula na cor do herói
   else pilula(B.x, B.y, B.w, B.h, "rgba(16,12,10,.45)", usando ? corAlfa(cd, 0.7) : "rgba(242,227,198,.2)", 1.2);
-  textoCentral(usando ? "✓ HERÓI EM USO" : livre ? "USAR ESTE HERÓI" : "NÍVEL " + h.nivel + " · EM BREVE", CX, B.y + 27, "bold 13px system-ui, sans-serif", livre ? "#fff0d2" : "#a99a83");
+  textoCentral(usando ? "✓ HERÓI EM USO" : livre ? "USAR ESTE HERÓI" : "NÍVEL " + h.nivel + " · EM BREVE", CX, B.y + 25, "bold 13px system-ui, sans-serif", livre ? "#fff0d2" : "#a99a83");
   ctx.restore();
 }
 // Ilustrações próprias em Canvas: cada arma tem silhueta, material e efeitos distintos.
@@ -4701,7 +4765,7 @@ function desenharBala(b) {                         // cada arma tem o seu format
 // Regra de ritmo: a IDA (abrir, avançar) é mais rápida; a VOLTA (fechar, voltar) é mais lenta. Só roda durante a troca e nunca mexe em regra ou atributo.
 // Respeita "reduzir movimento" do aparelho (prefers-reduced-motion): com ele ligado, tudo troca na hora.
 const MOV = { empurra: [230, 330], conteudo: [300, 420], dragao: [360, 480], deck: [220, 220], popup: [160, 260], janelaSaida: 260, janelaMax: 420, voo: 340,   // durações em ms: [ida, volta]
-  deslize: 18, topo: 76, borda: 80, esmaece: 26 };   // deslize/borda/esmaece em px lógicos; topo = faixa do título, que não se move
+  deslize: 18, topo: 76, topoAba: 56, topoHerois: 112, borda: 80, esmaece: 26 };   // deslize/borda/esmaece em px lógicos; topo = faixa do título, que não se move
 const mqMov = matchMedia("(prefers-reduced-motion: reduce)");
 let reduzirMov = mqMov.matches, cursorMouse = null, movCena = null, movAnim = null, movBaseT = performance.now(), movLarg = 0;
 const voos = [];                                    // cartas voando do acervo (ou de outro espaço) até o espaço do deck
@@ -4742,7 +4806,7 @@ function faixaDegrade(c, x, larg, h, de, ate) {      // apaga (destination-out) 
   const g = c.createLinearGradient(x, 0, x + larg, 0); g.addColorStop(0, `rgba(0,0,0,${de})`); g.addColorStop(1, `rgba(0,0,0,${ate})`);
   c.fillStyle = g; c.fillRect(x, 0, larg, h);
 }
-function prepararFaixas(y0, y1, k) {                 // laterais borradas: camB = faixa do miolo desfocada e com a borda esmaecida; camN = a mesma faixa nítida, que some perto das laterais
+function prepararFaixas(y0, y1, k, suaviza = 0) {                 // laterais borradas: camB = faixa do miolo desfocada e com a borda esmaecida; camN = a mesma faixa nítida, que some perto das laterais
   const fw = foto.width, bh = y1 - y0, zona = Math.round(MOV.borda * k), borda = Math.round(MOV.esmaece * k);
   camN.width = camB.width = fw; camN.height = camB.height = bh;
   mini.width = Math.max(1, fw >> 3); mini.height = Math.max(1, bh >> 3);   // 1/8 do tamanho: reduzir e ampliar de volta é um desfoque barato e funciona em qualquer navegador
@@ -4751,6 +4815,10 @@ function prepararFaixas(y0, y1, k) {                 // laterais borradas: camB 
   xB.globalCompositeOperation = "destination-out"; faixaDegrade(xB, 0, borda, bh, 1, 0); faixaDegrade(xB, fw - borda, borda, bh, 0, 1); xB.globalCompositeOperation = "source-over";
   xN.drawImage(foto, 0, y0, fw, bh, 0, 0, fw, bh);
   xN.globalCompositeOperation = "destination-out"; faixaDegrade(xN, 0, zona, bh, 1, 0); faixaDegrade(xN, fw - zona, zona, bh, 0, 1); xN.globalCompositeOperation = "source-over";
+  if (suaviza > 0) [xB, xN].forEach(x => {          // borda de cima esmaecida: sem emenda reta entre o topo ao vivo e a faixa que desliza
+    const f = Math.round(suaviza * k), g = x.createLinearGradient(0, 0, 0, f); g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.globalCompositeOperation = "destination-out"; x.fillStyle = g; x.fillRect(0, 0, fw, f); x.globalCompositeOperation = "source-over";
+  });
 }
 function prepararClima(id) {                        // partículas sorteadas uma vez por troca: brasas (Fogo) ou vaga-lumes na névoa (Jade)
   const ps = [];
@@ -4802,9 +4870,10 @@ function movAntes() {                               // roda ANTES de desenhar: o
   if (foto.width !== cv.width || foto.height !== cv.height) { foto.width = cv.width; foto.height = cv.height; }
   fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, foto.width, foto.height); fctx.drawImage(cv, 0, 0);   // se já havia uma troca rodando, a foto inclui o pedaço dela: sem salto
   const k = cv.width / W;
-  if (tipo === "conteudo" && dir) prepararFaixas(Math.round(MOV.topo * k), Math.round(578 * k), k);   // laterais borradas
+  const topoAnim = c.base === "herois" ? MOV.topoHerois : MOV.topo;   // em Heróis, os medalhões (botões) ficam fora da animação: mudam na hora; só o conteúdo abaixo deles desliza
+  if (tipo === "conteudo" && dir) prepararFaixas(Math.round(topoAnim * k), Math.round(578 * k), k, c.base === "herois" ? 22 : 0);   // laterais borradas
   const dur = tipo === "fantasma" ? MOV.janelaSaida : ((tipo === "conteudo" && clima) ? MOV.dragao : MOV[tipo])[ida ? 0 : 1];
-  movAnim = { t0: agora, dur, tipo, dir, ida, nome, clima, pv };
+  movAnim = { t0: agora, dur, tipo, dir, ida, nome, clima, pv, topo: topoAnim, topoVivo: c.base === "herois" };
 }
 function janelaComeca(ms, saida) {                  // a janela passa a ser desenhada numa camada à parte; o fundo escuro de tela cheia não encolhe junto
   let esc, alfa;
@@ -4847,7 +4916,7 @@ Object.keys(JANELA_DE).forEach(k => {               // envolve cada pop-up: nada
   };
 });
 function empurrar(m, u) {                           // a tela velha sai e a nova entra junto (carrossel); título e barra de baixo ficam parados
-  const k = cv.width / W, y0 = Math.round(MOV.topo * k), y1 = Math.round(578 * k), bh = y1 - y0, Wp = cv.width, fh = foto.height, p = facil(u, m.ida), dir = m.dir;
+  const k = cv.width / W, y0 = Math.round(MOV.topoAba * k), y1 = Math.round(578 * k), bh = y1 - y0, Wp = cv.width, fh = foto.height, p = facil(u, m.ida), dir = m.dir;
   if (novaC.width !== Wp || novaC.height !== bh) { novaC.width = Wp; novaC.height = bh; }
   xNova.setTransform(1, 0, 0, 1, 0, 0); xNova.drawImage(cv, 0, y0, Wp, bh, 0, 0, Wp, bh);   // pega o miolo novo ANTES de mexer no canvas
   const r = Math.round(Wp * p);
@@ -4925,8 +4994,8 @@ function movDepois() {                              // roda DEPOIS de desenhar: 
         ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1 - suaveMov(m.clima ? Math.min(1, Math.max(0, (u - 0.3) / 0.4)) : u);   // com nuvens: o dragão antigo some no meio da travessia
         if (tipo === "deck") { const y = Math.round(138 * k), h = Math.round(170 * k); ctx.drawImage(foto, 0, y, fw, h, 0, y, fw, h); }   // só a grade do deck dissolve; a coleção que rola não "fantasma"
         else if (tipo === "conteudo" && m.dir) {    // título e barra de baixo ficam parados; só o miolo desliza, com as laterais desfocadas
-          const y0 = Math.round(MOV.topo * k), y1 = Math.round(578 * k), dx = Math.round(-m.dir * MOV.deslize * sai * k);
-          ctx.drawImage(foto, 0, 0, fw, y0, 0, 0, fw, y0);
+          const y0 = Math.round((m.topo || MOV.topo) * k), y1 = Math.round(578 * k), dx = Math.round(-m.dir * MOV.deslize * sai * k);
+          if (!m.topoVivo) ctx.drawImage(foto, 0, 0, fw, y0, 0, 0, fw, y0);   // título parado (em Heróis o topo fica ao vivo, com os medalhões já no estado novo)
           ctx.drawImage(camB, dx, y0); ctx.drawImage(camN, dx, y0);
           ctx.drawImage(foto, 0, y1, fw, fh - y1, 0, y1, fw, fh - y1);
         } else ctx.drawImage(foto, 0, 0);
