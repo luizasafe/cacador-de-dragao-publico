@@ -60,7 +60,7 @@
 // 3. O CAMINHO DO DRAGÃO .... DRAGOES, montarCaminho, suavizar, pontoNoCaminho
 // 4. ESTADO ................. reiniciar, fmt
 // 5. CONTROLE ............... ABAS, irPara, aoTocar, apontar
-//      heróis e deck ........ escolherHeroi, passarHeroi, escolherArma, ajustarDeck, trocarDeck, trocarCartaDeck
+//      heróis e deck ........ escolherHeroi, escolherArma, ajustarDeck, trocarDeck, trocarCartaDeck
 //      menu de pausa ........ abrirPainel, botoesPainel, alternarEstat
 //      listas com rolagem ... arrastarNov, inerciaNov, arrastarColecao, inerciaColecao, tocarColecao
 // 6. TIRO, DANO E CARTAS .... atirar, guiar, ferir, explodir, sortearArma, formaSuprema, opcoesMelhoria, montarEscolha
@@ -88,11 +88,76 @@
 // 9. LOOP ................... loop, medirFps, desenharFps, desenharDano
 // (segundo <script>, no fim do arquivo) registro do Service Worker (sw.js)
 
+// ===== GUIA RÁPIDO (para quem for mexer: pessoa ou IA). São só comentários: não mudam nada no jogo. =====
+// O QUE É: jogo de celular (PWA) em UM arquivo. Desenha num <canvas> 2D de 360x640 (W x H), escalado para a tela em ajustar() (variável "escala").
+//   Sem imagens, sem bibliotecas e sem arquivos de som: tudo é desenhado e sintetizado por código. O projeto tem index.html (este), sw.js (cache offline),
+//   manifest.webmanifest e a pasta icons/. Nomes de funções e variáveis são em português.
+//
+// COMO UM QUADRO FUNCIONA (veja loop, no fim do script):
+//   loop(agora) -> atualizar(dt) -> movAntes() -> desenhar() -> movDepois() -> desenharFixosAba() -> desenharOndas() -> desenharAvisoConq() -> fps.
+//   - dt nunca passa de 0,05 s. Em partida (tela === "jogo"), o quadro é dividido em passos de no máximo ~1/60 s, para o dano ser igual em qualquer aparelho.
+//   - desenhar() chama desenharLobby() quando tela === "lobby"; senão desenha a batalha (cenário, dragão, herói, tiros, interface).
+//   - movAntes/movDepois são a camada de animação das trocas de aba e janelas (seção TRANSIÇÕES E ANIMAÇÕES).
+//
+// TELAS E JANELAS: só existem duas telas, tela = "lobby" ou "jogo". O resto são "bandeiras" que ligam janelas por cima:
+//   abas do lobby: irPara(id) liga menuArmas (Arsenal), menuHerois, menuPerfil; "inicio" deixa todas desligadas.
+//   janelas: novidadesAbertas, conquistasAbertas, dificAberta, creditosAbertos, instalarAberto, e a caixa HTML #saveBox (exportar/importar).
+//   na partida: painel (pausa), ajuda, escolha (cartas do baú), seletor (lista de escolha que troca ou descarta: qual arma sai, qual Forma Suprema volta de nível).
+//
+// TOQUE: os eventos pointerdown/move/up (seção 5) chamam aoTocar(e), que decide o que cada toque faz. posToque(e) já devolve coordenadas lógicas (360x640).
+//   As áreas de toque são constantes (BOTAO_DANO, FECHAR_NOVIDADES, LISTA_NOV...) usadas pelo desenho E pelo toque: para mover um botão, mude a constante.
+//
+// A PARTIDA: o estado fica nas variáveis declaradas antes de reiniciar() ("balas, premios, partes, meus, tempo, mortes, pontuacao..."), todas zeradas em reiniciar().
+//   O dragão é a lista "partes" (N_PARTES). Cada parte tem vida, max, viva, d (distância no caminho), x, y e tipo: "normal", "arma" (baú azul) ou "melhoria" (baú dourado).
+//   montarCaminho() gera a curva do dragão; pontoNoCaminho(d) converte distância percorrida em x,y. ferir() e explodir() aplicam o dano (e alimentam o painel de dano).
+//
+// OS DADOS (tabelas que você edita para balancear ou criar coisas):
+//   ARMAS (t: -1 inicial, 0 Básica, 1 Avançada, 2 Mítica, 3 Heróica) | DESBLOQUEIO (nível que libera cada carta) | EVO (os níveis de evolução de cada arma, o 4º é a Forma Suprema)
+//   HEROIS | DRAGOES | DIFICULDADES (ids: "facil" = Aguada, "medio" = Sumi, "dificil" = Nanquim, o jogo original) | MELHORIAS | CONQUISTAS | NOVIDADES
+//   Constantes de balanceamento logo no começo da seção 1: DANO_ARMAS, BAUS, CHANCE_CLASSE, SPRINT, CRIT, CRESCE_TEMPO, CRESCE_VIDA, APERTA (pressão do Infinito)...
+//   NUM só multiplica os números mostrados na tela (vida e dano); não muda o jogo de verdade.
+//
+// SAVES (localStorage; tudo dentro de try/catch, por isso os "catch (e) {}" vazios são de propósito: não tire):
+//   perfilJogador (JSON: nível da conta, XP, níveis das cartas, herói, progresso por modo, conquistas, estatísticas), decks, deckSel, deckArmas,
+//   dragaoSel, dificSel, infinito, modoMira, som, fps, verDano, estatsOcultas, estatsPadrao, ajudaVista, conqVistas e cacador-versao-vista.
+//   NÃO renomeie essas chaves nem reordene ARMAS (os decks guardam o número da arma) nem mude ids de dragões, heróis e dificuldades (entram nas chaves dos recordes, como "jade|medio").
+//   "brancoLib" e "armasHabilitadas" são marcas antigas: o código só apaga a primeira e só lê a segunda, para migrar o deck de versões velhas. Perfis antigos são completados ao abrir (ex.: perfilJogador.cartas e .modos).
+//   Exportar/importar: gerarCodigo() = PREFIXO + base64 de um JSON { v: 2, deck, decks, deckSel, perfil }; lerCodigo() trata o texto como entrada de fora e valida tudo antes de usar.
+//
+// VERSÃO: VERSAO (aqui) e VERSAO_SW (sw.js) devem ser iguais. A cada versão nova: mude os dois e acrescente um bloco no COMEÇO de NOVIDADES.
+//   Quando a versão muda, a janela de Novidades abre sozinha uma vez (CHAVE_VISTA). O sw.js busca o HTML na rede primeiro e só usa o cache se estiver offline.
+//
+// ⚠ NÃO MEXER, MARCA DE AUTORIA: _t, _e, _f, _v, _n e _ok (logo antes de reiniciar()). _t guarda o texto do autor em códigos de letra; _v() confere um hash dele com _e.
+//   Se _t ou _e forem alterados, _ok vira 0, loop() multiplica o tempo por 0 e o jogo CONGELA. _n() também mostra o nome nos Créditos. Para trocar o texto, _e precisa ser recalculado com a conta de _f.
+//
+// ARMADILHAS:
+//   - pressao(...) abre um ctx.save() (para o efeito de aperto do botão): sempre feche com ctx.restore().
+//   - Os cenários de batalha são desenhados UMA vez em canvases fora da tela (fundosBatalha, por criarFundoBatalha) e depois só copiados; o que se mexe fica em desenharAtmosferaBatalha e no desenhar.
+//   - sorteioFixo(n) é um "aleatório" que dá sempre o mesmo valor para o mesmo n: serve para o desenho ficar igual a cada quadro (cenário, estrelas, detalhes).
+//   - Muitos nomes de função terminam em "Lobby" (desenharDragaoLobby...) ou "Batalha": o primeiro é a tela inicial, o segundo é a partida.
+//
+// RECEITAS:
+//   Nova arma: acrescente NO FIM de ARMAS (nunca no meio) -> DESBLOQUEIO[nome] -> EVO[nome] com os 4 níveis. Armas com t >= 0 entram sozinhas no ARMAS_DECK.
+//     Se ela tiver um comportamento novo, ligue uma "bandeira" nova no objeto da arma e trate em atirar (seção 6) e na seção 6B (efeitoAcerto, tickEfeitos).
+//     O campo "estilo" escolhe o desenho do tiro: procure o estilo de uma arma parecida (ex.: "pedra") para ver todos os lugares onde ele aparece.
+//   Novo herói: um bloco em HEROIS (o comentário em cima da lista explica cada campo) + a função que o desenha + as armas iniciais (t: -1) no FIM de ARMAS.
+//   Novo dragão: uma entrada em DRAGOES (o id nunca muda depois), o cenário em criarFundoBatalha(id) e o desenho no lobby. O Celestial ("branco") foi acrescentado com DRAGOES.push: use de modelo.
+//   Nova conquista: um item em CONQUISTAS (g = um dos GRUPOS_CONQ, p() = progresso atual, m = meta).
+
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.89.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.93.4";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.93.4", itens: ["Os botões Dragão Nx e Dano ficam empilhados na coluna da direita, logo abaixo do FPS, para ficarem fáceis de alcançar com o polegar. O painel de Dano abre embaixo do botão."] },
+  { versao: "1.93.3", itens: ["Topo da partida pensado para destros: o botão Dragão Nx foi para a coluna da direita, logo abaixo do FPS, ao alcance do polegar. PONTOS ficou no centro da barra.","As estatísticas ficaram menores e o painel agora tem exatamente o tamanho do texto, sem espaço sobrando."] },
+  { versao: "1.93.2", itens: ["Topo da partida reorganizado numa barra só: engrenagem, Dragão Nx, PONTOS (com a PRESSÃO embaixo no Infinito), Dano e o botão ? ficam alinhados na mesma linha. As estatísticas, quando ligadas, aparecem logo abaixo da barra."] },
+  { versao: "1.93.1", itens: ["As estatísticas do topo da partida (Principal, Partes, Dano, Cadência, Vida, Crítico e outras) agora começam desligadas. Para ligar, abra a engrenagem > OPÇÕES > ESTATÍSTICAS e marque as que quiser. A escolha fica salva."] },
+  { versao: "1.93.0", itens: ["LOBBY 2.0 NA PARTIDA: a interface da batalha ganhou o mesmo visual do lobby. Botões (engrenagem, ?, velocidade, Dano e habilidade) viraram discos e pílulas escuras translúcidas com contorno fino na cor do dragão escolhido, e o texto de status do topo ganhou um painel leve.","Barra de armas com cartas arredondadas: a arma principal acende com brilho na cor da raridade e os espaços vazios são tracejados.","Avisos de Sprint, Rugido e Mergulho com cantos redondos e barra de tempo arredondada.","Tela de escolha de melhoria, confirmação da Forma Suprema, troca de arma, Pausa, painel de Dano, tela de fim, Baú da Rodada e Ajuda no estilo Lobby 2.0 (véu escuro, brilho do dragão, cartas arredondadas, botões em pílula). As regras e o balanceamento não mudaram."] },
+  { versao: "1.92.1", itens: ["Coleção do Arsenal com 5 cartas por fileira (antes eram 6), com as cartas um pouco maiores."] },
+  { versao: "1.92.0", itens: ["As 8 Formas Supremas das Heróicas ganharam efeitos próprios e visuais: Coroa de Anéis (2º círculo de anéis e PULSO SOLAR a cada 4,5 s), Lâmina Eterna (LÂMINA COLOSSO), Apocalipse de Fogo (METEORO REI), Hálito do Dragão Ancião (BAFORADA em 360°), Julgamento de Zeus (raios em corrente e JULGAMENTO em tela cheia), Cataclismo (3 ondas seguidas), Renascimento Eterno (a fênix explode e renasce) e Obra Divina (pincelada em X, tinta dourada que fica na tela).","Clarões de tela cheia e tremidas marcam cada momento especial."] },
+  { versao: "1.91.0", itens: ["As 8 armas Heróicas agora têm 6 níveis (Básicas e Avançadas: 4, Míticas: 5, Heróicas: 6). O 6º é a Forma Suprema, bem mais forte, e continua exigindo a arma Básica ou Avançada ligada a ela.","Os Dez Anéis ganharam evoluções de verdade: mais anéis (até 18), órbita maior e cortes mais frequentes.","Avisos na batalha: quando uma Heróica chega ao nível 5 sem a arma exigida, aparece SUPREMA BLOQUEADA dizendo qual arma pegar; ao pegar a arma, aparece SUPREMA LIBERADA. Na tela de cartas também fica um lembrete com cadeado."] },
+  { versao: "1.90.0", itens: ["FORMA SUPREMA para as 8 armas Heróicas (douradas): Dez Anéis, Lâmina Sagrada, Chuva de Meteoros, Sopro de Dragão, Ira de Zeus, Onda de Choque, Fênix e Pincelada Divina ganharam um 4º nível, a Forma Suprema.","Cada Heróica só libera a Forma Suprema se você tiver na partida uma arma Básica ou Avançada ligada a ela (ex.: Lâmina Sagrada pede a Lança de Caça). Sem essa arma, a carta da Suprema não aparece nos baús. A ligação está na lista SUPREMA_EXIGE e aparece nos detalhes da carta.","Os efeitos da Suprema das Heróicas são uma versão inicial (usam efeitos que já existem) e ainda vão ganhar efeitos próprios."] },
   { versao: "1.89.0", itens: ["DETALHES DA CARTA no estilo Lobby 2.0: véu suave no fundo, painel arredondado e translúcido com contorno na cor do dragão, a carta em destaque com o mesmo acabamento do Arsenal, nome grande com raridade e nível discretos, atributos em linhas leves e o botão em pílula. As regras e os textos continuam iguais."] },
   { versao: "1.88.1", itens: ["Barra de baixo: o fundo agora é contínuo, sem o degrau de dois tons na altura do topo dos ícones."] },
   { versao: "1.88.0", itens: ["PERFIL no estilo Lobby 2.0: fundo com brilho na cor do dragão, cartão do jogador arredondado com barra de XP fina e luminosa, estatísticas em cartões leves, botões EXPORTAR e IMPORTAR em pílula (cor do dragão) e botões menores e discretos para ADICIONAR À TELA INICIAL e CRÉDITOS. Seus dados e o progresso continuam intactos.", "Troca entre abas mais fluida: o título e a versão agora deslizam junto com o resto da tela, sem linha de corte. Só a engrenagem, a estrela e a barra de baixo ficam no lugar."] },
@@ -411,7 +476,14 @@ const EVO = {
     { nome: "Combustão", desc: "+30% de dano e conjura 15% mais rápido.", dano: 0.3, cad: 0.15 },
     { nome: "Meteoro Infernal", desc: "+1 bola de fogo, +50% de dano e explosão 40% maior. A explosão incendeia as partes e solta 4 explosões menores em volta.", n: 1, dano: 0.5, explode: 0.4, incendeia: 1, cacho: 4 }
   ] },
-  "Sopro de Dragão": { desc: "+1 chama por sopro", n: 1 },
+  "Sopro de Dragão": { niveis: [
+    { nome: "Sopro Largo", desc: "+1 chama por sopro.", n: 1 },
+    { nome: "Sopro Ardente", desc: "+1 chama por sopro.", n: 1 },
+    { nome: "Sopro Infernal", desc: "+1 chama por sopro.", n: 1 },
+    { nome: "Chama Viva", desc: "+100% de dano e fura +1 parte.", dano: 1.0, furos: 1 },
+    { nome: "Fogo Eterno", desc: "As chamas incendeiam a parte (queimadura), atira 20% mais rápido e +50% de dano em partes queimando.", mQueima: 1, cad: 0.2, cQueima: 0.5 },
+    { nome: "Hálito do Dragão Ancião", desc: "+4 chamas por sopro, +150% de dano, atira 25% mais rápido e fura +3 partes. A cada 4 sopros, uma BAFORADA solta 36 chamas em todas as direções.", n: 4, dano: 1.5, cad: 0.25, furos: 3, cQueima: 0.5, baforada: 4 }
+  ] },
   "Corrente de Raios": { niveis: [
     { nome: "Alta Voltagem", desc: "+35% de dano e fura +4 partes.", dano: 0.35, furos: 4 },
     { nome: "Sobrecarga", desc: "Atira 20% mais rápido e +20% de chance de crítico.", cad: 0.2, crit: 0.2 },
@@ -419,9 +491,30 @@ const EVO = {
     { nome: "Condutor Perfeito", desc: "+30% de dano, +10% de chance de crítico e fura +3 partes.", dano: 0.3, crit: 0.1, furos: 3 },
     { nome: "Tempestade Eterna", desc: "+1 raio, +50% de dano e fura +6 partes. Os raios rebatem nas bordas da tela e todo acerto crítico explode.", n: 1, dano: 0.5, furos: 6, quica: 1, critBoom: 0.6 }
   ] },
-  "Dez Anéis": { desc: "+30% de dano", dano: 0.3 },
-  "Lâmina Sagrada": { desc: "fura +3 partes", furos: 3 },
-  "Chuva de Meteoros": { desc: "+1 meteoro", n: 1 },
+  "Dez Anéis": { niveis: [
+    { nome: "Anéis Afiados", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Anéis Reluzentes", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Anéis Sagrados", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Anéis Gêmeos", desc: "+2 anéis e +40% de dano.", aneis: 2, dano: 0.4 },
+    { nome: "Órbita Ampliada", desc: "+2 anéis, +50% de dano, giram 30% mais rápido no corte e a órbita fica 25% maior.", aneis: 2, dano: 0.5, toque: 0.3, raioAneis: 0.25 },
+    { nome: "Coroa de Anéis", desc: "+4 anéis, +150% de dano e cortes 60% mais rápidos. Um 2º círculo de 10 anéis gira ao contrário, bem longe do herói, e a cada 4,5 s um PULSO SOLAR varre a tela inteira com 3x o dano.", aneis: 4, dano: 1.5, toque: 0.6, raioAneis: 0.2, larg: 1, coroa: 1 }
+  ] },
+  "Lâmina Sagrada": { niveis: [
+    { nome: "Lâmina Longa", desc: "Fura +3 partes.", furos: 3 },
+    { nome: "Lâmina Radiante", desc: "Fura +3 partes.", furos: 3 },
+    { nome: "Lâmina Divina", desc: "Fura +3 partes.", furos: 3 },
+    { nome: "Fio Celestial", desc: "+40% de dano e atira 15% mais rápido.", dano: 0.4, cad: 0.15 },
+    { nome: "Lâmina Gêmea", desc: "Atira +1 lâmina, +30% de dano e +10% de chance de crítico.", n: 1, dano: 0.3, crit: 0.1 },
+    { nome: "Lâmina Eterna", desc: "+1 lâmina, +80% de dano e fura +6 partes. A onda rebate nas bordas por 2 segundos e todo crítico explode. A cada 3 disparos sai a LÂMINA COLOSSO: 4x o dano, fura o dragão inteiro e também rebate nas bordas.", n: 1, dano: 0.8, furos: 6, larg: 4, quica: 1, renova: 1, critBoom: 0.8, colosso: 3 }
+  ] },
+  "Chuva de Meteoros": { niveis: [
+    { nome: "Mais Rochas", desc: "+1 meteoro.", n: 1 },
+    { nome: "Chuva Pesada", desc: "+1 meteoro.", n: 1 },
+    { nome: "Dilúvio de Fogo", desc: "+1 meteoro.", n: 1 },
+    { nome: "Impacto Maior", desc: "Explosão 30% maior e +40% de dano.", explode: 0.3, dano: 0.4 },
+    { nome: "Meteoros Ardentes", desc: "A explosão incendeia as partes (queimadura) e atira 15% mais rápido.", incendeia: 1, cad: 0.15 },
+    { nome: "Apocalipse de Fogo", desc: "+2 meteoros, +80% de dano, atira 20% mais rápido e explosão 50% maior. Cada explosão solta 5 explosões menores. A cada 3 chuvas cai o METEORO REI: 3x o dano, explosão enorme e a tela treme.", n: 2, dano: 0.8, cad: 0.2, explode: 0.5, cacho: 5, rei: 3 }
+  ] },
   "Chakram de Hélios": { niveis: [
     { nome: "Borda Incandescente", desc: "Acerta +4 partes e incendeia os alvos (queimadura).", furos: 4, mQueima: 1 },
     { nome: "Órbita Solar", desc: "+35% de dano e atira 20% mais rápido.", dano: 0.35, cad: 0.2 },
@@ -436,7 +529,14 @@ const EVO = {
     { nome: "Pacto Espectral", desc: "+30% de dano, +10% de chance de crítico e fura +1 parte.", dano: 0.3, crit: 0.1, furos: 1 },
     { nome: "Legião Espectral", desc: "+2 espíritos, +40% de dano e fura +2 partes. Cada acerto congela as partes vizinhas, e parte congelada que morre se estilhaça em explosão.", n: 2, dano: 0.4, furos: 2, almas: 1, geloRaio: 1 }
   ] },
-  "Ira de Zeus": { desc: "+1 raio por trovoada", n: 1 },
+  "Ira de Zeus": { niveis: [
+    { nome: "Trovoada Forte", desc: "+1 raio por trovoada.", n: 1 },
+    { nome: "Tormenta Divina", desc: "+1 raio por trovoada.", n: 1 },
+    { nome: "Fúria do Olimpo", desc: "+1 raio por trovoada.", n: 1 },
+    { nome: "Raio Veloz", desc: "+40% de dano e trovoadas 15% mais rápidas.", dano: 0.4, cad: 0.15 },
+    { nome: "Eletrocussão", desc: "+1 raio por trovoada e +40% de dano.", n: 1, dano: 0.4 },
+    { nome: "Julgamento de Zeus", desc: "+4 raios por trovoada, +100% de dano e trovoadas 25% mais rápidas. Cada raio salta para mais 3 partes. A cada 4 trovoadas vem o JULGAMENTO: um clarão divino fere todas as partes da tela.", n: 4, dano: 1.0, cad: 0.25, cadeia: 3, julga: 4 }
+  ] },
   "Bumerangue": { niveis: [
     { nome: "Bumerangue Pesado", desc: "+50% de dano e fura +1 parte em cada viagem.", dano: 0.5, furos: 1 },
     { nome: "Bumerangue Gélido", desc: "Marca a parte com gelo e atira +1 bumerangue.", mGelo: 1, n: 1 },
@@ -488,10 +588,49 @@ const EVO = {
     { nome: "Núcleo Estelar", desc: "+30% de dano, feixe mais largo e +30% de dano em partes queimando.", dano: 0.3, larg: 2, cQueima: 0.3 },
     { nome: "Coroa Solar", desc: "+50% de dano, feixe bem mais largo e queima 20% mais rápido. Dois feixes extras saem em leque ao lado do principal e todos causam +50% de dano em partes queimando.", dano: 0.5, larg: 4, cad: 0.2, feixes: 1, cQueima: 0.5 }
   ] },
-  "Onda de Choque": { desc: "+30% de dano", dano: 0.3 },
-  "Fênix": { desc: "+1 fênix (voa no sentido oposto)", n: 1 },
-  "Pincelada Divina": { desc: "+30% de dano", dano: 0.3 }
+  "Onda de Choque": { niveis: [
+    { nome: "Onda Forte", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Onda Brutal", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Onda Sísmica", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Onda Veloz", desc: "+30% de dano e ondas 20% mais rápidas.", dano: 0.3, cad: 0.2 },
+    { nome: "Abalo Sísmico", desc: "+50% de dano e ondas 15% mais rápidas.", dano: 0.5, cad: 0.15 },
+    { nome: "Cataclismo", desc: "+120% de dano e ondas 30% mais rápidas. Cada disparo solta 3 ondas em sequência (a última é maior e causa 1,5x o dano) e o dragão recua o dobro.", dano: 1.2, cad: 0.3, ondas: 2, empurra: 1 }
+  ] },
+  "Fênix": { niveis: [
+    { nome: "Fênix Gêmea", desc: "+1 fênix (voa no sentido oposto).", n: 1 },
+    { nome: "Bando de Fênix", desc: "+1 fênix (voa no sentido oposto).", n: 1 },
+    { nome: "Revoada", desc: "+1 fênix (voa no sentido oposto).", n: 1 },
+    { nome: "Chama Viva", desc: "+40% de dano e fênix 15% mais frequentes.", dano: 0.4, cad: 0.15 },
+    { nome: "Brasa Eterna", desc: "+1 fênix e +40% de dano.", n: 1, dano: 0.4 },
+    { nome: "Renascimento Eterno", desc: "+1 fênix, +100% de dano e fênix 30% mais frequentes. No fim do voo a fênix EXPLODE (2,5x o dano) e RENASCE uma vez. O rastro de fogo dura o dobro.", n: 1, dano: 1.0, cad: 0.3, renasce: 1 }
+  ] },
+  "Pincelada Divina": { niveis: [
+    { nome: "Traço Dourado", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Traço Divino", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Traço Celestial", desc: "+30% de dano.", dano: 0.3 },
+    { nome: "Traço Veloz", desc: "+30% de dano e pinceladas 20% mais rápidas.", dano: 0.3, cad: 0.2 },
+    { nome: "Traço Sagrado", desc: "+50% de dano e pinceladas 15% mais rápidas.", dano: 0.5, cad: 0.15 },
+    { nome: "Obra Divina", desc: "+120% de dano e pinceladas 30% mais rápidas. Cada pincelada vira um X, e a tinta dourada fica 3 segundos na tela ferindo tudo o que passa por ela.", dano: 1.2, cad: 0.3, cruz: 1, fica: 3 }
+  ] }
 };
+// FORMA SUPREMA DAS HERÓICAS: cada Heróica (dourada) tem 6 níveis; o 6º (a Forma Suprema) só libera se, NESTA partida, você tiver uma das armas Básicas/Avançadas listadas abaixo.
+// Sem a arma exigida, a carta da Suprema simplesmente não aparece nos baús de melhoria. Para testar outra ligação, é só trocar os nomes (têm que ser nomes exatos de ARMAS);
+// pode listar mais de uma arma por heróica: basta ter UMA delas. Heróica que não estiver na lista libera a Suprema sem exigir nada.
+const SUPREMA_EXIGE = {
+  "Dez Anéis": ["Bumerangue"],
+  "Lâmina Sagrada": ["Lança de Caça"],
+  "Chuva de Meteoros": ["Funda de Pedras"],
+  "Sopro de Dragão": ["Lança de Gelo"],
+  "Ira de Zeus": ["Flecha Dividida"],
+  "Onda de Choque": ["Minas de Tinta"],
+  "Fênix": ["Dardos Venenosos"],
+  "Pincelada Divina": ["Balista"]
+};
+const clarao = (rgb, a, t) => efeitos.push({ flash: true, rgb, a, t, t0: t, x: 0, y: 0, r: 0 });   // clarão de tela cheia que some (as Formas Supremas das Heróicas usam)
+const textoSup = (txt, cor) => textos.push({ x: CX, y: 262, txt, t: 1.3, grande: true, crit: false, cor, tam: 18 });
+const supremasBloqueadas = () => meus.map(i => ARMAS[i]).filter(A => SUPREMA_EXIGE[A.nome] && temSuprema(A) && (nivArma[A.nome] || 0) === maxNiv(A) - 1 && !supremaLiberada(A));   // Heróicas que já estão a 1 nível da Suprema mas ainda não têm a arma exigida
+const avisoSup = (txt, sub, cor) => { textos.push({ x: CX, y: 210, txt, t: 2.6, grande: true, crit: false, cor, tam: 22 }); textos.push({ x: CX, y: 238, txt: sub, t: 2.6, grande: false, crit: false, cor: "#fff0b8", tam: 15 }); };
+const supremaLiberada = A => { const req = SUPREMA_EXIGE[A.nome]; return !req || req.some(n => meus.some(i => ARMAS[i].nome === n)); };   // tem alguma das armas exigidas agora?
 const evo = (A, k) => {                            // efeito total k da arma A
   const E = EVO[A.nome], n = nivArma[A.nome] || 0;
   if (!n) return 0;
@@ -499,8 +638,8 @@ const evo = (A, k) => {                            // efeito total k da arma A
   let s = 0; for (let i = 0; i < n; i++) s += E.niveis[i][k] || 0;   // formato novo: soma os níveis já pegos
   return s;
 };
-const maxNiv = A => EVO[A.nome].niveis ? EVO[A.nome].niveis.length : MAX_NIV_ARMA;   // níveis de evolução da arma: 4 nas armas do herói, Básicas e Avançadas (o 4º é a Forma Suprema), 5 nas Míticas (o 5º é a Suprema) e 3 nas outras
-const temSuprema = A => !!(EVO[A.nome] && EVO[A.nome].niveis && EVO[A.nome].niveis.length >= 4);   // só quem tem 4 níveis tem Forma Suprema (Básicas, Avançadas, Míticas e as armas dos heróis)
+const maxNiv = A => EVO[A.nome].niveis ? EVO[A.nome].niveis.length : MAX_NIV_ARMA;   // níveis de evolução da arma: 4 nas armas do herói, Básicas e Avançadas (o 4º é a Forma Suprema), 5 nas Míticas (o 5º é a Suprema) e 6 nas Heróicas (o 6º é a Suprema)
+const temSuprema = A => !!(EVO[A.nome] && EVO[A.nome].niveis && EVO[A.nome].niveis.length >= 4);   // só quem tem 4 níveis tem Forma Suprema (Básicas, Avançadas, Heróicas, Míticas e as armas dos heróis)
 const supDe = A => temSuprema(A) && (nivArma[A.nome] || 0) >= EVO[A.nome].niveis.length;   // a arma já está na Forma Suprema?
 const cadEvo = A => EVO[A.nome].niveis ? Math.max(0.25, 1 - evo(A, "cad")) : Math.pow(1 - (EVO[A.nome].cad || 0), nivArma[A.nome] || 0);   // multiplicador do tempo entre tiros
 // Melhorias: cada uma tem um nome, uma descrição e uma função que muda o estado do jogo
@@ -601,7 +740,9 @@ let danoAberto = null; // arma cujos efeitos estão abertos no painel (toque na 
 const ROTULO_DANO = { veneno: "veneno", fogo: "queimadura", nuvem: "nuvem", buraco: "puxão", onda: "onda", pincel: "pincelada", solar: "raio", tinta: "explosão", gelo: "estilhaço" };   // nome do efeito no painel, a partir do "modo" do ferir()
 let verDano = false;  // painel de dano aberto? (a escolha fica salva no aparelho)
 try { verDano = localStorage.getItem("verDano") === "1"; } catch (e) {}
-const BOTAO_DANO = { x: 282, y: 76, w: 70, h: 28 };   // botão "Dano", no canto direito, na mesma altura do botão de velocidade; o desenho e o toque usam esta mesma área
+// Topo da partida (para destros): barra com engrenagem | PONTOS (centro) | ?  e, na coluna da direita, o FPS e logo abaixo os botões de velocidade e Dano (ao alcance do polegar direito)
+const BOTAO_VEL = { x: 284, y: 61, w: 68, h: 28 };   // botão de velocidade do dragão (1x, 2x, 3x, 5x, 7x)
+const BOTAO_DANO = { x: 284, y: 95, w: 68, h: 28 };  // botão "Dano", logo abaixo do botão de velocidade (mesma coluna, fácil de alcançar); o desenho e o toque usam esta mesma área
 let supremas = [], seletor = null, slotsDados = 0, partidaEst = { crit: 0, suprema: 0, pincel: 0, vel: 99 }, estatSomada = false, checkConqT = 0;   // partidaEst = contadores desta partida (conquistas); estatSomada = já foram somados ao perfil no fim   // Formas Supremas atuais (nomes das armas), tela de escolha "qual sai" e quantos espaços extras já foram anunciados
 let mer = { est: 0, t: 0, prox: 30, sub: 0, rompe: 0, hx: 0, hy: 0 };   // Mergulho do Jade (est: 0 nada, 1 marolas/aviso, 2 submerso, 3 ofegante; sub = 0..1 quanto está debaixo da água; rompe = tempo da animação da Pincelada)
 let rug = { est: 0, t: 0, prox: 30, hx: 0, hy: 0, raio: 0 }, duplaFeita = false, prepAtual = SPRINT.prep;   // Rugido Celestial do Branco (est: 0 nada, 1 anúncio, 2 onda, 3 vulnerável) e sprint duplo
@@ -659,7 +800,6 @@ const VELS = [1, 2, 3, 5, 7];   // multiplicadores de velocidade do dragão (bot
 const SCORE_MAX_1X = N_PARTES * 100 + 500; // partes destruídas + bônus por vitória, sem pontuação excedente
 let tela = "lobby", menuArmas = false, menuPerfil = false, menuHerois = false, cartaDetalhe = null, creditosAbertos = false, instalarAberto = false;
 // Aba Heróis: o desenho e o toque usam as mesmas medidas.
-const BOTAO_HEROI = { x: 14, y: 476, w: 92, h: 98 };                // área na tela inicial (herói + nome) que abre a aba Heróis
 const MEDALHAO = i => ({ x: CX + (i - 1) * 58 - 22, y: 64, w: 44, h: 44 });   // os três medalhões que trocam de herói (no topo)
 const SLOT_ARMA = { x: 20, y: 382, w: 100, h: 96, passo: 110 };     // os três espaços de arma, lado a lado
 const BOTAO_USAR = { x: 60, y: 524, w: 240, h: 40 };
@@ -671,8 +811,7 @@ const ABAS = [{ id: "inicio", nome: "INÍCIO" }, { id: "arsenal", nome: "ARSENAL
 const abaTocada = p => ABAS[Math.max(0, Math.min(ABAS.length - 1, Math.floor(p.x / (W / ABAS.length))))].id;   // posição x do toque -> id da aba
 function irPara(id) {                             // abre uma aba: liga só o menu dela ("inicio" deixa todos desligados)
   menuArmas = id === "arsenal"; menuHerois = id === "herois"; menuPerfil = id === "perfil"; creditosAbertos = false; instalarAberto = false;
-  slotSelecionado = null; cartaPendente = null; aguardandoAlvo = false;
-  if (menuArmas) avisoDeck = "Toque em uma carta para ver seus detalhes.";
+  cartaPendente = null; aguardandoAlvo = false;
   if (menuHerois) { heroiVisto = heroiSel; avisoHeroi = ""; }
 }
 const dentroDe = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;   // o ponto p está dentro do retângulo r?
@@ -688,9 +827,6 @@ function escolherHeroi(i) {
   if (!heroiLiberado(h)) { avisoHeroi = h.emBreve ? "Este herói ainda está sendo criado." : "Chegue ao nível " + h.nivel + " para liberar."; return; }
   heroiSel = i; perfilJogador.heroi = h.id; salvarPerfil();
   avisoHeroi = h.nome + " escolhido!"; som("carta");
-}
-function passarHeroi(direcao) {                   // -1 = anterior, +1 = próximo; o resto da divisão (%) faz a lista dar a volta
-  heroiVisto = (heroiVisto + direcao + HEROIS.length) % HEROIS.length; avisoHeroi = "";
 }
 function irParaHeroi(i) { if (i < 0 || i >= HEROIS.length || i === heroiVisto) return; heroiVisto = i; avisoHeroi = ""; som("carta"); }   // medalhão ou deslize: mostra o herói i (a troca anima sozinha)
 function escolherArma(k) {
@@ -743,11 +879,11 @@ function garantirDeckLiberado() {                              // roda o ajuste 
 }
 // Medidas da grade da coleção: o desenho e o toque usam estas mesmas medidas, então nunca ficam fora de sincronia
 let scrollColecao = 0, velColecao = 0, arrasto = null;                          // rolagem da coleção (em px) e o arrasto em andamento: { x, y (onde o dedo tocou), rolagem0, moveu }
-const COLECAO = { colunas: 6, x0: 6, passoX: 58, larg: 54, y0: 300, passoY: 108, alt: 72 };
+const COLECAO = { colunas: 5, x0: 7, passoX: 70, larg: 66, y0: 300, passoY: 108, alt: 72 };
 const TAMANHO_DECK = 8;
 let decks = [], deckSel = 0;                       // 3 decks (listas de armas); deckSel = o deck escolhido, que é o usado nas partidas. deckArmas é sempre o deck escolhido
 let deckArmas = ARMAS_DECK.filter(i => nivelDe(i) <= 1).slice(0, TAMANHO_DECK);   // deck inicial: as cartas liberadas no nível 1 (as 4 Básicas iniciais)
-let slotSelecionado = null, cartaPendente = null, aguardandoAlvo = false;
+let cartaPendente = null, aguardandoAlvo = false;
 let avisoRapido = null;                          // aviso rápido no topo do Arsenal: { t (raridade), texto, sub, t0 }; a tela também treme
 const DURACAO_AVISO = 2.6;
 function avisarLimiteDeck(t) {
@@ -755,7 +891,6 @@ function avisarLimiteDeck(t) {
   som("negado");
 }
 const idadeAviso = () => avisoRapido ? (performance.now() - avisoRapido.t0) / 1000 : 99;
-let avisoDeck = "Toque em uma carta da coleção para ver a opção de substituir.";
 try {
   const salvas = JSON.parse(localStorage.getItem("deckArmas"));
   if (Array.isArray(salvas)) {
@@ -781,23 +916,20 @@ function salvarDeck() { try { decks[deckSel] = deckArmas; localStorage.setItem("
 function trocarDeck(k) {                             // escolhe o deck 1, 2 ou 3: é o que vale nas partidas
   if (k < 0 || k >= decks.length || k === deckSel) return;
   decks[deckSel] = deckArmas; deckSel = k; deckArmas = decks[k];
-  slotSelecionado = null; cartaPendente = null; aguardandoAlvo = false; salvarDeck(); som("carta");
-  avisoDeck = "DECK " + (k + 1) + " escolhido: é o que vale nas partidas.";
+  cartaPendente = null; aguardandoAlvo = false; salvarDeck(); som("carta");
 }
 function trocarCartaDeck(slot, carta) {
   if (slot < 0 || slot >= deckArmas.length || !ARMAS_DECK.includes(carta) || !liberada(carta)) return;
   const outro = deckArmas.indexOf(carta);
   const t = ARMAS[carta].t;
   if (outro === -1 && limiteDe(carta) !== undefined && ARMAS[deckArmas[slot]].t !== t && qtdClasse(deckArmas, t) >= LIMITE_CLASSE[t]) {   // passaria do limite da raridade: não deixa
-    avisoDeck = "Limite de " + LIMITE_CLASSE[t] + " cartas " + nomeClasse[t] + " no deck. Troque uma delas.";
     avisarLimiteDeck(t);
     return;
   }
   if (outro !== -1 && outro !== slot) {
     const antiga = deckArmas[slot]; deckArmas[slot] = carta; deckArmas[outro] = antiga;
   } else deckArmas[slot] = carta;
-  slotSelecionado = null; cartaPendente = null; aguardandoAlvo = false; salvarDeck();
-  avisoDeck = "Deck atualizado! Suas 8 cartas podem aparecer nos baús.";
+  cartaPendente = null; aguardandoAlvo = false; salvarDeck();
 }
 let mirando = false, painel = false, modo = "dedo", somLigado = true, velIdx = 0, base = { x: 0, y: 0 }, dedo = { x: 0, y: 0 };
 try { if (localStorage.getItem("modoMira") === "joystick") modo = "joystick"; } catch (e) {}
@@ -819,8 +951,12 @@ const ESTATS = [
   [{ id: "critico", nome: "Crítico", texto: () => `Crítico ${Math.round((CRIT + bonusCrit) * 100)}%` }, { id: "danocrit", nome: "Dano crítico", texto: () => `Dano crítico ${(2 + bonusDanoCrit).toFixed(2).replace(".", ",")}x` }],
   [{ id: "perfuracao", nome: "Perfuração", texto: () => `Perfuração +${furosExtra}` }, { id: "recuo", nome: "Recuo", texto: () => `Recuo +${Math.round((recuo - 1) * 100)}%` }, { id: "tempo", nome: "Tempo", texto: () => `Tempo ${Math.floor(tempo / 60)}:${String(Math.floor(tempo % 60)).padStart(2, "0")}` }]
 ];
-let estatsOcultas = [];                             // ids desligados (salvos no aparelho); por padrão tudo aparece
-try { const v = JSON.parse(localStorage.getItem("estatsOcultas")); if (Array.isArray(v)) estatsOcultas = v; } catch (e) {}
+let estatsOcultas = ESTATS.flat().map(e => e.id);   // ids desligados (salvos no aparelho); por padrão tudo começa DESLIGADO: o jogador liga o que quiser em Opções > Estatísticas
+try {
+  const v = JSON.parse(localStorage.getItem("estatsOcultas")), padraoNovo = localStorage.getItem("estatsPadrao") === "1";
+  if (Array.isArray(v) && padraoNovo) estatsOcultas = v;                        // já escolheu depois da mudança: respeita
+  else { localStorage.setItem("estatsOcultas", JSON.stringify(estatsOcultas)); localStorage.setItem("estatsPadrao", "1"); }   // primeira vez com o padrão novo (inclui quem tinha tudo ligado): começa desligado
+} catch (e) {}
 function alternarEstat(id) {
   estatsOcultas = estatsOcultas.includes(id) ? estatsOcultas.filter(x => x !== id) : [...estatsOcultas, id];
   guardar("estatsOcultas", JSON.stringify(estatsOcultas));
@@ -865,7 +1001,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     }
     if (p.x < 40 && p.y < 40) { abrirPainel("opcoes"); return; }   // engrenagem de configurações também no lobby
     if (cartaDetalhe !== null) {
-      if (dentroDe(p, BOTAO_DETALHE) && liberada(cartaDetalhe)) { cartaPendente = cartaDetalhe; aguardandoAlvo = true; avisoDeck = "Escolha a carta do deck que vai sair."; }   // já entra no modo de escolher quem sai
+      if (dentroDe(p, BOTAO_DETALHE) && liberada(cartaDetalhe)) { cartaPendente = cartaDetalhe; aguardandoAlvo = true; }   // já entra no modo de escolher quem sai
       cartaDetalhe = null; return;
     }
     if (menuHerois) {
@@ -980,7 +1116,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     return;
   }
   if (Math.hypot(p.x - SKILL.x, p.y - SKILL.y) < 30) { usarHabilidade(); return; }   // botão da Pincelada
-  if (p.x > 8 && p.x < 78 && p.y > 76 && p.y < 104) { velIdx = (velIdx + 1) % VELS.length; return; }   // 1x, 2x, 3x, 5x, 7x e volta ao 1x
+  if (dentroDe(p, BOTAO_VEL)) { velIdx = (velIdx + 1) % VELS.length; return; }   // 1x, 2x, 3x, 5x, 7x e volta ao 1x
   if (p.y > H - 56) { const s = Math.floor((p.x - 14) / geoArmas().passo); if (s >= 0 && s < meus.length) armaSel = meus[s]; return; }
   mirando = true; base = p; apontar(p);
   return "mira";                                  // avisa quem chamou que este toque foi de mira (não de botão)
@@ -1037,7 +1173,7 @@ function tocarColecao(p) {                          // toque numa carta da cole�
   if (col < 0 || col >= C.colunas || row < 0 || idx === undefined) return;
   const y = C.y0 + row * C.passoY - scrollColecao;
   if (p.y >= y + 76 && p.y <= y + 96 && cartaPendente === idx) {      // aba CANCELAR, embaixo da carta escolhida
-    cartaPendente = null; aguardandoAlvo = false; avisoDeck = "Substituição cancelada.";
+    cartaPendente = null; aguardandoAlvo = false;
   } else if (p.y >= y && p.y <= y + 73) {
     cartaDetalhe = idx;
   }
@@ -1052,13 +1188,14 @@ function atirar(A, buff) {   // buff = 1.2 na arma principal (+20% em tudo)
   if (A.mina) { plantarMinas(A, buff); return; }
   if (A.lob) { lancarLob(A, buff); return; }
   const abre = evo(A, "n") > 0 ? Math.max(A.abre, 0.1) : A.abre;   // tiros extras de uma evolução abrem um leque mínimo (senão ficariam um em cima do outro)
-  const cNova = evo(A, "nova"), cColosso = evo(A, "colosso"), nT = (cNova > 0 || cColosso > 0) ? (contTiros[A.nome] = (contTiros[A.nome] || 0) + 1) : 0;   // conta os disparos (Forma Suprema das Adagas e da Lança)
-  const colosso = cColosso > 0 && nT % cColosso === 0, quica = evo(A, "quica") > 0, guia = evo(A, "guia") > 0, ciclos = evo(A, "ciclos");
+  const cNova = evo(A, "nova"), cColosso = evo(A, "colosso"), cRei = evo(A, "rei"), cBaf = evo(A, "baforada"), nT = (cNova > 0 || cColosso > 0 || cRei > 0 || cBaf > 0) ? (contTiros[A.nome] = (contTiros[A.nome] || 0) + 1) : 0;   // conta os disparos (Forma Suprema das Adagas e da Lança)
+  const rei = cRei > 0 && nT % cRei === 0, colosso = cColosso > 0 && nT % cColosso === 0, quica = evo(A, "quica") > 0, guia = evo(A, "guia") > 0, ciclos = evo(A, "ciclos");
   for (let k = 0; k < A.n + evo(A, "n"); k++) {
     const ang = mira + (Math.random() - 0.5) * abre;
     const b = { x: CX + Math.cos(ang) * 28, y: CY + Math.sin(ang) * 28, vx: Math.cos(ang) * A.vel * buff, vy: Math.sin(ang) * A.vel * buff,
                 vida: quica ? 2.2 : guia ? 2.5 : (A.duracao || 99), dano: A.dano * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS, explode: (A.explode || 0) * (1 + evo(A, "explode")) * buff, furos: (A.atravessa || 1) + furosExtra + evo(A, "furos"), acertou: new Set(), rastro: [], giro: 0, idade: 0, larg: (A.larg || 3) + evo(A, "larg"), arma: A };   // idade: o Bumerangue precisa dela para voltar (sem ela virava NaN e ele nunca retornava)
-    if (colosso) { b.dano *= 4; b.larg = 12; b.furos = 99; }   // Lança Celeste: o COLOSSO fura o dragão inteiro
+    if (colosso) { b.dano *= 4; b.larg = 12; b.furos = 99; }
+    if (rei && k === 0) { b.dano *= 3; b.explode *= 2.2; b.larg = 12; b.rei = true; }   // Meteoro Rei (Apocalipse de Fogo)   // Lança Celeste: o COLOSSO fura o dragão inteiro
     b.furos0 = b.furos;                                         // guarda os furos iniciais (Traço Eterno recupera a cada rebatida)
     if (quica) b.quica = true;                                  // Avalanche e Traço Eterno: o tiro rebate nas bordas
     if (guia) b.guia = true;                                    // Besta Fantasma: o virote persegue o dragão
@@ -1066,8 +1203,17 @@ function atirar(A, buff) {   // buff = 1.2 na arma principal (+20% em tudo)
     balas.push(b);
     faisca(CX + Math.cos(ang) * 28, CY + Math.sin(ang) * 28, corDe(A), 1, 70, 0.18, 1.4);   // faísca na ponta do pincel
   }
-  if (colosso) { efeitos.push({ x: CX, y: CY, r: 46, t: 0.3, est: "supremo" }); som("pincelada"); tremor = Math.max(tremor, 2.5); }
+  if (colosso) { efeitos.push({ x: CX, y: CY, r: 46, t: 0.3, est: "supremo" }); som("pincelada"); tremor = Math.max(tremor, 2.5); clarao("255,220,120", 0.18, 0.18); }
+  if (rei) { textoSup("METEORO REI", "#ff9a3d"); clarao("255,150,60", 0.15, 0.2); }
+  if (cBaf > 0 && nT % cBaf === 0) baforada(A, buff);
   if (cNova > 0 && nT % cNova === 0) novaLaminas(A, buff);   // Mil Lâminas
+}
+// Hálito do Dragão Ancião (Sopro de Dragão, Forma Suprema): a cada N sopros, 36 chamas saem do herói em todas as direções
+function baforada(A, buff) {
+  const n = 36, off = Math.random() * 6.283;
+  for (let k = 0; k < n; k++) balas.push(balaBase(A, buff, CX, CY, off + k * 6.283 / n, A.vel * 1.1 * buff, 0.8));
+  efeitos.push({ x: CX, y: CY, r: 90, t: 0.35 }); efeitos.push({ x: CX, y: CY, r: 150, t: 0.3 });
+  som("furia"); tremor = Math.max(tremor, 4); clarao("255,120,40", 0.28, 0.25); faisca(CX, CY, "#ff7a1a", 40, 300, 0.7, 2.6); faisca(CX, CY, "#ffd34a", 20, 200, 0.6, 2); textoSup("BAFORADA", "#ff9a3d");
 }
 // Ira de Zeus: a cada disparo, n raios caem do alto da tela sobre partes vivas que estão visíveis (sem precisar mirar); as vizinhas levam metade do dano
 function trovoada(A, buff) {
@@ -1075,12 +1221,28 @@ function trovoada(A, buff) {
   if (!vis.length) return;
   const d = A.dano * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS;
   som("explosao"); tremor = Math.max(tremor, 1.8);
+  const cadeia = evo(A, "cadeia"), cJulga = evo(A, "julga"), nT = cJulga > 0 ? (contTiros[A.nome] = (contTiros[A.nome] || 0) + 1) : 0;
   for (let k = 0; k < A.n + evo(A, "n"); k++) {
     const alvo = vis[Math.floor(Math.random() * vis.length)];
     for (const q of partes) if (q.viva && q !== alvo && Math.hypot(q.x - alvo.x, q.y - alvo.y) < 24) ferir(q, d * 0.5, false, undefined, A);
     ferir(alvo, d, false, undefined, A);
     efeitos.push({ zeus: true, x: alvo.x, y: alvo.y, dx: (Math.random() - 0.5) * 70, seed: Math.random() * 100, t: 0.35 });
     faisca(alvo.x, alvo.y, "#dff3ff", 8, 130, 0.35, 2);
+    if (cadeia > 0) {                                      // Julgamento de Zeus (Suprema): o raio salta para as partes mais próximas (60% do dano em cada salto)
+      let ult = alvo; const usados = new Set([alvo]);
+      for (let c = 0; c < cadeia; c++) {
+        let prox = null, m = 130;
+        for (const q of vis) if (q.viva && !usados.has(q)) { const dd = Math.hypot(q.x - ult.x, q.y - ult.y); if (dd < m) { m = dd; prox = q; } }
+        if (!prox) break;
+        usados.add(prox); ferir(prox, d * 0.6, false, "solar", A, "corrente");
+        efeitos.push({ arco: true, x0: ult.x, y0: ult.y, x1: prox.x, y1: prox.y, x: prox.x, y: prox.y, r: 0, seed: Math.random() * 100, t: 0.3 });
+        faisca(prox.x, prox.y, "#dff3ff", 5, 110, 0.3, 1.8); ult = prox;
+      }
+    }
+  }
+  if (cJulga > 0 && nT % cJulga === 0) {                   // JULGAMENTO: clarão divino que fere todas as partes visíveis
+    for (const q of partes) if (q.viva && q.x > 8 && q.x < W - 8 && q.y > 8 && q.y < H - 8) { ferir(q, d * 1.2, false, "solar", A, "julgamento"); faisca(q.x, q.y, "#dff3ff", 3, 120, 0.4, 1.8); }
+    clarao("200,225,255", 0.55, 0.4); tremor = Math.max(tremor, 9); som("furia"); textoSup("JULGAMENTO", "#bfe0ff");
   }
 }
 // Espíritos Caçadores: o tiro vira, aos poucos (até 5 rad/s), na direção da parte viva mais próxima que aparece na tela
@@ -1151,6 +1313,7 @@ function embaralhar(lista) {                       // Fisher-Yates: embaralha de
 function formaSuprema(A) {
   partidaEst.suprema++; som("furia"); tremor = Math.max(tremor, 6);
   for (const r of [90, 170, 260]) efeitos.push({ x: CX, y: CY, r, t: 0.3, est: "supremo" });
+  clarao("255,211,74", 0.4, 0.5);
   textos.push({ x: CX, y: 210, txt: "FORMA SUPREMA", t: 2.4, grande: true, crit: false, cor: "#ffd34a", tam: 26 });
   textos.push({ x: CX, y: 238, txt: EVO[A.nome].niveis[EVO[A.nome].niveis.length - 1].nome, t: 2.4, grande: false, crit: false, cor: "#fff0b8", tam: 18 });
   faisca(CX, CY, "#ffd34a", 50, 280, 0.9, 2.4); faisca(CX, CY, "#fff0b8", 30, 180, 0.7, 1.8);
@@ -1199,9 +1362,10 @@ function opcoesMelhoria() {
     const A = ARMAS[i], nv = nivArma[A.nome] || 0, max = maxNiv(A);
     if (nv >= max) continue;
     const N = EVO[A.nome].niveis, ultimo = temSuprema(A) && nv + 1 === max;
+    if (ultimo && !supremaLiberada(A)) continue;               // Heróica: a Forma Suprema só aparece com a arma Básica/Avançada exigida (SUPREMA_EXIGE)
     if (ultimo && supremaBloq[A.nome]) continue;                // Forma Suprema que foi substituída nesta batalha: não aparece mais
     // formato novo: cada nível tem nome e texto próprios; o último é a FORMA SUPREMA
-    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, arma: A.nome, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) { supremaDe = A.nome; supremas.push(A.nome); formaSuprema(A); } } });
+    if (N) lista.push({ rotulo: (ultimo ? "★ FORMA SUPREMA" : "Evolução") + " · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: N[nv].nome, desc: N[nv].desc, cor: ultimo ? "#ffd34a" : corDe(A), baixa: true, suprema: ultimo, arma: A.nome, aplicar() { nivArma[A.nome] = nv + 1; if (ultimo) { supremaDe = A.nome; supremas.push(A.nome); formaSuprema(A); } else if (supremasBloqueadas().includes(A)) avisoSup("SUPREMA BLOQUEADA", A.curto + " precisa de: " + SUPREMA_EXIGE[A.nome].join(" ou "), "#ff9a7a"); } });
     else lista.push({ rotulo: "Evolução · " + A.curto + " (nível " + (nv + 1) + " de " + max + ")", nome: A.curto + ": " + EVO[A.nome].desc, desc: "Só vale para esta arma", cor: corDe(A), aplicar() { nivArma[A.nome] = nv + 1; } });
   }
   return lista;
@@ -1217,7 +1381,7 @@ function montarEscolha(q) {
     if (q.tipo === "arma" && i === null) break;                // baú azul só tem armas: se faltarem armas, mostra menos cartas (nunca melhorias)
     if (i !== null) {
       naTela.push(i); const a = ARMAS[i];
-      cartas.push({ rotulo: "Arma " + TIERS[a.t].nome, nome: a.nome, desc: a.desc, cor: TIERS[a.t].cor, nova: i, aplicar() { meus.push(i); } });
+      cartas.push({ rotulo: "Arma " + TIERS[a.t].nome, nome: a.nome, desc: a.desc, cor: TIERS[a.t].cor, nova: i, aplicar() { const antes = supremasBloqueadas(); meus.push(i); for (const A of antes) if (supremaLiberada(A)) avisoSup("SUPREMA LIBERADA", A.curto + ": a Forma Suprema pode aparecer nos baús", "#ffd34a"); } });
     } else {
       cartas.push(pool.pop());
     }
@@ -1228,10 +1392,17 @@ function montarEscolha(q) {
   return { titulo: q.tipo === "arma" ? "Escolha uma arma" : naTela.length === 3 ? "Escolha uma arma" : naTela.length === 0 ? "Escolha uma melhoria" : "Escolha uma carta", cartas };
 }
 // Dez Anéis: giram em volta do herói e o raio de giro abre e fecha, varrendo as voltas do dragão
+function pulsoSolar(A, buff) {                   // Coroa de Anéis (Suprema): duas ondas douradas saem do herói e ferem tudo (3x o dano dos anéis)
+  const d = 0.9 * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS * 3;
+  for (let k = 0; k < 2; k++) ondasChoque.push({ r: 14, vel: 470, espera: k * 0.25, dano: d, acertou: new Set(), empurrou: false, emp: 10, A, big: k === 1 });
+  som("furia"); tremor = Math.max(tremor, 5); clarao("255,208,100", 0.3, 0.3); faisca(CX, CY, "#ffd34a", 36, 300, 0.8, 2.6); textoSup("PULSO SOLAR", "#ffd34a");
+}
 function posAneis(atraso = 0) {                  // atraso: quanto tempo para trás (usado no rastro de luz)
   const T = anelT - atraso;
-  const R = 80 + 40 * Math.sin(T * 1.6);
-  return Array.from({ length: 10 }, (_, k) => { const a = T * 3 + k * Math.PI / 5; return { x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) }; });
+  const AN = ARMAS.find(a => a.orbita), N = 10 + evo(AN, "aneis"), R = (80 + 40 * Math.sin(T * 1.6)) * (1 + evo(AN, "raioAneis"));   // evoluções: mais anéis (aneis) e órbita maior (raioAneis)
+  const an = Array.from({ length: N }, (_, k) => { const a = T * 3 + k * 2 * Math.PI / N; return { x: CX + R * Math.cos(a), y: CY + R * Math.sin(a) }; });
+  if (evo(AN, "coroa") > 0) { const R2 = 215 + 25 * Math.sin(T * 1.1); for (let k = 0; k < 10; k++) { const a = -T * 2.1 + k * Math.PI / 5; an.push({ x: CX + R2 * Math.cos(a), y: CY + R2 * Math.sin(a) }); } }   // Coroa de Anéis (Suprema): 2º círculo gira ao contrário, bem longe
+  return an;
 }
 
 // ===== 6B. ARMAS NOVAS =====
@@ -1399,23 +1570,28 @@ function raioSolar(A, buff, dt, i) {
 }
 // Onda de Choque: anel que cresce a partir do herói; fere cada parte uma vez, joga a parte para fora e empurra o dragão para trás
 function lancarOnda(A, buff) {
-  ondasChoque.push({ r: 14, vel: A.vel, dano: danoDe(A, buff), acertou: new Set(), empurrou: false, A });
-  som("pincelada"); tremor = Math.max(tremor, 2.5);
+  const N = 1 + evo(A, "ondas"), emp = A.empurra * (1 + evo(A, "empurra"));   // Cataclismo (Suprema): 3 ondas em sequência, a última maior; recuo do dragão dobrado
+  for (let k = 0; k < N; k++) { const big = N > 1 && k === N - 1; ondasChoque.push({ r: 14, vel: A.vel * (1 + 0.2 * k), espera: k * 0.22, dano: danoDe(A, buff) * (big ? 1.5 : 1), acertou: new Set(), empurrou: false, emp, A, big }); }
+  som("pincelada"); tremor = Math.max(tremor, N > 1 ? 4 : 2.5); if (N > 1) clarao("255,224,140", 0.18, 0.2);
 }
 // Fênix: voa em espiral para fora do herói e deixa um rastro de fogo (que também queima)
 function lancarFenix(A, buff) {
   const n = A.n + evo(A, "n"), d = danoDe(A, buff);
-  for (let k = 0; k < n; k++) fenixes.push({ t: 0, dur: A.duracao, ang: mira + k * Math.PI * 2 / n, r: 22, x: CX, y: CY, dano: d, dono: A.nome, trilha: [], acc: 0 });
+  const ren = evo(A, "renasce") > 0;                 // Renascimento Eterno (Suprema): explode no fim do voo, renasce uma vez e o rastro dura o dobro
+  for (let k = 0; k < n; k++) fenixes.push({ t: 0, dur: A.duracao, ang: mira + k * Math.PI * 2 / n, r: 22, x: CX, y: CY, dano: d, dono: A.nome, trilha: [], acc: 0, renasce: ren, tt: ren ? 3 : 1.5 });
   som("aviso");
 }
 // Pincelada Divina: um traço curvo enorme, perpendicular à mira, que cruza a tela; ele aparece em 0,18 s e fere tudo que está embaixo dele
 function lancarPincelada(A, buff) {
-  const c = Math.cos(mira), s = Math.sin(mira), dist = 60 + Math.random() * 120, mx = CX + c * dist, my = CY + s * dist;
-  const px = -s, py = c, L = 340, curva = (Math.random() < 0.5 ? 1 : -1) * (40 + Math.random() * 50);
-  const x0 = mx - px * L, y0 = my - py * L, x1 = mx + px * L, y1 = my + py * L, qx = mx + c * curva * 2, qy = my + s * curva * 2, pts = [];
-  for (let k = 0; k <= 28; k++) { const u = k / 28, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, e = u * u; pts.push({ x: a * x0 + b * qx + e * x1, y: a * y0 + b * qy + e * y1 }); }
-  pinceladas.push({ pts, t: 0, dur: 0.9, larg: A.larg, dano: danoDe(A, buff), dono: A.nome, feito: false });
-  som("pincelada");
+  const dist = 60 + Math.random() * 120, mx = CX + Math.cos(mira) * dist, my = CY + Math.sin(mira) * dist, cruz = evo(A, "cruz") > 0, fica = evo(A, "fica");   // Obra Divina (Suprema): pincelada em X e tinta que fica na tela
+  const curva0 = (Math.random() < 0.5 ? 1 : -1) * (40 + Math.random() * 50);
+  for (const m0 of cruz ? [mira, mira + Math.PI / 2] : [mira]) {
+    const c = Math.cos(m0), s = Math.sin(m0), px = -s, py = c, L = 340, curva = m0 === mira ? curva0 : -curva0;
+    const x0 = mx - px * L, y0 = my - py * L, x1 = mx + px * L, y1 = my + py * L, qx = mx + c * curva * 2, qy = my + s * curva * 2, pts = [];
+    for (let k = 0; k <= 28; k++) { const u = k / 28, a = (1 - u) * (1 - u), b = 2 * (1 - u) * u, e = u * u; pts.push({ x: a * x0 + b * qx + e * x1, y: a * y0 + b * qy + e * y1 }); }
+    pinceladas.push({ pts, t: 0, dur: 0.9 + fica, fica, larg: A.larg, dano: danoDe(A, buff), dono: A.nome, feito: false });
+  }
+  som("pincelada"); if (cruz) clarao("255,224,140", 0.14, 0.18);
 }
 
 // Efeitos que duram: chamada uma vez por quadro, logo depois de o dragão se mover
@@ -1470,6 +1646,7 @@ function armasNovas(dt) {
   for (const e of retardos) { e.t -= dt; if (e.t <= 0) { explodir(e.x, e.y, e.r, e.dano, e.est || "tinta", e.dono); e.fim = true; } }   // explosões do cacho (com atraso)
   retardos = retardos.filter(e => !e.fim);
   for (const o of ondasChoque) {                    // Onda de Choque
+    if (o.espera > 0) { o.espera -= dt; continue; }   // ondas extras do Cataclismo esperam a vez
     o.r += o.vel * dt;
     for (const p of partes) {
       if (!p.viva || o.acertou.has(p.i) || !dentroTela(p)) continue;
@@ -1477,7 +1654,7 @@ function armasNovas(dt) {
       if (Math.abs(d - o.r) >= raio(p) + 10) continue;
       o.acertou.add(p.i); ferir(p, o.dano, false, "onda", o.A);
       if (p.viva) { p.empT = 0.3; p.empDx = (p.x - CX) / (d || 1) * 18; p.empDy = (p.y - CY) / (d || 1) * 18; }
-      if (!o.empurrou) { o.empurrou = true; cabeca = Math.max(CAB_MIN, cabeca - o.A.empurra); }
+      if (!o.empurrou) { o.empurrou = true; cabeca = Math.max(CAB_MIN, cabeca - o.emp); }
     }
   }
   ondasChoque = ondasChoque.filter(o => o.r < 430);
@@ -1485,7 +1662,14 @@ function armasNovas(dt) {
     if (f.t < f.dur) {
       f.t += dt; f.ang += Math.min(7, 300 / f.r) * dt; f.r += 66 * dt;
       f.x = CX + Math.cos(f.ang) * f.r; f.y = CY + Math.sin(f.ang) * f.r;
-      f.acc -= dt; if (f.acc <= 0) { f.acc = 0.03; f.trilha.push({ x: f.x, y: f.y, t: 1.5 }); }
+      f.acc -= dt; if (f.acc <= 0) { f.acc = 0.03; f.trilha.push({ x: f.x, y: f.y, t: f.tt || 1.5 }); }
+    }
+    if (f.t >= f.dur && !f.fimFeito) {              // fim do voo
+      f.fimFeito = true;
+      if (f.renasce) {
+        explodir(f.x, f.y, 80, f.dano * 2.5, "fogo", f.dono); clarao("255,140,50", 0.25, 0.25); faisca(f.x, f.y, "#ffb52e", 30, 260, 0.8, 2.6);
+        if (!f.filha) { fenixes.push({ t: 0, dur: f.dur * 0.7, ang: f.ang + Math.PI, r: 22, x: CX, y: CY, dano: f.dano * 1.2, dono: f.dono, trilha: [], acc: 0, renasce: true, filha: true, tt: 3 }); textoSup("RENASCE", "#ffb52e"); }
+      }
     }
     for (const q of f.trilha) q.t -= dt;
     while (f.trilha.length && f.trilha[0].t <= 0) f.trilha.shift();
@@ -1499,6 +1683,10 @@ function armasNovas(dt) {
   fenixes = fenixes.filter(f => f.t < f.dur || f.trilha.length);
   for (const o of pinceladas) {                     // Pincelada Divina: o dano vem de uma vez, quando o traço termina de aparecer
     o.t += dt;
+    if (o.fica && o.feito && o.t > 0.9 && o.t < o.dur - 0.3) {   // tinta dourada que fica: fere de novo quem passa por baixo
+      o.tk = (o.tk || 0) - dt;
+      if (o.tk <= 0) { o.tk = 0.4; for (const p of partes) { if (!p.viva || !dentroTela(p)) continue; let m = Infinity; for (let k = 1; k < o.pts.length; k++) m = Math.min(m, distSeg(p.x, p.y, o.pts[k - 1].x, o.pts[k - 1].y, o.pts[k].x, o.pts[k].y)); if (m < o.larg / 2 + raio(p) * 0.6) ferir(p, o.dano * 0.3, false, "pincel", o.dono, "tinta dourada"); } }
+    }
     if (o.feito || o.t < 0.18) continue;
     o.feito = true; tremor = Math.max(tremor, 4); let n = 0;
     for (const p of partes) {
@@ -1548,15 +1736,16 @@ function desenharArmasNovas() {
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.globalAlpha = 0.5 + 0.5 * prog; ctx.stroke(); ctx.globalAlpha = 1;
   }
   for (const o of ondasChoque) {                    // onda de choque: anel de tinta com borda dourada
-    const a = Math.max(0, 1 - o.r / 430);
-    ctx.globalAlpha = 0.55 * a; ctx.strokeStyle = "#0b0b0e"; ctx.lineWidth = 16 * a + 4; ctx.beginPath(); ctx.arc(CX, CY, Math.max(1, o.r - 6), 0, 7); ctx.stroke();
-    ctx.globalAlpha = a; ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = 6 * a + 1.5; ctx.beginPath(); ctx.arc(CX, CY, o.r, 0, 7); ctx.stroke();
+    if (o.espera > 0) continue;
+    const a = Math.max(0, 1 - o.r / 430), gr = o.big ? 1.8 : 1;
+    ctx.globalAlpha = 0.55 * a; ctx.strokeStyle = "#0b0b0e"; ctx.lineWidth = (16 * a + 4) * gr; ctx.beginPath(); ctx.arc(CX, CY, Math.max(1, o.r - 6), 0, 7); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = "#ffd36b"; ctx.lineWidth = (6 * a + 1.5) * gr; ctx.beginPath(); ctx.arc(CX, CY, o.r, 0, 7); ctx.stroke();
     ctx.globalAlpha = a * 0.8; ctx.strokeStyle = "#fff6d6"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(CX, CY, o.r + 2, 0, 7); ctx.stroke();
   }
   ctx.globalAlpha = 1;
   for (const f of fenixes) {                        // fênix: rastro de brasas e o pássaro de fogo
     ctx.globalCompositeOperation = "lighter";
-    for (const q of f.trilha) { const k = q.t / 1.5; ctx.globalAlpha = 0.55 * k; ctx.fillStyle = `rgb(255,${Math.floor(90 + 110 * k)},40)`; ctx.beginPath(); ctx.arc(q.x, q.y, 3 + 6 * k, 0, 7); ctx.fill(); }
+    for (const q of f.trilha) { const k = q.t / (f.tt || 1.5); ctx.globalAlpha = 0.55 * k; ctx.fillStyle = `rgb(255,${Math.floor(90 + 110 * k)},40)`; ctx.beginPath(); ctx.arc(q.x, q.y, 3 + 6 * k, 0, 7); ctx.fill(); }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     if (f.t >= f.dur) continue;
     const asa = Math.sin(tempo * 20) * 0.6;
@@ -1582,6 +1771,10 @@ function desenharArmasNovas() {
         ctx.lineWidth = o.larg * (0.2 + 0.8 * Math.pow(Math.sin(Math.PI * u), 0.7)) + extra;   // fino nas pontas, grosso no meio
         ctx.beginPath(); ctx.moveTo(o.pts[k - 1].x, o.pts[k - 1].y); ctx.lineTo(o.pts[k].x, o.pts[k].y); ctx.stroke();
       }
+    }
+    if (o.fica && o.t > 0.9) {                                                          // tinta dourada que fica: brilho pulsando
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = "#ffcf55"; ctx.globalAlpha = (0.16 + 0.1 * Math.sin(tempo * 9)) * fade; ctx.lineWidth = o.larg * 0.9; ctx.lineCap = "round";
+      ctx.beginPath(); o.pts.forEach((q, k) => k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.restore();
     }
     ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 1; ctx.globalAlpha = 0.45 * fade;       // fios secos das cerdas
     for (const off of [-9, -3, 6]) {
@@ -1719,10 +1912,11 @@ function atualizar(dt) {
   for (const i of meus) {                          // todas as armas que você tem atuam ao mesmo tempo
   const A = ARMAS[i], buff = i === armaSel ? 1.2 : 1;   // a arma principal ganha +20% em tudo
   if (A.feixe) raioSolar(A, buff, dt, i);                              // Raio Solar: feixe contínuo
-  else if (A.orbita) { anelT += dt * buff;                                  // anéis: dano por contato, com intervalo de 0,25 s por parte
+  else if (A.orbita) { anelT += dt * buff;
+    if (evo(A, "coroa") > 0) { contTiros.pulsoAneis = (contTiros.pulsoAneis === undefined ? 3 : contTiros.pulsoAneis) - dt * buff; if (contTiros.pulsoAneis <= 0) { contTiros.pulsoAneis = 4.5; pulsoSolar(A, buff); } }   // Coroa de Anéis: a cada 4,5 s um pulso varre a tela                                  // anéis: dano por contato, com intervalo de 0,25 s por parte
     for (const a of posAneis()) for (const p of partes) {
       if (!p.viva || anelT < p.livreEm || p.y < -14 || p.y > H + 14) continue;
-      if (Math.hypot(p.x - a.x, p.y - a.y) < raio(p) + 9) { ferir(p, 0.9 * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS, false, undefined, A); faisca(p.x, p.y, "#ffcf55", 2, 70, 0.25, 1.5); p.livreEm = anelT + 0.25; }
+      if (Math.hypot(p.x - a.x, p.y - a.y) < raio(p) + 9 + 3 * evo(A, "larg")) { ferir(p, 0.9 * (1 + 0.2 * nivDano) * (1 + evo(A, "dano")) * (1 + NIVEL_CARTA.dano * nivelCarta(A)) * buff * DANO_ARMAS, false, undefined, A); faisca(p.x, p.y, "#ffcf55", 2, 70, 0.25, 1.5); p.livreEm = anelT + 0.25 / (1 + evo(A, "toque")); }   // toque: os anéis cortam mais vezes por segundo
     }
   } else {                                         // cada arma tem a sua própria recarga
     recargas[i] = (recargas[i] || 0) - dt;
@@ -1744,6 +1938,7 @@ function atualizar(dt) {
       if (Math.hypot(p.x - b.x, p.y - b.y) < raio(p) + (b.larg || b.arma.larg || 3)) {
         if (b.arma.explode) {
           explodir(b.x, b.y, b.explode, b.dano, undefined, b.arma); b.vida = 0;
+          if (b.rei) { clarao("255,150,60", 0.4, 0.35); tremor = Math.max(tremor, 10); efeitos.push({ x: b.x, y: b.y, r: b.explode * 1.4, t: 0.3, est: "supremo" }); faisca(b.x, b.y, "#ffd34a", 40, 330, 0.9, 3); som("furia"); }   // Meteoro Rei: a explosão sacode a tela
           const A2 = b.arma, ck = evo(A2, "cacho");
           if (evo(A2, "incendeia") > 0) for (const q of partes) if (q.viva && Math.hypot(q.x - b.x, q.y - b.y) < b.explode + raio(q)) marcarEfeito(q, "que", A2.nome, MARCA_QUEIMA, b.dano * 1.2);   // Meteoro Infernal (Suprema): a explosão incendeia
           if (ck > 0) for (let k = 0; k < ck; k++) { const ag = k * 6.283 / ck + Math.random() * 0.5; retardos.push({ x: b.x + Math.cos(ag) * b.explode * 0.9, y: b.y + Math.sin(ag) * b.explode * 0.9, r: b.explode * 0.6, dano: b.dano * 0.5, dono: A2.nome, t: 0.12 + k * 0.07 }); }   // Meteoro Infernal (Suprema): explosões menores em volta
@@ -1781,15 +1976,6 @@ function atualizar(dt) {
 // Fundo da batalha: um cenário por dragão, com pouco contraste para não competir com o dragão e os tiros (as bordas têm mais detalhe que o centro).
 // Cada cenário é desenhado UMA vez em dois canvases (base e brilho) e depois só é copiado na tela; o brilho "respira" mudando a transparência.
 const fundosBatalha = {};
-const PALETAS = [   // cores dos cristais: [face escura (base, topo), face clara (base, topo), facetas da ponta (esq., dir.), luz em volta (rgb)]
-  { e: ["#04402a", "#0b7a4a"], d: ["#128f58", "#6fe8a8"], p: ["#9fe8c2", "#d8ffe9"], luz: "80,240,160" },     // 0 esmeralda
-  { e: ["#0c3a36", "#2f8a78"], d: ["#3aa58f", "#a9f0dc"], p: ["#c4f5e8", "#effffa"], luz: "120,235,210" },   // 1 jade-celadon, pálido
-  { e: ["#05303a", "#0d6f78"], d: ["#1491a0", "#7fe6ee"], p: ["#aef0f4", "#e4ffff"], luz: "70,220,230" },    // 2 verde-água
-  { e: ["#1f3a12", "#4f8a1e"], d: ["#6aa82a", "#d2f07a"], p: ["#e3f5a8", "#fbffe0"], luz: "190,240,110" },   // 3 jade imperial, esverdeado-dourado
-  { e: ["#03281c", "#07603a"], d: ["#0a7a46", "#3fd08a"], p: ["#79d9a8", "#b9f5d4"], luz: "50,200,120" },    // 4 esmeralda profunda
-  { e: ["#2a1d44", "#6a4aa0"], d: ["#8a62c8", "#dcc4ff"], p: ["#e0ccff", "#f6eeff"], luz: "190,150,255" }    // 5 jade lavanda
-];
-const CRISTAIS = [];   // cristais de jade do lago: removidos a pedido (a versão com eles está em 2index_com_cristais.html); a lista vazia desliga todo o código dos cristais. Formato de cada um: [x, y da base, [[comprimento, largura, inclinação em rad], ...], índice em PALETAS]
 const CONST_DRAGAO = [[22, 162], [44, 184], [40, 214], [70, 232], [104, 222], [126, 240], [160, 230], [186, 206], [214, 214], [236, 236], [252, 222], [262, 244], [244, 252]];   // Draco Celeste: a serpente de luz que escapou da estrela-mãe (os 4 últimos pontos são a cabeça)
 function fundoBrancoBatalha(b, l) {                 // Terraço Celestial: piso de astrolábio dourado sob um céu índigo, fitas de nebulosa e poeira de estrelas (o brilho "l" leva as nebulosas e as estrelas)
   const sf = sorteioFixo, man = (g, x, y, r, cor, a) => { const m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, `rgba(${cor},${a})`); m.addColorStop(1, `rgba(${cor},0)`); g.fillStyle = m; g.fillRect(x - r, y - r, r * 2, r * 2); };
@@ -1882,31 +2068,6 @@ function criarFundoBatalha(id) {
     }
     mancha(b, 0, 150, 120, "0,0,0", 0.35); mancha(b, W, 470, 130, "0,0,0", 0.35); mancha(b, 20, H, 110, "0,0,0", 0.3); mancha(b, W - 10, 10, 100, "0,0,0", 0.3);   // cantos mais escuros, como tinta acumulada
     mancha(b, CX, 330, 230, "0,0,0", 0.32);          // escurece o centro, onde fica a ação
-    const AGUA = "10,17,21";
-    const cristal = (g, x, y, L, w, lean, k, refl, pal) => {   // um cristal bruto em pé (prisma de duas faces visíveis e ponta facetada), inclinado; a base some na água. refl = versão espelhada e apagada, abaixo da linha d'água
-      g.save(); g.translate(x, y); if (refl) g.scale(1, -0.55); g.rotate(lean); g.globalAlpha = refl ? 0.28 : 0.6;
-      const Ls = L * 0.8, TL = [-w / 2, -Ls], TR = [w / 2, -Ls * 0.94], Tc = [w * 0.04, -Ls * 0.99], A = [w * 0.14, -L], Bc = [w * 0.04, 0];
-      const poly = (pts, fill) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = fill; g.fill(); };
-      const gl = g.createLinearGradient(0, 0, 0, -Ls); gl.addColorStop(0, pal.e[0]); gl.addColorStop(1, pal.e[1]);
-      const gr = g.createLinearGradient(0, 0, 0, -Ls); gr.addColorStop(0, pal.d[0]); gr.addColorStop(1, pal.d[1]);
-      poly([[-w / 2, 0], TL, Tc, Bc], gl); poly([Bc, Tc, TR, [w / 2, 0]], gr);   // face escura (esquerda) e face clara (direita)
-      poly([TL, A, Tc], pal.p[0]); poly([Tc, A, TR], pal.p[1]);               // facetas da ponta
-      g.lineWidth = 0.7; g.strokeStyle = "rgba(215,255,232,.28)"; g.beginPath();
-      for (let i = 0; i < 3; i++) { const yy = -Ls * (0.18 + 0.6 * sorteioFixo(k * 13 + i + 850)), d = (sorteioFixo(k * 7 + i + 870) - 0.5) * w * 0.5; g.moveTo(-w * 0.42, yy); g.lineTo(w * 0.1, yy + d); g.lineTo(w * 0.42, yy + d * 0.4); }   // fraturas internas
-      g.stroke();
-      g.strokeStyle = "rgba(235,255,242,.38)"; g.lineWidth = w * 0.1; g.beginPath(); g.moveTo(w * 0.24, -Ls * 0.12); g.lineTo(w * 0.24, -Ls * 0.68); g.stroke();   // faixa de luz na face clara
-      g.lineWidth = 0.8; g.strokeStyle = "rgba(220,255,235,.42)"; g.beginPath(); g.moveTo(Bc[0], 0); g.lineTo(Tc[0], Tc[1]); g.lineTo(A[0], A[1]); g.stroke();   // aresta central
-      g.save(); g.beginPath(); g.moveTo(-w / 2, 0); g.lineTo(TL[0], TL[1]); g.lineTo(A[0], A[1]); g.lineTo(TR[0], TR[1]); g.lineTo(w / 2, 0); g.closePath(); g.clip();   // mergulho: a parte de baixo vira água (e o reflexo se apaga com a distância)
-      const ov = refl ? g.createLinearGradient(0, 0, 0, -L) : g.createLinearGradient(0, 0, 0, -L * 0.5);
-      ov.addColorStop(0, `rgba(${AGUA},${refl ? 0.4 : 0.93})`); ov.addColorStop(1, `rgba(${AGUA},${refl ? 1 : 0})`); g.fillStyle = ov; g.fillRect(-w, -L * 1.1, w * 2, L * 1.1 + 2);
-      g.restore(); g.restore();
-    };
-    CRISTAIS.forEach(([x, y, cs, pi], k) => {            // cada aglomerado: sombra, reflexos, cristais (o mais alto ao fundo) e marolas na base
-      const Wc = Math.max(...cs.map(c => c[1])) * 1.2 + 4, ord = cs.slice().sort((p, q) => q[0] - p[0]);
-      mancha(b, x, y + 2, Wc * 2.4, "0,0,0", 0.4);
-      ord.forEach((c, j) => cristal(b, x, y, c[0], c[1], c[2], k * 5 + j, false, PALETAS[pi]));
-      b.lineWidth = 1; for (const [m, al] of [[1, 0.2], [1.4, 0.09]]) { b.strokeStyle = `rgba(170,245,210,${al})`; b.beginPath(); b.ellipse(x, y + 1, Wc * m, Wc * m * 0.38, 0, 0, 7); b.stroke(); }   // marolas paradas ao redor da base
-    });
   }
   return [cb, cl];
 }
@@ -1971,26 +2132,6 @@ function desenharFundoBatalha() {
   }
   if (id === "jade") {                             // marolas de tinta e carpas distantes, tudo calculado pelo tempo (nada é guardado)
     const T = tempo;
-    for (let k = 0; k < CRISTAIS.length; k++) {    // cristais: brilho que pulsa, marolas saindo da base e faíscas nas pontas
-      const [x, y, cs, pi] = CRISTAIS[k], luz = PALETAS[pi].luz, Lm = Math.max(...cs.map(c => c[0])), Wc = Math.max(...cs.map(c => c[1])) * 1.2 + 4, s1 = sorteioFixo(k + 900), pul = 0.5 + 0.5 * Math.sin(T * (0.6 + 0.4 * s1) + k * 2.1);
-      ctx.save(); ctx.globalCompositeOperation = "lighter";
-      const hy = y - Lm * 0.4, hr = Lm * 1.25, h = ctx.createRadialGradient(x, hy, 0, x, hy, hr); h.addColorStop(0, `rgba(${luz},${0.035 + 0.035 * pul})`); h.addColorStop(1, `rgba(${luz},0)`);
-      ctx.globalAlpha = 1; ctx.fillStyle = h; ctx.fillRect(x - hr, hy - hr, hr * 2, hr * 2);   // luz esmeralda em volta
-      ctx.lineWidth = 1.1; ctx.strokeStyle = `rgb(${luz})`;
-      for (let n = 0; n < 2; n++) {                // marolas que se abrem a partir da base (a água se mexe onde o cristal sai)
-        const u = (T / 5.5 + s1 + n * 0.5) % 1, rx = Wc * (1 + u * 1.5);
-        ctx.globalAlpha = 0.2 * Math.pow(1 - u, 1.5) * Math.min(1, u * 8); ctx.beginPath(); ctx.ellipse(x, y + 1, rx, rx * 0.38, 0, 0, 7); ctx.stroke();
-      }
-      cs.forEach(([L, w, lean], j) => {            // faísca na ponta de cada cristal
-        const s2 = sorteioFixo(k * 10 + j + 920), s3 = sorteioFixo(k * 10 + j + 940), u = (T / (10 + 8 * s2) + s3) % 1, tw = u < 0.2 ? Math.sin(u / 0.2 * Math.PI) : 0;
-        if (tw < 0.02) return;
-        const ax = w * 0.12, ay = -L * 0.93, sx = x + ax * Math.cos(lean) - ay * Math.sin(lean), sy = y + ax * Math.sin(lean) + ay * Math.cos(lean), len = 3 + 4 * tw, d = len * 0.5;
-        ctx.globalAlpha = 0.5 * tw; ctx.strokeStyle = "#e8fff3"; ctx.lineCap = "round"; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(sx - len, sy); ctx.lineTo(sx + len, sy); ctx.moveTo(sx, sy - len); ctx.lineTo(sx, sy + len); ctx.stroke();
-        ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(sx - d, sy - d); ctx.lineTo(sx + d, sy + d); ctx.moveTo(sx - d, sy + d); ctx.lineTo(sx + d, sy - d); ctx.stroke();
-      });
-      ctx.restore();
-    }
     ctx.save(); ctx.lineCap = "round"; ctx.strokeStyle = "#b9ccd2";
     for (let r = 0; r < 9; r++) {                  // marolas: dois anéis em traço de pincel (arcos com falhas) que abrem e somem; só pelas laterais
       const s1 = sorteioFixo(r + 300), s2 = sorteioFixo(r + 320), s3 = sorteioFixo(r + 340), per = 7 + 6 * s3;
@@ -2017,7 +2158,6 @@ function desenhar() {
   const vis = partes.filter(p => p.viva && p.y > -30 && p.y < H + 30 && p.x > -30 && p.x < W + 30);
   const K = DRAGOES[dragaoSel].cores;
   const liga = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < SP * 2.2;           // vizinhas sem buraco no meio
-  const fatia = p => Math.min(1, 0.45 + 0.55 * (restantes - p.rank) / 36);       // a cauda afina nas últimas 36 partes
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   for (let k = 1; k < vis.length - 1; k++) {                                     // pernas, por baixo do corpo
     const p = vis[k];
@@ -2213,6 +2353,17 @@ function desenhar() {
       ctx.fillStyle = `rgba(190,225,255,${0.5 * f})`; ctx.beginPath(); ctx.arc(e.x, e.y, 22 * (1.3 - f * 0.3), 0, 7); ctx.fill();
       ctx.restore(); continue;
     }
+    if (e.flash) { ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = `rgba(${e.rgb},${e.a * Math.max(0, e.t / e.t0)})`; ctx.fillRect(-30, -30, W + 60, H + 60); ctx.restore(); continue; }   // clarão de tela cheia
+    if (e.arco) {                                  // corrente de Zeus: raio que salta de uma parte para outra
+      const f = Math.max(0, e.t / 0.3);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const [larg, cor] of [[7, `rgba(110,170,255,${0.4 * f})`], [2.2, `rgba(255,255,255,${f})`]]) {
+        ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.beginPath(); ctx.moveTo(e.x0, e.y0);
+        for (let k = 1; k < 6; k++) { const t = k / 6; ctx.lineTo(e.x0 + (e.x1 - e.x0) * t + Math.sin(e.seed + k * 2.7) * 9, e.y0 + (e.y1 - e.y0) * t + Math.cos(e.seed + k * 2.3) * 9); }
+        ctx.lineTo(e.x1, e.y1); ctx.stroke();
+      }
+      ctx.restore(); continue;
+    }
     const cs = e.est === "tinta" ? ["20,16,24", "232,178,58"] : e.est === "buraco" ? ["140,80,230", "220,190,255"] : e.est === "gelo" ? ["110,190,255", "225,245,255"] : e.est === "supremo" ? ["255,196,60", "255,244,190"] : ["255,140,60", "255,220,150"];
     ctx.fillStyle = `rgba(${cs[0]},${e.t / 0.3 * 0.5})`;
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (1.2 - e.t / 0.3 * 0.2), 0, 7); ctx.fill();
@@ -2240,20 +2391,26 @@ function desenhar() {
   desenharHeroi();                                 // herói de tinta (função mais abaixo)
   desenharAtmosferaBatalha();
   const TB = temaB();                              // cores da interface acompanham o dragão
-  ctx.textAlign = "left"; ctx.fillStyle = TB.texto; ctx.font = "12px system-ui, sans-serif";
-  ESTATS.map(l => l.filter(e => !estatsOcultas.includes(e.id)).map(e => e.texto()).join("   ")).filter(t => t)
-    .forEach((t, k) => ctx.fillText(t, 46, 17 + k * 16, 262));   // 262 = largura máxima, para não bater no "?"
-  ctx.fillStyle = TB.destaque; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillText(`PONTOS ${Math.floor(pontuacao).toLocaleString("pt-BR")}`, 92, 94);
-  if (inf && tempo >= APERTA.inicio) { ctx.textAlign = "right"; ctx.fillStyle = "#ff8a5c"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(`PRESSÃO ${Math.floor(minAperta()) + 1}`, W - 86, 94); ctx.textAlign = "left"; }   // Infinito: sobe a cada minuto depois de APERTA.inicio
+  const cd = corDragao();                          // Lobby 2.0 na partida: os detalhes da interface usam a cor do dragão escolhido
+  ctx.textAlign = "left"; ctx.font = "12px system-ui, sans-serif";
+  { const ls = ESTATS.map(l => l.filter(e => !estatsOcultas.includes(e.id)).map(e => e.texto()).join("   ")).filter(t => t);
+    ctx.font = "11px system-ui, sans-serif";
+    if (ls.length) { const lw = Math.min(262, Math.max(...ls.map(t => ctx.measureText(t).width))), pw = Math.ceil(lw) + 20;   // painel do tamanho exato do texto (no máximo até o botão de velocidade)
+      caixaRedonda(8, 44, pw, ls.length * 15 + 8, 11); ctx.fillStyle = "rgba(10,8,7,.5)"; ctx.fill(); ctx.strokeStyle = corAlfa(cd, 0.3); ctx.lineWidth = 1; ctx.stroke(); }   // painel leve atrás do texto
+    ctx.fillStyle = TB.texto; ls.forEach((t, k) => ctx.fillText(t, 18, 58 + k * 15, 262)); }   // fica logo abaixo da barra do topo
+  { const pres = inf && tempo >= APERTA.inicio;   // Infinito: a pressão sobe a cada minuto depois de APERTA.inicio
+    ctx.textAlign = "center"; ctx.fillStyle = TB.destaque; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillText(`PONTOS ${Math.floor(pontuacao).toLocaleString("pt-BR")}`, CX, pres ? 21 : 27, 120);
+    if (pres) { ctx.fillStyle = "#ff8a5c"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(`PRESSÃO ${Math.floor(minAperta()) + 1}`, CX, 33, 120); }
+    ctx.textAlign = "left"; }
   pressao("engrenagem", 4, 4, 36, 36);
-  ctx.strokeStyle = TB.texto; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);   // engrenagem
-  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 8, 22 + Math.sin(a) * 8); ctx.lineTo(22 + Math.cos(a) * 11, 22 + Math.sin(a) * 11); }
-  ctx.stroke(); ctx.restore();
-  pressao("velocidade", 8, 76, 70, 28);
-  ctx.fillStyle = TB.painel2; ctx.fillRect(8, 76, 70, 28);   // botão de velocidade do dragão
-  ctx.strokeStyle = velIdx ? TB.ativo : TB.borda; ctx.lineWidth = 1.5; ctx.strokeRect(8, 76, 70, 28);
+  discoB(22, 22, 16, cd, false);
+  ctx.strokeStyle = TB.texto; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(22, 22, 4.5, 0, 7);   // engrenagem
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 7, 22 + Math.sin(a) * 7); ctx.lineTo(22 + Math.cos(a) * 9.8, 22 + Math.sin(a) * 9.8); }
+  ctx.stroke(); ctx.lineCap = "butt"; ctx.restore();
+  pressao("velocidade", BOTAO_VEL.x, BOTAO_VEL.y, BOTAO_VEL.w, BOTAO_VEL.h);
+  pilulaB(BOTAO_VEL.x, BOTAO_VEL.y, BOTAO_VEL.w, BOTAO_VEL.h, cd, !!velIdx, TB.ativo);   // botão de velocidade do dragão
   ctx.fillStyle = velIdx ? TB.ativo : TB.texto; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center";
-  ctx.fillText(`Dragão ${VELS[velIdx]}x`, 43, 94); ctx.textAlign = "left"; ctx.restore();
+  ctx.fillText(`Dragão ${VELS[velIdx]}x`, BOTAO_VEL.x + BOTAO_VEL.w / 2, BOTAO_VEL.y + 18); ctx.textAlign = "left"; ctx.restore();
   desenharDano(TB);                                // botão "Dano" e, se aberto, a lista de dano por arma
   if (mirando && modo === "joystick") {
     ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(base.x, base.y, 40, 0, 7); ctx.stroke();
@@ -2269,17 +2426,15 @@ function desenhar() {
     ctx.strokeStyle = cor; ctx.lineWidth = 7; ctx.strokeRect(4, 4, W - 8, H - 8);
     ctx.globalAlpha = 1;
     ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(15,10,7,.88)"; ctx.fillRect(66, 82, 228, 43);
-    ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(66, 82, 228, 43);
+    caixaRedonda(66, 82, 216, 43, 14); ctx.fillStyle = "rgba(13,10,9,.9)"; ctx.fill(); ctx.strokeStyle = corAlfa(cor, 0.85); ctx.lineWidth = 1.4; ctx.stroke();
     ctx.fillStyle = cor; ctx.font = "bold 15px system-ui, sans-serif";
     ctx.fillText(fase === 1 ? `${duplaFeita ? "SEGUNDO SPRINT" : "SPRINT"} EM ${Math.max(0, ciclo).toFixed(1)}s` : "DRAGÃO EM FÚRIA!", CX, 100);
     // barra de preparação que esvazia até o disparo
     if (fase === 1) {
       const progresso = Math.max(0, Math.min(1, ciclo / prepAtual));
-      ctx.fillStyle = "#49351a"; ctx.fillRect(83, 109, 194, 5);
-      ctx.fillStyle = cor; ctx.fillRect(83, 109, 194 * progresso, 5);
+      barraB(83, 109, 194, 5, progresso, cor, "rgba(242,227,198,.12)");
     } else {
-      ctx.globalAlpha = 0.55 + pulso * 0.45; ctx.fillStyle = cor; ctx.fillRect(83, 109, 194, 5);
+      ctx.globalAlpha = 0.55 + pulso * 0.45; barraB(83, 109, 194, 5, 1, cor, null);
     }
     ctx.restore(); ctx.textAlign = "left";
   }
@@ -2294,11 +2449,11 @@ function desenhar() {
     }
     ctx.globalAlpha = (rug.est === 1 ? 0.14 : rug.est === 2 ? 0.3 : 0.12) + pul * 0.18; ctx.strokeStyle = cor; ctx.lineWidth = 7; ctx.strokeRect(4, 4, W - 8, H - 8);
     ctx.globalAlpha = 1; ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(10,16,28,.88)"; ctx.fillRect(66, 82, 228, 43); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(66, 82, 228, 43);
+    caixaRedonda(66, 82, 216, 43, 14); ctx.fillStyle = "rgba(10,14,26,.9)"; ctx.fill(); ctx.strokeStyle = corAlfa(cor, 0.85); ctx.lineWidth = 1.4; ctx.stroke();
     ctx.fillStyle = cor; ctx.font = "bold 14px system-ui, sans-serif";
     ctx.fillText(rug.est === 1 ? `RUGIDO CELESTIAL EM ${Math.max(0, rug.t).toFixed(1)}s` : rug.est === 2 ? "RUGIDO!" : "ABERTURA! ATAQUE!", CX, 100);
     const prog = rug.est === 1 ? rug.t / Rg.aviso : rug.est === 3 ? rug.t / Rg.vuln : 1;
-    ctx.fillStyle = "#1c2a44"; ctx.fillRect(83, 106, 194, 5); ctx.fillStyle = cor; ctx.globalAlpha = rug.est === 2 ? 0.55 + pul * 0.45 : 1; ctx.fillRect(83, 106, 194 * Math.max(0, Math.min(1, prog)), 5);
+    ctx.globalAlpha = rug.est === 2 ? 0.55 + pul * 0.45 : 1; barraB(83, 106, 194, 5, Math.max(0, Math.min(1, prog)), cor, "rgba(242,227,198,.12)");
     ctx.globalAlpha = 1; ctx.font = "bold 9px system-ui, sans-serif"; ctx.fillStyle = "#c9d8e6";
     ctx.fillText(rug.est === 3 ? `dano ×${Rg.bonus} enquanto o dragão está exausto` : rug.est === 1 && cargas > 0 ? "a " + habNome() + " interrompe o rugido" : rug.est === 1 ? "prepare-se: ele vai avançar" : "", CX, 121);
     ctx.restore(); ctx.textAlign = "left";
@@ -2308,11 +2463,11 @@ function desenhar() {
     ctx.save();
     ctx.globalAlpha = (mer.est === 1 ? 0.14 : mer.est === 2 ? 0.22 : 0.12) + pul * 0.16; ctx.strokeStyle = cor; ctx.lineWidth = 7; ctx.strokeRect(4, 4, W - 8, H - 8);
     ctx.globalAlpha = 1; ctx.textAlign = "center";
-    ctx.fillStyle = "rgba(8,26,28,.88)"; ctx.fillRect(66, 82, 228, 43); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(66, 82, 228, 43);
+    caixaRedonda(66, 82, 216, 43, 14); ctx.fillStyle = "rgba(8,24,26,.9)"; ctx.fill(); ctx.strokeStyle = corAlfa(cor, 0.85); ctx.lineWidth = 1.4; ctx.stroke();
     ctx.fillStyle = cor; ctx.font = "bold 14px system-ui, sans-serif";
     ctx.fillText(mer.est === 1 ? `MERGULHO EM ${Math.max(0, mer.t).toFixed(1)}s` : mer.est === 2 ? "SUBMERSO! TIROS PASSAM" : "OFEGANTE! ATAQUE!", CX, 100);
     const prog = mer.est === 1 ? mer.t / Mh.aviso : mer.est === 2 ? mer.t / Mh.sub : mer.t / Mh.ofega;
-    ctx.fillStyle = "#12383a"; ctx.fillRect(83, 106, 194, 5); ctx.fillStyle = cor; ctx.fillRect(83, 106, 194 * Math.max(0, Math.min(1, prog)), 5);
+    barraB(83, 106, 194, 5, Math.max(0, Math.min(1, prog)), cor, "rgba(242,227,198,.12)");
     ctx.font = "bold 9px system-ui, sans-serif"; ctx.fillStyle = "#c4e6df";
     ctx.fillText(mer.est === 3 ? `dano ×${Mh.bonus} enquanto o dragão está ofegante` : mer.est === 1 ? (cargas > 0 ? "a " + habNome() + " interrompe o mergulho" : "prepare-se: ele vai sumir na água") : (cargas > 0 ? "a " + habNome() + " o faz emergir" : "ele avança rápido por baixo da água"), CX, 121);
     ctx.restore(); ctx.textAlign = "left";
@@ -2325,15 +2480,13 @@ function desenhar() {
     ctx.globalAlpha = 1;
   }
   pressao("ajuda", 318, 8, 28, 28);
-  ctx.fillStyle = TB.painel; ctx.beginPath(); ctx.arc(332, 22, 14, 0, 7); ctx.fill();   // botão "?" (ajuda)
-  ctx.strokeStyle = TB.texto; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(332, 22, 14, 0, 7); ctx.stroke();
+  discoB(332, 22, 14, cd, false);   // botão "?" (ajuda)
   ctx.fillStyle = "#f2e3c6"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("?", 332, 28); ctx.textAlign = "left"; ctx.restore();
   if (congelado > 0 && !fim && !escolha) { ctx.fillStyle = ehSol() ? "#ffd34a" : "#8fb4ff"; ctx.font = "16px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(ehSol() ? "Dragão ofuscado!" : "Dragão preso na tinta!", CX, 118); ctx.textAlign = "left"; }
   {                                                      // botão da habilidade ativa: Pincelada (2 usos por partida)
     const ativo = cargas > 0 && congelado <= 0;
     pressao("pincelada", SKILL.x - 26, SKILL.y - 26, 52, 52, ativo);
-    ctx.fillStyle = TB.painel; ctx.beginPath(); ctx.arc(SKILL.x, SKILL.y, 26, 0, 7); ctx.fill();
-    ctx.strokeStyle = ativo ? TB.acento : TB.borda; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(SKILL.x, SKILL.y, 26, 0, 7); ctx.stroke();
+    discoB(SKILL.x, SKILL.y, 26, cd, ativo, TB.acento);
     if (congelado > 0) { ctx.strokeStyle = ehSol() ? "#ffd34a" : "#8fb4ff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(SKILL.x, SKILL.y, 26, -Math.PI / 2, -Math.PI / 2 + 6.283 * congelado / congelaTotal); ctx.stroke(); }
     ctx.strokeStyle = ativo ? "#f2e3c6" : "#5a5046"; ctx.lineWidth = 3; ctx.lineCap = "round";   // pincelada em "S"
     if (ehSol()) { const x = SKILL.x, y = SKILL.y; ctx.beginPath(); ctx.moveTo(x - 11, y + 8); ctx.lineTo(x - 12, y - 7); ctx.lineTo(x - 5, y - 1); ctx.lineTo(x, y - 10); ctx.lineTo(x + 5, y - 1); ctx.lineTo(x + 12, y - 7); ctx.lineTo(x + 11, y + 8); ctx.closePath(); ctx.stroke(); }   // ícone: coroa
@@ -2344,14 +2497,17 @@ function desenhar() {
     ctx.restore();
   }
   const GA = geoArmas();
+  { const gb = ctx.createLinearGradient(0, H - 66, 0, H); gb.addColorStop(0, "rgba(10,8,7,0)"); gb.addColorStop(1, "rgba(10,8,7,.6)"); ctx.fillStyle = gb; ctx.fillRect(0, H - 66, W, 66); }   // véu suave embaixo, como a barra do lobby
   for (let k = 0; k < GA.n; k++) {                 // barra de armas (cresce com os espaços extras do Infinito)
-    const x = 14 + k * GA.passo, y = H - 50, w = GA.w, ok = k < meus.length, a = ok ? ARMAS[meus[k]] : null;
+    const x = 14 + k * GA.passo, y = H - 50, w = GA.w, ok = k < meus.length, a = ok ? ARMAS[meus[k]] : null, sel = ok && meus[k] === armaSel;
     pressao("arma" + k, x, y, w, 40, ok);
-    ctx.fillStyle = ok ? TB.painel2 : "#1b1714"; ctx.fillRect(x, y, w, 40); ctx.strokeStyle = TB.borda; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, 39);
-    if (ok && meus[k] === armaSel) { ctx.strokeStyle = corDe(a); ctx.lineWidth = 2; ctx.strokeRect(x, y, w, 40); }
+    caixaRedonda(x, y, w, 40, 11); ctx.fillStyle = ok ? corAlfa(TB.painel2, 0.82) : "rgba(242,227,198,.03)"; ctx.fill();
+    if (sel) { ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = corDe(a); caixaRedonda(x, y, w, 40, 11); ctx.fill(); ctx.restore(); aureolaCaixa(x, y, w, 40, 11, corDe(a), 0.9); }   // arma principal: tom e brilho da raridade
+    caixaRedonda(x, y, w, 40, 11); if (!ok) ctx.setLineDash([3, 3]);                  // espaço vazio: contorno tracejado
+    ctx.strokeStyle = sel ? corDe(a) : ok ? corAlfa(cd, 0.42) : "rgba(242,227,198,.14)"; ctx.lineWidth = sel ? 1.6 : 1; ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = ok ? corDe(a) : "#4a4038"; ctx.textAlign = "center"; ctx.font = (w >= 56 ? 11 : w >= 44 ? 9 : 7) + "px system-ui, sans-serif";
     ctx.fillText(ok ? a.curto : "?", x + w / 2, y + 24, w - 4);
-    if (ok && meus[k] === armaSel) ctx.fillText(w >= 56 ? "★ +20%" : "★", x + w / 2, y + 36, w - 4);
+    if (sel) ctx.fillText(w >= 56 ? "★ +20%" : "★", x + w / 2, y + 36, w - 4);
     ctx.restore();
   }
   if (fim && bauFinal && bauVisto) { const _jb = janelaIni("bau"); desenharBauFinal(); janelaFim(_jb); }
@@ -2366,7 +2522,7 @@ function desenhar() {
                     ["Maior dano", fmt(maiorDano)], ["Armas", meus.length + " de " + maxArmas()], ["Vida do dragão", "×" + fatorVida().toFixed(1)]];
     linhas.forEach(([nome, valor], k) => {
       const y = 250 + k * 40;
-      ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(40, y - 24, 280, 34);
+      caixaRedonda(40, y - 24, 280, 34, 12); ctx.fillStyle = "rgba(242,227,198,.055)"; ctx.fill(); ctx.strokeStyle = "rgba(242,227,198,.09)"; ctx.lineWidth = 1; ctx.stroke();
       ctx.textAlign = "left"; ctx.font = "15px system-ui, sans-serif"; ctx.fillStyle = "#cbbfa9"; ctx.fillText(nome, 54, y);
       ctx.textAlign = "right"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(valor, 306, y);
     });
@@ -2392,7 +2548,7 @@ function desenhar() {
       const t = Math.max(0, Math.min(1, (performance.now() - fimDesde - 500) / 450));
       if (t > 0) {
         const e = easeBack(t); ctx.save(); ctx.translate(CX, 208); ctx.scale(e, e); ctx.globalAlpha = t;
-        ctx.fillStyle = "#2a1d0a"; ctx.fillRect(-150, -13, 300, 26); ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 2; ctx.strokeRect(-150, -13, 300, 26);
+        pilula(-150, -13, 300, 26, "#2a1d0a", "rgba(232,178,58,.85)", 1.3);
         ctx.textAlign = "center"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "#ffd36b";
         ctx.fillText("DIFICULDADE LIBERADA: " + desbloqueioFim.join(" E ").toUpperCase(), 0, 4.5, 288); ctx.restore();
       }
@@ -2401,57 +2557,62 @@ function desenhar() {
     janelaFim(_jf);  }
   if (escolha) {                                   // tela de cartas
     const _je = janelaIni("escolha");
-    ctx.fillStyle = "rgba(10,8,6,.9)"; ctx.fillRect(0, 0, W, H);
-    ctx.textAlign = "center"; ctx.fillStyle = "#f2e3c6"; ctx.font = "19px system-ui, sans-serif"; ctx.fillText(escolha.titulo, CX, 90);
+    ctx.fillStyle = "rgba(8,6,5,.9)"; ctx.fillRect(-20, -20, W + 40, H + 40);
+    { const g = ctx.createRadialGradient(CX, 70, 10, CX, 70, 340); g.addColorStop(0, corAlfa(cd, 0.18)); g.addColorStop(1, corAlfa(cd, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // clarão do dragão escolhido vindo do alto
+    textoCentral(escolha.titulo, CX, 88, "bold 20px system-ui, sans-serif", OURO_B);
+    { const g = ctx.createLinearGradient(CX - 76, 0, CX + 76, 0); g.addColorStop(0, corAlfa(cd, 0)); g.addColorStop(0.5, corAlfa(cd, 0.95)); g.addColorStop(1, corAlfa(cd, 0));   // filete sob o título, na cor do dragão
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(CX - 76, 100); ctx.lineTo(CX + 76, 100); ctx.stroke(); ctx.lineCap = "butt"; }
+    ctx.textAlign = "center";
     escolha.cartas.forEach((c, k) => {
-      const y = 120 + k * 136; pressao("escolha" + k, 30, y, 300, 120, !confirmaSup && !seletor);
-      ctx.fillStyle = c.suprema ? "#3a2a0c" : "#2a231d"; ctx.fillRect(30, y, 300, 120);
-      ctx.strokeStyle = c.cor; ctx.lineWidth = c.suprema ? 4 : 3;
-      if (c.suprema) { ctx.save(); ctx.shadowColor = "#ffd34a"; ctx.shadowBlur = 12 + 8 * Math.sin(performance.now() / 220); ctx.strokeRect(30, y, 300, 120); ctx.restore(); }   // carta da Forma Suprema: borda dourada que pulsa
-      else ctx.strokeRect(30, y, 300, 120);
+      const y = 120 + k * 136, sup = !!c.suprema, pulso = 0.5 + 0.5 * Math.sin(performance.now() / 220); pressao("escolha" + k, 30, y, 300, 120, !confirmaSup && !seletor);
+      caixaRedonda(30, y, 300, 120, 18); ctx.fillStyle = sup ? "rgba(255,211,74,.10)" : "rgba(242,227,198,.05)"; ctx.fill();
+      aureolaCaixa(30, y, 300, 120, 18, sup ? "#ffd34a" : c.cor, sup ? 0.6 + 0.5 * pulso : 0.4);   // carta da Forma Suprema: brilho dourado que pulsa
+      caixaRedonda(30, y, 300, 120, 18); ctx.strokeStyle = sup ? "#ffd34a" : c.cor; ctx.lineWidth = sup ? 1.8 : 1.4; ctx.stroke();
       ctx.font = "13px system-ui, sans-serif"; const linhas = quebrar(c.desc, 276).slice(0, 3), ex = linhas.length - 1;   // descrição comprida quebra em até 3 linhas (cabem 276 px dentro do cartão); ex = linhas extras
-      ctx.fillStyle = c.cor; ctx.fillText(c.rotulo, CX, y + 30 - ex * 6);                                                  // com mais linhas, o título e o nome sobem para sobrar espaço
+      ctx.fillStyle = c.cor; ctx.fillText(c.rotulo, CX, y + 30 - ex * 6, 276);                                                  // com mais linhas, o título e o nome sobem para sobrar espaço
       let tam = 21; ctx.font = tam + "px system-ui, sans-serif"; while (tam > 13 && ctx.measureText(c.nome).width > 276) ctx.font = --tam + "px system-ui, sans-serif";   // nome comprido: diminui a letra até caber
       ctx.fillStyle = "#f2e3c6"; ctx.fillText(c.nome, CX, y + 66 - ex * 10);
       ctx.fillStyle = "#cbbfa9"; ctx.font = "13px system-ui, sans-serif"; linhas.forEach((ln, j) => ctx.fillText(ln, CX, y + 96 - ex * 14 + j * 16));
       ctx.restore();
     });
+    supremasBloqueadas().slice(0, 3).forEach((A, k) => { ctx.fillStyle = "#e8b23a"; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("🔒 " + A.curto + ": a Forma Suprema pede " + SUPREMA_EXIGE[A.nome].join(" ou "), CX, 536 + k * 16); });   // lembrete: Heróica no penúltimo nível sem a arma exigida
     if (descartavel()) {                             // botão DESCARTAR BAÚ, embaixo das três cartas
       const b = BTN_DESCARTA; pressao("descarta", b.x, b.y, b.w, b.h, !confirmaSup && !seletor);
-      ctx.fillStyle = "#2a231d"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#e0705a"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+      pilula(b.x, b.y, b.w, b.h, "rgba(224,112,90,.1)", "#e0705a", 1.4);
       ctx.fillStyle = "#f2e3c6"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("DESCARTAR BAÚ", b.x + b.w / 2, b.y + b.h / 2 + 5);
       ctx.restore();
       ctx.fillStyle = "#cbbfa9"; ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("sem pegar nenhuma arma nova", CX, 604);
     }
     if (confirmaSup) {                               // caixa de confirmação da Forma Suprema
-      ctx.fillStyle = "rgba(10,8,6,.82)"; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#3a2a0c"; ctx.fillRect(30, 170, 300, 270);
-      ctx.save(); ctx.shadowColor = "#ffd34a"; ctx.shadowBlur = 14; ctx.strokeStyle = "#ffd34a"; ctx.lineWidth = 3; ctx.strokeRect(30, 170, 300, 270); ctx.restore();
+      ctx.fillStyle = "rgba(8,6,5,.84)"; ctx.fillRect(-20, -20, W + 40, H + 40);
+      caixaRedonda(30, 170, 300, 270, 22); ctx.fillStyle = "rgba(24,17,8,.98)"; ctx.fill();
+      aureolaCaixa(30, 170, 300, 270, 22, "#ffd34a", 0.7);
+      caixaRedonda(30, 170, 300, 270, 22); ctx.strokeStyle = "rgba(255,211,74,.75)"; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.textAlign = "center"; ctx.fillStyle = "#ffd34a"; ctx.font = "bold 16px system-ui, sans-serif"; ctx.fillText("★ SÓ UMA FORMA SUPREMA", CX, 202); ctx.fillText("POR BATALHA", CX, 222);
       ctx.fillStyle = "#f2e3c6"; ctx.font = "14px system-ui, sans-serif";
       const txt = "Sua Forma Suprema atual é " + nomeSupremaDe(supremaDe) + ". Deseja substituir por " + confirmaSup.nome + "? A atual volta ao nível anterior e não aparecerá mais nesta batalha.";
       quebrar(txt, 270).slice(0, 8).forEach((ln, j) => ctx.fillText(ln, CX, 252 + j * 20));
       [[BTN_SUP_SIM, "Substituir", "#ffd34a", "#3a2a0c", "supSim"], [BTN_SUP_NAO, "Manter atual", "#2a231d", "#f2e3c6", "supNao"]].forEach(([b, rot, fundo, cor, id]) => {
         pressao(id, b.x, b.y, b.w, b.h);
-        ctx.fillStyle = fundo; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = "#ffd34a"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+        pilula(b.x, b.y, b.w, b.h, fundo === "#ffd34a" ? "#ffd34a" : "rgba(242,227,198,.07)", "rgba(255,211,74,.75)", 1.2);
         ctx.fillStyle = cor; ctx.font = "bold 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(rot, b.x + b.w / 2, b.y + b.h / 2 + 5);
         ctx.restore();
       });
     }
     if (seletor) {                                   // tela "qual sai": lista de armas (ou Supremas) para trocar
-      ctx.fillStyle = "rgba(10,8,6,.92)"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(8,6,5,.88)"; ctx.fillRect(-20, -20, W + 40, H + 40);
       ctx.textAlign = "center"; ctx.fillStyle = "#7fd4ff"; ctx.font = "bold 17px system-ui, sans-serif"; ctx.fillText(seletor.titulo, CX, 84);
       ctx.fillStyle = "#cbbfa9"; ctx.font = "12px system-ui, sans-serif"; ctx.fillText(seletor.sub, CX, 106, 300);
       seletor.itens.forEach((it, k) => {
         const y = SEL_Y + k * 40; pressao("sel" + k, 30, y, 300, 36);
-        ctx.fillStyle = "#2a231d"; ctx.fillRect(30, y, 300, 36); ctx.strokeStyle = it.cor; ctx.lineWidth = 2; ctx.strokeRect(30, y, 300, 36);
+        caixaRedonda(30, y, 300, 36, 13); ctx.fillStyle = "rgba(242,227,198,.06)"; ctx.fill(); ctx.strokeStyle = it.cor; ctx.lineWidth = 1.3; ctx.stroke();
         ctx.textAlign = "left"; ctx.fillStyle = "#f2e3c6"; ctx.font = "14px system-ui, sans-serif"; ctx.fillText(it.nome, 42, y + 23, 190);
         ctx.textAlign = "right"; ctx.fillStyle = it.cor; ctx.font = "12px system-ui, sans-serif"; ctx.fillText(it.rot, 320, y + 23, 90);
         ctx.restore();
       });
       (seletor.descartar ? [[BTN_SEL_VOLTA, "VOLTAR", "#cbbfa9", "selNao"], [BTN_SEL_DESC, "DESCARTAR", "#e0705a", "selDesc"]] : [[BTN_SEL_NAO, "MANTER", "#cbbfa9", "selNao"]]).forEach(([b, rot, cor, id]) => {
         pressao(id, b.x, b.y, b.w, b.h);
-        ctx.fillStyle = "#2a231d"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+        pilula(b.x, b.y, b.w, b.h, "rgba(242,227,198,.07)", cor, 1.4);
         ctx.fillStyle = "#f2e3c6"; ctx.font = "bold 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(rot, b.x + b.w / 2, b.y + b.h / 2 + 5);
         ctx.restore();
       });
@@ -2485,8 +2646,7 @@ function desenhar() {
     }
     ctx.textAlign = "center"; ctx.font = "15px system-ui, sans-serif";
     [[70, "‹ Anterior", paginaAjuda > 0], [180, "Fechar", true], [290, "Próxima ›", paginaAjuda < AJUDA.length - 1]].forEach(([x, t, on]) => {
-      ctx.fillStyle = on ? "#2a231d" : "#1b1714"; ctx.fillRect(x - 50, 572, 100, 40);
-      ctx.strokeStyle = on ? "#e8b23a" : "#3a322a"; ctx.lineWidth = 1.5; ctx.strokeRect(x - 50, 572, 100, 40);
+      pilula(x - 50, 572, 100, 40, on ? "rgba(242,227,198,.07)" : "rgba(242,227,198,.02)", on ? "rgba(232,178,58,.8)" : "rgba(242,227,198,.12)", 1.2);
       ctx.fillStyle = on ? "#f2e3c6" : "#4a4038"; ctx.fillText(t, x, 597);
     });
     ctx.textAlign = "left";
@@ -2494,6 +2654,22 @@ function desenhar() {
   ctx.restore();
 }
 
+// ===== LOBBY 2.0 NA PARTIDA (helpers de desenho da interface da batalha) =====
+const OURO_B = "#e8b23a";                           // dourado da marca (igual ao do lobby)
+function discoB(cx, cy, r, cd, ativo, cor) {        // botão redondo: disco escuro translúcido com anel fino (cd = cor do dragão; ativo acende com a cor "cor")
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = "rgba(10,8,7,.6)"; ctx.fill();
+  if (ativo) { ctx.save(); ctx.strokeStyle = cor; [[7, 0.05], [4.5, 0.08], [2.4, 0.14]].forEach(([lw, a]) => { ctx.globalAlpha = a; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke(); }); ctx.restore(); }
+  ctx.strokeStyle = ativo ? corAlfa(cor, 0.95) : corAlfa(cd, 0.45); ctx.lineWidth = ativo ? 1.8 : 1.2; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+}
+function pilulaB(x, y, w, h, cd, ativo, cor) {       // botão em pílula escura translúcida; ativo = tom e contorno na cor "cor"
+  caixaRedonda(x, y, w, h, h / 2); ctx.fillStyle = "rgba(10,8,7,.6)"; ctx.fill();
+  if (ativo) { ctx.fillStyle = corAlfa(cor, 0.14); ctx.fill(); }
+  ctx.strokeStyle = ativo ? corAlfa(cor, 0.9) : corAlfa(cd, 0.45); ctx.lineWidth = ativo ? 1.5 : 1; ctx.stroke();
+}
+function barraB(x, y, w, h, prog, cor, fundo) {      // barra fina de pontas redondas (prog de 0 a 1)
+  if (fundo) { caixaRedonda(x, y, w, h, h / 2); ctx.fillStyle = fundo; ctx.fill(); }
+  if (prog > 0.001) { caixaRedonda(x, y, Math.max(h, w * prog), h, h / 2); ctx.fillStyle = cor; ctx.fill(); }
+}
 // ===== HERÓI DE TINTA =====
 // Corpo: um traço de pincel em "S" (polígono de largura variável) que balança devagar, com borda dourada.
 // O pincel gira com a mira e é a arma (a bala sai da ponta). Faíscas douradas flutuam em volta.
@@ -2757,7 +2933,7 @@ function avancarNoOito(a, dist) {                   // anda "dist" px pela curva
 function iniciarVooJade() {                         // já começa com o corpo esticado ao longo do 8
   const corpo = []; let a = 1.2;
   for (let i = 0; i <= LOBBY_ANDA.pontos; i++) { corpo.unshift(pontoDoOito(a)); a = avancarNoOito(a, -PASSO_LOBBY); }
-  dragLobby = { id: "jade", corpo, a: 1.2, pa: 1.2 + VOO_JADE.frente, m: 1, pv: 1, rad: 0, rv: 0, w: 0, fase: "voo", relogio: 0, sub: 0, dardo: 0, vis: 1, visBoca: 0, carga: 0, respira: 0, onda: null, pCap: null, pp: null, th: 0, r0: 0, sgn: 1, saindo: false, ang: 0, mira: false, flash: 0 };   // pa = posição da pérola na curva
+  dragLobby = { id: "jade", corpo, a: 1.2, pa: 1.2 + VOO_JADE.frente, m: 1, pv: 1, rad: 0, rv: 0, w: 0, fase: "voo", relogio: 0, sub: 0, dardo: 0, vis: 1, carga: 0, respira: 0, onda: null, pCap: null, pp: null, th: 0, r0: 0, sgn: 1, saindo: false, ang: 0, mira: false, flash: 0 };   // pa = posição da pérola na curva
 }
 // Jade: ciclo voo -> caça -> enrola -> brilho -> solta. No voo ele segue a pérola pelo 8; na caça ela dispara para longe e ele acelera atrás dela;
 // ao pegá-la ele se enrola em círculo em volta dela, no meio da tela; recua como uma mola e dá o bote no brilhinho; na hora do bote a pérola explode em luz
@@ -2782,7 +2958,6 @@ function cacarJade(D, h, dt) {
       mola(R + 26, 7); gira(34); Object.assign(h, posCirculo(D.th, D.rad));
       D.mira = true; D.carga = 1;
     } else if (t < T3) {                                         // bote: dispara para dentro, passa da pérola e acerta o brilhinho
-      const u = (t - T2) / C.bote;
       mola(0, 14); gira(34); Object.assign(h, posCirculo(D.th, D.rad));   // o bote vai até a pérola: único toque, no fim
       D.mira = true; D.carga = 1;
     } else if (tsol < 0) {                                       // brilho: a luz sai do centro; a cabeça volta devagar para o círculo
@@ -3440,7 +3615,7 @@ function desenharBotaoBatalha(trancado) {          // botão BATALHAR: um design
     textoCentral("BATALHAR", 179.5, 530, "bold 25px system-ui, sans-serif", trancado ? "#8c7f6e" : "#fff4d8");
   } else if (tema === "branco") {
     // ===== CELESTIAL: JANELA PARA O UNIVERSO — moldura de ouro com o espaço dentro: nebulosas, estrelas passando e estrela cadente de vez em quando =====
-    const cy = Y + A / 2, placa = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X + 14, Y + 4, L - 28, A - 8, 18) : ctx.rect(X + 14, Y + 4, L - 28, A - 8); };
+    const placa = () => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X + 14, Y + 4, L - 28, A - 8, 18) : ctx.rect(X + 14, Y + 4, L - 28, A - 8); };
     ctx.globalAlpha = dim;
     ctx.save(); ctx.shadowColor = `rgba(255,210,120,${(0.5 + 0.4 * pulso) * dim})`; ctx.shadowBlur = (10 + 18 * pulso) * esc; ctx.strokeStyle = "#1b1240"; ctx.lineWidth = 6.5; placa(); ctx.stroke(); ctx.shadowBlur = 0;
     ctx.strokeStyle = "#e9c65f"; ctx.lineWidth = 3; placa(); ctx.stroke();
@@ -3792,7 +3967,7 @@ function desenharSelecaoHeroi() {
 function desenharArmaCarta(estilo, cx, cy, escala=1) {
   ctx.save(); ctx.translate(cx, cy); ctx.scale(escala, escala);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const metal = "#dce8f2", luz = "#fff4c4", sombra = "#536477", cabo = "#8b542e", ouro = "#f4c45b";
+  const metal = "#dce8f2", luz = "#fff4c4", cabo = "#8b542e", ouro = "#f4c45b";
   const linha = (pts, cor, largura) => { ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(let j=1;j<pts.length;j++) ctx.lineTo(pts[j][0],pts[j][1]); ctx.strokeStyle=cor; ctx.lineWidth=largura; ctx.stroke(); };
   if (estilo === "machado") {
     linha([[0,22],[0,-18]],cabo,6); linha([[-2,-5],[13,-22],[22,-17],[19,-2],[5,4]],metal,5); linha([[13,-19],[19,-15],[15,-4]],luz,2);
@@ -3980,7 +4155,7 @@ function desenharDetalheCarta(i) {
   { const g = ctx.createRadialGradient(CX, 168, 4, CX, 168, 96); g.addColorStop(0, corAlfa(cor, 0.26)); g.addColorStop(1, corAlfa(cor, 0)); ctx.fillStyle = g; ctx.fillRect(CX - 100, 72, 200, 200); }   // halo da raridade atrás da carta
   desenharCartaCorpo(CX - 48, 112, 96, 112, i, false, deckArmas.includes(i), false);   // a carta em destaque, igual às do Arsenal (fita de raridade, nome e nível)
   textoCentral(a.nome, CX, 252, "bold 20px system-ui, sans-serif", "#fff0d2");
-  textoCentral(TIERS[a.t].nome.toUpperCase(), CX, 270, "bold 10px system-ui, sans-serif", cor);
+  textoCentral(TIERS[a.t].nome.toUpperCase() + (SUPREMA_EXIGE[a.nome] ? "  ·  SUPREMA EXIGE: " + SUPREMA_EXIGE[a.nome].map(n => ARMAS[indiceArma(n)].curto.toUpperCase()).join(" OU ") : ""), CX, 270, "bold 10px system-ui, sans-serif", cor);
   ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#d6c8b1"; ctx.textAlign = "center"; ctx.fillText(a.desc || "Arma especial", CX, 292, 280);
   const nv = nivelCarta(a), cc = perfilJogador.cartas[a.nome] || { copias: 0 };
   textoCentral("Nível da carta " + nv + "  ·  cópias " + cc.copias + "/" + custoNivel(nv) + "  ·  +" + Math.round(nv * NIVEL_CARTA.dano * 100) + "% dano", CX, 312, "10px system-ui, sans-serif", "#e8b23a");
@@ -4005,16 +4180,19 @@ function desenharDetalheCarta(i) {
 }
 function desenharPainel() {                       // menu de pausa e opções, no estilo tinta preta e dourado
   ctx.fillStyle = "rgba(8,6,5,.84)"; ctx.fillRect(-20, -20, W + 40, H + 40);     // escurece o jogo por trás
-  ctx.fillStyle = "#1b1612"; ctx.fillRect(40, 136, 280, 384);
-  ctx.strokeStyle = "#e8b23a"; ctx.lineWidth = 2; ctx.strokeRect(40, 136, 280, 384);
-  ctx.strokeStyle = "rgba(232,178,58,.3)"; ctx.lineWidth = 1; ctx.strokeRect(46, 142, 268, 372);   // segunda moldura, mais fina
+  const cd = corDragao();                            // Lobby 2.0: painel leve, brilho e contorno na cor do dragão
+  caixaRedonda(40, 136, 280, 384, 22); ctx.fillStyle = "rgba(13,10,9,.97)"; ctx.fill();
+  ctx.save(); ctx.clip(); const gp = ctx.createRadialGradient(CX, 136, 6, CX, 136, 260); gp.addColorStop(0, corAlfa(cd, 0.2)); gp.addColorStop(1, corAlfa(cd, 0)); ctx.fillStyle = gp; ctx.fillRect(40, 136, 280, 384); ctx.restore();
+  aureolaCaixa(40, 136, 280, 384, 22, cd, 0.55);
+  caixaRedonda(40, 136, 280, 384, 22); ctx.strokeStyle = "rgba(232,178,58,.7)"; ctx.lineWidth = 1.2; ctx.stroke();
   textoCentral(painel === "pausa" ? "PAUSA" : painel === "estats" ? "ESTATÍSTICAS" : "OPÇÕES", CX, 183, "bold 24px system-ui, sans-serif", "#e8b23a");
-  ctx.fillStyle = "#9b3d24"; ctx.beginPath(); ctx.moveTo(122, 199); ctx.quadraticCurveTo(CX, 192, 240, 197); ctx.quadraticCurveTo(CX, 200, 122, 199); ctx.fill();   // pincelada embaixo do título
+  { const g = ctx.createLinearGradient(CX - 76, 0, CX + 76, 0); g.addColorStop(0, corAlfa(cd, 0)); g.addColorStop(0.5, corAlfa(cd, 0.95)); g.addColorStop(1, corAlfa(cd, 0));   // filete sob o título
+    ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(CX - 76, 199); ctx.lineTo(CX + 76, 199); ctx.stroke(); ctx.lineCap = "butt"; }
   if (painel === "opcoes") textoCentral("MODO DE MIRA", CX, 388, "bold 10px system-ui, sans-serif", "#a99a83");
   for (const b of botoesPainel()) {
     pressao("painel_" + b.id, b.x, b.y, b.w, b.h);
-    ctx.fillStyle = b.destaque ? "#9b3d24" : b.marcado ? "#4b3b24" : "#262019"; ctx.fillRect(b.x, b.y, b.w, b.h);
-    ctx.strokeStyle = b.destaque || b.marcado || confirmar === b.id ? "#e8b23a" : "#5a4c3c"; ctx.lineWidth = b.marcado ? 2 : 1.2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    caixaRedonda(b.x, b.y, b.w, b.h, Math.min(16, b.h / 2)); ctx.fillStyle = b.destaque ? "#9b3d24" : b.marcado ? "rgba(232,178,58,.16)" : "rgba(242,227,198,.05)"; ctx.fill();
+    ctx.strokeStyle = b.destaque || b.marcado || confirmar === b.id ? "#e8b23a" : "rgba(242,227,198,.2)"; ctx.lineWidth = b.marcado ? 1.6 : 1; ctx.stroke();
     const meio = b.y + b.h / 2 + 5;
     if (b.chave !== undefined) {                  // linha com interruptor: texto à esquerda, chave à direita
       ctx.textAlign = "left"; ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(b.texto, b.x + 16, meio);
@@ -4029,8 +4207,7 @@ function desenharPainel() {                       // menu de pausa e opções, n
 function desenharBotaoFim(texto) {                // botão das telas de fim; apagado enquanto a trava está ativa
   const B = BOTAO_FIM, ativo = performance.now() - fimDesde > BLOQUEIO_FIM;
   pressao("botaoFim", B.x, B.y, B.w, B.h, ativo);
-  ctx.fillStyle = ativo ? "#9b3d24" : "#3a3128"; ctx.fillRect(B.x, B.y, B.w, B.h);
-  ctx.strokeStyle = ativo ? "#f2c45b" : "#4a4038"; ctx.lineWidth = 1.5; ctx.strokeRect(B.x, B.y, B.w, B.h);
+  pilula(B.x, B.y, B.w, B.h, ativo ? "#9b3d24" : "rgba(242,227,198,.06)", ativo ? "#f2c45b" : "rgba(242,227,198,.18)", 1.4);
   textoCentral(texto, B.x + B.w / 2, B.y + B.h / 2 + 5, "bold 13px system-ui, sans-serif", ativo ? "#fff0d2" : "#8c7f6e");
   ctx.restore();
 }
@@ -4040,11 +4217,11 @@ function desenharBauFinal() {                      // tela do baú do fim da par
   textoCentral(bauFinal.total + (bauFinal.total === 1 ? " carta encontrada" : " cartas encontradas"), CX, 104, "13px system-ui, sans-serif", "#cbbfa9");
   bauFinal.itens.forEach((it, k) => {
     const y = 128 + k * 46, A = ARMAS.find(a => a.nome === it.nome), subiu = it.depois > it.antes;
-    ctx.fillStyle = subiu ? "rgba(232,178,58,.16)" : "rgba(255,255,255,.07)"; ctx.fillRect(30, y, 300, 40);
+    caixaRedonda(30, y, 300, 40, 13); ctx.fillStyle = subiu ? "rgba(232,178,58,.16)" : "rgba(242,227,198,.055)"; ctx.fill(); ctx.strokeStyle = subiu ? "rgba(232,178,58,.55)" : "rgba(242,227,198,.09)"; ctx.lineWidth = 1; ctx.stroke();
     ctx.textAlign = "left"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.fillStyle = corDe(A); ctx.fillText(A.curto + "  ×" + it.ganhou, 40, y + 17);
     ctx.textAlign = "right"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = subiu ? "#ffcf55" : "#cbbfa9";
     ctx.fillText(subiu ? "NÍVEL " + it.antes + " → " + it.depois + "!" : "Nível " + it.depois, 320, y + 17);
-    ctx.fillStyle = "#3a3128"; ctx.fillRect(40, y + 27, 280, 6); ctx.fillStyle = "#e8b23a"; ctx.fillRect(40, y + 27, 280 * Math.min(1, it.copias / it.custo), 6);   // progresso para o próximo nível
+    barraB(40, y + 27, 280, 6, Math.min(1, it.copias / it.custo), "#e8b23a", "rgba(242,227,198,.12)");   // progresso para o próximo nível
   });
   textoCentral("Cada nível: +" + Math.round(NIVEL_CARTA.dano * 100) + "% de dano e +" + Math.round(NIVEL_CARTA.cad * 100) + "% de cadência, sem limite", CX, 560, "11px system-ui, sans-serif", "#cbbfa9");
   desenharBotaoFim("VOLTAR AO INÍCIO");
@@ -5121,16 +5298,16 @@ function tocarPainelDano(p) {                       // toque dentro do painel: n
 function desenharDano(TB) {
   const B = BOTAO_DANO;
   pressao("dano", B.x, B.y, B.w, B.h, !fim);
-  ctx.fillStyle = TB.painel2; ctx.fillRect(B.x, B.y, B.w, B.h);
-  ctx.strokeStyle = verDano ? TB.ativo : TB.borda; ctx.lineWidth = 1.5; ctx.strokeRect(B.x, B.y, B.w, B.h);
+  pilulaB(B.x, B.y, B.w, B.h, corDragao(), verDano, TB.ativo);
   ctx.fillStyle = verDano ? TB.ativo : TB.texto; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center";
   ctx.fillText("Dano " + (verDano ? "▴" : "▾"), B.x + B.w / 2, B.y + 18); ctx.textAlign = "left"; ctx.restore();
   if (!verDano || fim) return;
   const P = PAINEL_DANO;
   const L = linhasDano(), lista = L.lista, total = L.total, linhas = L.linhas, altura = L.altura;
   ctx.save();
-  ctx.fillStyle = "rgba(14,11,9,.82)"; ctx.fillRect(P.x, P.y, P.w, altura);
-  ctx.strokeStyle = TB.borda; ctx.lineWidth = 1; ctx.strokeRect(P.x + 0.5, P.y + 0.5, P.w - 1, altura - 1);
+  caixaRedonda(P.x, P.y, P.w, altura, 14); ctx.fillStyle = "rgba(13,10,9,.94)"; ctx.fill();
+  caixaRedonda(P.x + 0.5, P.y + 0.5, P.w - 1, altura - 1, 14); ctx.strokeStyle = corAlfa(corDragao(), 0.5); ctx.lineWidth = 1; ctx.stroke();
+  caixaRedonda(P.x, P.y, P.w, altura, 14); ctx.clip();   // as barras de cada arma ficam dentro dos cantos redondos
   ctx.textAlign = "left"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = TB.ativo; ctx.fillText("DANO TOTAL", P.x + 8, P.y + 17);
   ctx.textAlign = "right"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "#f2e3c6"; ctx.fillText(fmt(total), P.x + P.w - 8, P.y + 17);
   if (!linhas.length) { ctx.textAlign = "left"; ctx.font = "11px system-ui, sans-serif"; ctx.fillStyle = "#8c7f6e"; ctx.fillText("Sem dano ainda", P.x + 8, P.y + 26 + 14); }
@@ -5157,7 +5334,7 @@ function desenharDano(TB) {
 function desenharFps() {                           // canto direito; no jogo fica abaixo do botão "?"
   ctx.save(); ctx.textAlign = "right"; ctx.font = "bold 11px system-ui, sans-serif";
   ctx.fillStyle = fps >= 50 ? "#8fd18a" : fps >= 30 ? "#ffd36b" : "#ff8a7a";   // verde = liso, amarelo = caindo, vermelho = travando
-  ctx.fillText("FPS " + (fps || "--"), W - 8, tela === "lobby" ? 14 : 64);
+  ctx.fillText("FPS " + (fps || "--"), W - 8, tela === "lobby" ? 14 : 52);
   ctx.restore();
 }
 let ultimo = performance.now();
