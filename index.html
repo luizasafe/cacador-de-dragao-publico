@@ -90,9 +90,12 @@
 
 // ===== 1. CONFIGURAÇÃO (mexa aqui para balancear) =====
 const W = 360, H = 640, CX = 180, CY = 320;   // tela lógica; o herói fica no centro
-const VERSAO = "1.87.2";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
+const VERSAO = "1.89.0";                             // MAJOR.MINOR.PATCH (ver CHANGELOG.md); aparece embaixo do título no lobby
 // Aba "Novidades" do lobby: a cada versão nova, acrescente um bloco NO COMEÇO da lista.
 const NOVIDADES = [
+  { versao: "1.89.0", itens: ["DETALHES DA CARTA no estilo Lobby 2.0: véu suave no fundo, painel arredondado e translúcido com contorno na cor do dragão, a carta em destaque com o mesmo acabamento do Arsenal, nome grande com raridade e nível discretos, atributos em linhas leves e o botão em pílula. As regras e os textos continuam iguais."] },
+  { versao: "1.88.1", itens: ["Barra de baixo: o fundo agora é contínuo, sem o degrau de dois tons na altura do topo dos ícones."] },
+  { versao: "1.88.0", itens: ["PERFIL no estilo Lobby 2.0: fundo com brilho na cor do dragão, cartão do jogador arredondado com barra de XP fina e luminosa, estatísticas em cartões leves, botões EXPORTAR e IMPORTAR em pílula (cor do dragão) e botões menores e discretos para ADICIONAR À TELA INICIAL e CRÉDITOS. Seus dados e o progresso continuam intactos.", "Troca entre abas mais fluida: o título e a versão agora deslizam junto com o resto da tela, sem linha de corte. Só a engrenagem, a estrela e a barra de baixo ficam no lugar."] },
   { versao: "1.87.2", itens: ["Troca entre Início, Arsenal, Heróis e Perfil: corrigido o corte no alto da tela durante a animação. Agora só o título fica parado e tudo abaixo dele desliza inteiro."] },
   { versao: "1.87.1", itens: ["Heróis: a troca de herói ficou fluida. Os medalhões agora mudam na hora, com um pulinho, e só o conteúdo abaixo deles desliza, sem cortes nem imagem dupla no meio da animação."] },
   { versao: "1.87.0", itens: ["HERÓIS 2.0: cada herói agora tem a sua própria cor, que muda o brilho do fundo, o contorno das armas e o botão. A Tinta é violeta e a Rainha do Sol é dourada.", "Gotas de tinta sobem atrás do Espírito da Tinta; brasas e raios de luz giram atrás da Rainha do Sol.", "Sem as setas: três medalhões no topo para trocar de herói (o ponto dourado marca o que está em uso). Também dá para deslizar o dedo sobre o brasão.", "Nome em dois níveis, uma fala de cada herói e a habilidade (Pincelada ou Esplendor) à mostra."] },
@@ -862,7 +865,7 @@ function aoTocar(e) {                             // o que cada toque faz (menus
     }
     if (p.x < 40 && p.y < 40) { abrirPainel("opcoes"); return; }   // engrenagem de configurações também no lobby
     if (cartaDetalhe !== null) {
-      if (p.y >= 508 && p.y <= 552 && liberada(cartaDetalhe)) { cartaPendente = cartaDetalhe; aguardandoAlvo = true; avisoDeck = "Escolha a carta do deck que vai sair."; }   // já entra no modo de escolher quem sai
+      if (dentroDe(p, BOTAO_DETALHE) && liberada(cartaDetalhe)) { cartaPendente = cartaDetalhe; aguardandoAlvo = true; avisoDeck = "Escolha a carta do deck que vai sair."; }   // já entra no modo de escolher quem sai
       cartaDetalhe = null; return;
     }
     if (menuHerois) {
@@ -878,7 +881,8 @@ function aoTocar(e) {                             // o que cada toque faz (menus
       if (instalarAberto) { instalarAberto = false; if (p.y >= 578) irPara(abaTocada(p)); return; }   // instruções abertas: qualquer toque fecha
       if (dentroDe(p, BOTAO_INSTALAR)) { som("carta"); abrirInstalar(); return; }
       if (dentroDe(p, BOTAO_CREDITOS)) { creditosAbertos = true; som("carta"); return; }
-      if (p.y >= 492 && p.y <= 522) { if (p.x >= 28 && p.x < 172) abrirCaixa("exportar"); else if (p.x >= 188 && p.x < 332) abrirCaixa("importar"); return; }
+      if (dentroDe(p, BOTAO_EXPORTAR)) { abrirCaixa("exportar"); return; }
+      if (dentroDe(p, BOTAO_IMPORTAR)) { abrirCaixa("importar"); return; }
       if (p.y >= 578) irPara(abaTocada(p));
       return;
     }
@@ -3609,11 +3613,11 @@ function desenharLobby() {
   }
   if (menuArmas || menuPerfil || menuHerois) {
     ctx.fillStyle = "#14110f"; ctx.fillRect(-20, -20, W + 40, H + 40);
-    if (menuArmas || menuHerois) {                     // Lobby 2.0: sem as linhas douradas; só um brilho suave no topo e outro embaixo, na cor do dragão escolhido
+    if (menuArmas || menuHerois || menuPerfil) {       // Lobby 2.0: sem as linhas douradas; só um brilho suave no topo e outro embaixo, na cor do dragão escolhido
       const cd = menuHerois ? HEROIS[heroiVisto].tema.acento : corDragao(), g1 = ctx.createRadialGradient(CX, menuHerois ? 230 : 60, 10, CX, menuHerois ? 230 : 60, 300); g1.addColorStop(0, corAlfa(cd, 0.16)); g1.addColorStop(1, corAlfa(cd, 0));
-      ctx.fillStyle = g1; ctx.fillRect(-20, -20, W + 40, 620);
+      ctx.fillStyle = g1; ctx.fillRect(-20, -20, W + 40, H + 40);
       const g2 = ctx.createRadialGradient(CX, 560, 10, CX, 560, 240); g2.addColorStop(0, corAlfa(cd, 0.08)); g2.addColorStop(1, corAlfa(cd, 0));
-      ctx.fillStyle = g2; ctx.fillRect(-20, 330, W + 40, 260);
+      ctx.fillStyle = g2; ctx.fillRect(-20, 330, W + 40, H + 40 - 330);   // vai até o fim da tela: antes parava em y=590 e, vista através da barra (translúcida), fazia um degrau de dois tons
     } else {
     ctx.strokeStyle = "rgba(232,178,58,.10)"; ctx.lineWidth = 1;
     for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } }
@@ -3680,11 +3684,12 @@ function desenharLobby() {
   if (dificAberta) desenharJanelaDific();
   ctx.restore();
   // A mesma engrenagem da partida, agora acessível no lobby antes de batalhar.
-  pressao("engrenagemLobby", 4, 4, 36, 36);   // pressao() já abre o ctx.save(); um save extra aqui deixava 1 save sem restore por quadro (o tremor se acumulava)
-  ctx.strokeStyle = "#cbbfa9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);
-  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 8, 22 + Math.sin(a) * 8); ctx.lineTo(22 + Math.cos(a) * 11, 22 + Math.sin(a) * 11); }
-  ctx.stroke(); ctx.restore();
-  if (!menuArmas && !menuHerois && !menuPerfil) desenharBotaoConq();
+  if (!fixosFrame) {                                // (na troca de aba, engrenagem e estrela ficam de fora do quadro: são desenhadas fixas, por cima, depois da animação)
+    guardarFixos();
+    pressao("engrenagemLobby", 4, 4, 36, 36);   // pressao() já abre o ctx.save(); um save extra aqui deixava 1 save sem restore por quadro (o tremor se acumulava)
+    engrenagemTraco(); ctx.restore();
+    if (!menuArmas && !menuHerois && !menuPerfil) desenharBotaoConq();
+  }
   if (painel) desenharPainel();
   ctx.restore();
 }
@@ -3964,17 +3969,21 @@ function desenharCarta(x, y, w, h, i, selecionada, noDeck, brilhando=false) {
   ctx.drawImage(im, px(x), px(y), im.width / k, im.height / k);
   ctx.restore();
 }
+const BOTAO_DETALHE = { x: 48, y: 518, w: 264, h: 44 };   // pílula de SELECIONAR CARTA (o desenho e o toque usam esta mesma medida); termina em 562, acima da barra de baixo
 function desenharDetalheCarta(i) {
-  const a = ARMAS[i], cor = TIERS[a.t].cor;
-  ctx.fillStyle = "rgba(0,0,0,.84)"; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#211b16"; ctx.fillRect(24, 80, 312, 482); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.strokeRect(24, 80, 312, 482);
-  textoCentral("DETALHES DA CARTA", CX, 108, "bold 14px system-ui", cor);
-  desenharArmaCarta(a.orbita ? "aneis" : (a.estilo || "flecha"), CX, 170, 1.5);
-  textoCentral(a.nome, CX, 238, "bold 18px system-ui", "#fff0d2");
-  textoCentral(TIERS[a.t].nome.toUpperCase(), CX, 258, "bold 11px system-ui", cor);
-  ctx.font = "12px system-ui"; ctx.fillStyle = "#d6c8b1"; ctx.textAlign = "center"; ctx.fillText(a.desc || "Arma especial", CX, 282, 270);
+  const a = ARMAS[i], cor = TIERS[a.t].cor, cd = corDragao();
+  ctx.fillStyle = "rgba(8,6,5,.74)"; ctx.fillRect(0, 0, W, H);                    // véu suave (tela cheia: a animação dos pop-ups não o encolhe)
+  { const g = ctx.createRadialGradient(CX, 200, 20, CX, 200, 380); g.addColorStop(0, corAlfa(cd, 0.10)); g.addColorStop(1, corAlfa(cd, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }   // leve toque da cor do dragão
+  ctx.save(); ctx.shadowColor = corAlfa(cd, 0.25); ctx.shadowBlur = 16; caixaRedonda(24, 72, 312, 500, 18); ctx.fillStyle = "rgba(20,16,13,.90)"; ctx.fill(); ctx.restore();   // painel arredondado e translúcido
+  caixaRedonda(24, 72, 312, 500, 18); ctx.strokeStyle = corAlfa(cd, 0.55); ctx.lineWidth = 1.2; ctx.stroke();
+  textoCentral("DETALHES DA CARTA", CX, 98, "bold 9px system-ui, sans-serif", "#8c7f6e");
+  { const g = ctx.createRadialGradient(CX, 168, 4, CX, 168, 96); g.addColorStop(0, corAlfa(cor, 0.26)); g.addColorStop(1, corAlfa(cor, 0)); ctx.fillStyle = g; ctx.fillRect(CX - 100, 72, 200, 200); }   // halo da raridade atrás da carta
+  desenharCartaCorpo(CX - 48, 112, 96, 112, i, false, deckArmas.includes(i), false);   // a carta em destaque, igual às do Arsenal (fita de raridade, nome e nível)
+  textoCentral(a.nome, CX, 252, "bold 20px system-ui, sans-serif", "#fff0d2");
+  textoCentral(TIERS[a.t].nome.toUpperCase(), CX, 270, "bold 10px system-ui, sans-serif", cor);
+  ctx.font = "12px system-ui, sans-serif"; ctx.fillStyle = "#d6c8b1"; ctx.textAlign = "center"; ctx.fillText(a.desc || "Arma especial", CX, 292, 280);
   const nv = nivelCarta(a), cc = perfilJogador.cartas[a.nome] || { copias: 0 };
-  textoCentral("Nível da carta " + nv + "  ·  cópias " + cc.copias + "/" + custoNivel(nv) + "  ·  +" + Math.round(nv * NIVEL_CARTA.dano * 100) + "% dano", CX, 302, "10px system-ui", "#e8b23a");
+  textoCentral("Nível da carta " + nv + "  ·  cópias " + cc.copias + "/" + custoNivel(nv) + "  ·  +" + Math.round(nv * NIVEL_CARTA.dano * 100) + "% dano", CX, 312, "10px system-ui, sans-serif", "#e8b23a");
   // valores base da carta (sem os bônus de nível e de partida). Crítico só existe em tiro que acerta direto: explosão, anéis e raios de Zeus não critam
   const critica = !a.orbita && !a.tempestade && !a.explode && !a.semCrit;
   const stats = [
@@ -3984,11 +3993,14 @@ function desenharDetalheCarta(i) {
     [a.tempestade ? "RAIOS POR VEZ" : "TIROS POR VEZ", a.n != null ? a.n : "—"], ["PERFURAÇÃO", a.orbita || a.tempestade || a.explode || a.semCrit ? "—" : a.atravessa || 1],
     a.raio ? ["ÁREA DA NUVEM", a.raio + " px"] : ["ÁREA DA EXPLOSÃO", a.explode ? a.explode + " px" : "—"], ["ESPECIAL", a.especial || (a.quica ? "Quica nas bordas" : a.guiada ? "Persegue" : a.tempestade ? "Sem mirar" : a.orbita ? "Gira em volta" : "—")]
   ];
-  stats.forEach((v, k) => { const x = 48 + (k % 2) * 145, y = 326 + Math.floor(k / 2) * 36; ctx.textAlign = "left"; ctx.font = "bold 9px system-ui"; ctx.fillStyle = "#a99a83"; ctx.fillText(v[0], x, y); ctx.font = "bold 13px system-ui"; ctx.fillStyle = "#fff0d2"; ctx.fillText(String(v[1]), x, y + 15); });
-  const livre = liberada(i);
-  pressao("detalhe", 48, 514, 264, 32, livre);
-  ctx.fillStyle = livre ? "#9b3d24" : "#3a3128"; ctx.fillRect(48, 514, 264, 32);
-  textoCentral(livre ? "SELECIONAR CARTA" : "🔒 BLOQUEADA · DESBLOQUEIA NO NÍVEL " + nivelDe(i), CX, 534, "bold 11px system-ui", livre ? "#fff0d2" : "#cbbfa9");
+  caixaRedonda(36, 326, 288, 182, 12); ctx.fillStyle = "rgba(10,8,6,.40)"; ctx.fill(); ctx.strokeStyle = "rgba(242,227,198,.10)"; ctx.lineWidth = 1; ctx.stroke();   // atributos: um painel leve, linhas finas entre as fileiras (sem caixas pesadas)
+  for (let r = 1; r < 5; r++) { ctx.fillStyle = "rgba(242,227,198,.07)"; ctx.fillRect(48, 350 + r * 34 - 13, 264, 1); }
+  stats.forEach((v, k) => { const x = 52 + (k % 2) * 138, y = 350 + Math.floor(k / 2) * 34; ctx.textAlign = "left"; ctx.font = "bold 9px system-ui, sans-serif"; ctx.fillStyle = "#8c7f6e"; ctx.fillText(v[0], x, y); ctx.font = "bold 13px system-ui, sans-serif"; ctx.fillStyle = "#fff0d2"; ctx.fillText(String(v[1]), x, y + 15); });
+  const livre = liberada(i), B = BOTAO_DETALHE;
+  pressao("detalhe", B.x, B.y, B.w, B.h, livre);
+  if (livre) { ctx.save(); ctx.shadowColor = corAlfa(cd, 0.5); ctx.shadowBlur = 8; pilula(B.x, B.y, B.w, B.h, corAlfa(cd, 0.16), cd, 1.3); ctx.restore(); }   // pílula na cor do dragão
+  else pilula(B.x, B.y, B.w, B.h, "rgba(16,12,10,.45)", "rgba(242,227,198,.20)", 1);
+  textoCentral(livre ? "SELECIONAR CARTA" : "🔒 BLOQUEADA · DESBLOQUEIA NO NÍVEL " + nivelDe(i), CX, B.y + 27, "bold 11px system-ui, sans-serif", livre ? "#fff0d2" : "#cbbfa9");
   ctx.restore();
 }
 function desenharPainel() {                       // menu de pausa e opções, no estilo tinta preta e dourado
@@ -4037,34 +4049,50 @@ function desenharBauFinal() {                      // tela do baú do fim da par
   textoCentral("Cada nível: +" + Math.round(NIVEL_CARTA.dano * 100) + "% de dano e +" + Math.round(NIVEL_CARTA.cad * 100) + "% de cadência, sem limite", CX, 560, "11px system-ui, sans-serif", "#cbbfa9");
   desenharBotaoFim("VOLTAR AO INÍCIO");
 }
+const BOTAO_EXPORTAR = { x: 24, y: 412, w: 152, h: 44 }, BOTAO_IMPORTAR = { x: 184, y: 412, w: 152, h: 44 };   // pílulas principais (a área de toque é a própria pílula: 44 px)
+const BOTAO_INSTALAR = { x: 50, y: 482, w: 260, h: 44 };                  // área de toque de "Adicionar à Tela Inicial" (a pílula desenhada é menor, no meio)
+const BOTAO_CREDITOS = { x: 100, y: 526, w: 160, h: 44 };                 // área de toque de "Créditos"; termina em 570, acima da barra de baixo (578)
 function desenharPerfil() {
-  const p = perfilJogador, M = progressoAtual();   // M = nível e recordes do dragão + dificuldade escolhidos; p = a conta (só para os desbloqueios)
-  textoCentral("PERFIL DO JOGADOR", CX, 112, "bold 19px system-ui", "#e8b23a");
-  textoCentral(DRAGOES[dragaoSel].nome.toUpperCase() + "  ·  " + D().nome.toUpperCase() + (infinito ? "  ·  INFINITO" : ""), CX, 130, "bold 10px system-ui", "#cbbfa9");
-  ctx.fillStyle = "#211b16"; ctx.fillRect(28, 140, 304, 108); ctx.strokeStyle = "#72552b"; ctx.strokeRect(28, 140, 304, 108);
-  textoCentral("CAÇADOR", CX, 177, "bold 20px system-ui", "#fff0d2");
-  textoCentral("NÍVEL " + M.nivel + "  ·  " + M.xp.toLocaleString("pt-BR") + " XP", CX, 211, "bold 13px system-ui", "#e8b23a");
+  const p = perfilJogador, M = progressoAtual(), cd = corDragao();   // M = nível e recordes do dragão + dificuldade escolhidos; p = a conta (só para os desbloqueios)
+  textoCentral("PERFIL DO JOGADOR", CX, 98, "bold 18px system-ui, sans-serif", "#e8b23a");
+  textoCentral(DRAGOES[dragaoSel].nome.toUpperCase() + "  ·  " + D().nome.toUpperCase() + (infinito ? "  ·  INFINITO" : ""), CX, 114, "bold 10px system-ui, sans-serif", "#b5a891");
+  // --- cartão do jogador: painel arredondado, contorno fino, fundo translúcido ---
+  const y0 = 126;
+  caixaRedonda(24, y0, 312, 94, 14); ctx.fillStyle = "rgba(24,19,15,.62)"; ctx.fill(); ctx.strokeStyle = corAlfa(cd, 0.35); ctx.lineWidth = 1; ctx.stroke();
+  textoCentral("CAÇADOR", CX, y0 + 30, "bold 20px system-ui, sans-serif", "#fff0d2");
+  textoCentral("NÍVEL " + M.nivel + "  ·  " + M.xp.toLocaleString("pt-BR") + " XP", CX, y0 + 50, "bold 13px system-ui, sans-serif", "#e8b23a");
   const ini = xpDoNivel(M.nivel), meta = xpDoNivel(M.nivel + 1), frac = Math.max(0, Math.min(1, (M.xp - ini) / (meta - ini)));   // quanto falta para o próximo nível
-  ctx.fillStyle = "#3a3128"; ctx.fillRect(48, 222, 264, 7); ctx.fillStyle = "#e8b23a"; ctx.fillRect(48, 222, 264 * frac * barraEntrada(), 7);
+  caixaRedonda(48, y0 + 59, 264, 5, 2.5); ctx.fillStyle = "rgba(242,227,198,.14)"; ctx.fill();   // barra de XP fina
+  { const w = 264 * frac * barraEntrada(); if (w > 0.5) { ctx.save(); ctx.shadowColor = corAlfa(cd, 0.85); ctx.shadowBlur = 8; caixaRedonda(48, y0 + 59, Math.max(5, w), 5, 2.5); ctx.fillStyle = cd; ctx.fill(); ctx.restore(); } }   // preenchimento na cor do dragão, com brilho
   const proxima = ARMAS_DECK.filter(i => nivelDe(i) > p.nivel).sort((a, b) => nivelDe(a) - nivelDe(b))[0];
-  textoCentral("Conta: nível " + p.nivel + "  ·  " + (proxima !== undefined ? "Próxima carta: " + ARMAS[proxima].curto + " (nível " + nivelDe(proxima) + ")" : "Todas as cartas desbloqueadas!"), CX, 242, "9px system-ui", "#cbbfa9");
+  textoCentral("Conta: nível " + p.nivel + "  ·  " + (proxima !== undefined ? "Próxima carta: " + ARMAS[proxima].curto + " (nível " + nivelDe(proxima) + ")" : "Todas as cartas desbloqueadas!"), CX, y0 + 83, "9px system-ui, sans-serif", "#b5a891");
+  // --- estatísticas: cartões leves na mesma grade de 2 colunas ---
   const mmss = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
   const linhas = infinito ? [["PARTIDAS INFINITAS", M.derrotas], ["MELHOR PONTUAÇÃO", M.pontos.toLocaleString("pt-BR")], ["PARTES DESTRUÍDAS", M.partes.toLocaleString("pt-BR")], ["MAIOR TEMPO SOBREVIVIDO", mmss(M.tempo)]]   // Infinito: não existe vitória
     : [["VITÓRIAS", M.vitorias], ["DERROTAS", M.derrotas], ["MELHOR PONTUAÇÃO", M.pontos.toLocaleString("pt-BR")], ["PARTES DESTRUÍDAS", M.partes.toLocaleString("pt-BR")], ["MAIOR TEMPO SOBREVIVIDO", mmss(M.tempo)], ["VITÓRIA MAIS RÁPIDA", M.rapida ? mmss(M.rapida) : "—"]];
-  linhas.forEach((v, k) => { const x = 28 + (k % 2) * 154, y = 270 + Math.floor(k / 2) * 76; ctx.fillStyle = "#211b16"; ctx.fillRect(x, y, 146, 60); ctx.strokeStyle = "#4a4038"; ctx.strokeRect(x, y, 146, 60); textoCentral(v[0], x + 73, y + 22, "bold 8px system-ui", "#a99a83"); textoCentral(String(v[1]), x + 73, y + 46, "bold 17px system-ui", "#fff0d2"); });
-  [["EXPORTAR PROGRESSO", 28], ["IMPORTAR PROGRESSO", 188]].forEach(([t, x]) => { pressao("perfil" + x, x, 492, 144, 30); ctx.fillStyle = "#9b3d24"; ctx.fillRect(x, 492, 144, 30); textoCentral(t, x + 72, 511, "bold 9px system-ui", "#fff0d2"); ctx.restore(); });
-  pressao("instalar", BOTAO_INSTALAR.x, BOTAO_INSTALAR.y, BOTAO_INSTALAR.w, BOTAO_INSTALAR.h); ctx.fillStyle = "#3a3128"; ctx.fillRect(BOTAO_INSTALAR.x, BOTAO_INSTALAR.y, BOTAO_INSTALAR.w, BOTAO_INSTALAR.h);
-  ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1; ctx.strokeRect(BOTAO_INSTALAR.x + 0.5, BOTAO_INSTALAR.y + 0.5, BOTAO_INSTALAR.w - 1, BOTAO_INSTALAR.h - 1);
-  textoCentral("ADICIONAR À TELA INICIAL", CX, BOTAO_INSTALAR.y + 11, "bold 9px system-ui", "#e8d9bb"); ctx.restore();
-  textoCentral("Salvo neste aparelho. Exporte para não perder o progresso.", CX, 552, "9px system-ui", "#8c7f6e");
-  pressao("creditos", BOTAO_CREDITOS.x, BOTAO_CREDITOS.y, BOTAO_CREDITOS.w, BOTAO_CREDITOS.h); ctx.fillStyle = "#3a3128"; ctx.fillRect(BOTAO_CREDITOS.x, BOTAO_CREDITOS.y, BOTAO_CREDITOS.w, BOTAO_CREDITOS.h);
-  ctx.strokeStyle = "#72552b"; ctx.lineWidth = 1; ctx.strokeRect(BOTAO_CREDITOS.x + 0.5, BOTAO_CREDITOS.y + 0.5, BOTAO_CREDITOS.w - 1, BOTAO_CREDITOS.h - 1);
-  textoCentral("CRÉDITOS", CX, BOTAO_CREDITOS.y + 14, "bold 9px system-ui", "#e8d9bb"); ctx.restore();
+  linhas.forEach((v, k) => {
+    const x = 24 + (k % 2) * 160, y = 232 + Math.floor(k / 2) * 58;
+    caixaRedonda(x, y, 152, 50, 12); ctx.fillStyle = "rgba(24,19,15,.5)"; ctx.fill(); ctx.strokeStyle = "rgba(242,227,198,.12)"; ctx.lineWidth = 1; ctx.stroke();
+    textoCentral(String(v[1]), x + 76, y + 25, "bold 18px system-ui, sans-serif", "#fff0d2");
+    textoCentral(v[0], x + 76, y + 41, "bold 8px system-ui, sans-serif", "#8c7f6e");
+  });
+  // --- EXPORTAR / IMPORTAR: pílulas na cor do dragão (a lógica de exportar e importar não mudou) ---
+  [["EXPORTAR PROGRESSO", BOTAO_EXPORTAR, "perfilExp"], ["IMPORTAR PROGRESSO", BOTAO_IMPORTAR, "perfilImp"]].forEach(([t, r, id]) => {
+    pressao(id, r.x, r.y, r.w, r.h);
+    ctx.save(); ctx.shadowColor = corAlfa(cd, 0.5); ctx.shadowBlur = 8; pilula(r.x, r.y, r.w, r.h, corAlfa(cd, 0.16), cd, 1.3); ctx.restore();
+    textoCentral(t, r.x + r.w / 2, r.y + 26, "bold 10px system-ui, sans-serif", "#fff0d2"); ctx.restore();
+  });
+  textoCentral("Salvo neste aparelho. Exporte para não perder o progresso.", CX, 474, "9px system-ui, sans-serif", "#8c7f6e");
+  // --- botões secundários: pílulas menores e discretas (a área de toque é maior que o desenho) ---
+  [["ADICIONAR À TELA INICIAL", BOTAO_INSTALAR, "instalar", 220, 30], ["CRÉDITOS", BOTAO_CREDITOS, "creditos", 120, 28]].forEach(([t, r, id, w, h]) => {
+    const px = r.x + (r.w - w) / 2, py = r.y + (r.h - h) / 2;
+    pressao(id, r.x, r.y, r.w, r.h);
+    pilula(px, py, w, h, "rgba(16,12,10,.45)", "rgba(242,227,198,.20)", 1);
+    textoCentral(t, r.x + r.w / 2, py + h / 2 + 3.5, "bold 9px system-ui, sans-serif", "#b5a891"); ctx.restore();
+  });
   if (creditosAbertos) desenharCreditos();
   if (instalarAberto) desenharInstalar();
 }
-const BOTAO_CREDITOS = { x: 130, y: 557, w: 100, h: 19 };                 // botão pequeno no pé da aba Perfil
-const BOTAO_INSTALAR = { x: 28, y: 526, w: 304, h: 16 };                  // "Adicionar à Tela Inicial", logo abaixo de exportar/importar
 let promptInstalar = null, pedidoInstalar = false, appInstalado = false;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); promptInstalar = e; });   // Android/Chrome: guarda o convite de instalação
 addEventListener("appinstalled", () => { promptInstalar = null; appInstalado = true; });
@@ -4397,6 +4425,41 @@ function desenharAvisoConq() {                     // faixa "CONQUISTA DESBLOQUE
   textoCentral("★", 66, y + 31, "bold 16px system-ui, sans-serif", "#211b16");
   ctx.textAlign = "left"; ctx.fillStyle = "#e8b23a"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText("CONQUISTA DESBLOQUEADA", 88, y + 18);
   ctx.fillStyle = "#f2e3c6"; ctx.font = "bold 14px system-ui, sans-serif"; ctx.fillText(avisoConq.c.nome, 88, y + 37, 222);
+  ctx.restore();
+}
+// ===== Engrenagem e estrela FIXAS na troca de aba =====
+// Na troca de aba o quadro inteiro (título e versão incluídos) desliza. A engrenagem e a estrela não: elas ficam de fora dos dois quadros que deslizam
+// e são desenhadas por cima, paradas. Como só o Início as tem, elas aparecem/somem com fade, na mesma curva do deslizamento.
+const FIXOS = { gear: { x: 0, y: 0, w: 44, h: 44 }, star: { x: 312, y: 0, w: 48, h: 52 } };
+const bkFixos = { gear: document.createElement("canvas"), star: document.createElement("canvas"), t: -1e9 };
+let fixosFrame = null;                              // durante uma troca de aba: { de, para, t0, dur, ida, agora }; calculado UMA vez por quadro, para a cena e o desenho fixo concordarem
+function guardarFixos() {                           // guarda o que está embaixo da engrenagem e da estrela (antes de desenhá-las): serve para limpar a "foto" do quadro antigo
+  const k = cv.width / W;
+  ["gear", "star"].forEach(n => {
+    const r = FIXOS[n], c = bkFixos[n], w = Math.round(r.w * k), h = Math.round(r.h * k);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.drawImage(cv, Math.round(r.x * k), Math.round(r.y * k), w, h, 0, 0, w, h);
+  });
+  bkFixos.t = performance.now();
+}
+function calcFixosFrame() {
+  const m = movAnim, agora = performance.now();
+  fixosFrame = m && m.tipo === "empurra" && m.baseDe !== m.basePara && agora - m.t0 < m.dur ? { de: m.baseDe, para: m.basePara, t0: m.t0, dur: m.dur, ida: m.ida, agora } : null;
+}
+function engrenagemTraco() {
+  ctx.strokeStyle = "#cbbfa9"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(22, 22, 6, 0, 7);
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.moveTo(22 + Math.cos(a) * 8, 22 + Math.sin(a) * 8); ctx.lineTo(22 + Math.cos(a) * 11, 22 + Math.sin(a) * 11); }
+  ctx.stroke();
+}
+function desenharFixosAba() {                       // roda depois de movDepois(): engrenagem e estrela paradas por cima da troca
+  const f = fixosFrame; if (!f) return;
+  const u = Math.min(1, (f.agora - f.t0) / f.dur), pp = facil(u, f.ida), de = f.de === "inicio" ? 1 : 0, para = f.para === "inicio" ? 1 : 0, a = de + (para - de) * pp;
+  if (a < 0.01) return;
+  guardarFixos();                                   // se houver outra troca no meio desta, a foto sai limpa também
+  const k = cv.width / W;
+  ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.globalAlpha = a;
+  pressao("engrenagemLobby", 4, 4, 36, 36); engrenagemTraco(); ctx.restore();
+  desenharBotaoConq();
   ctx.restore();
 }
 function desenharBotaoConq() {                     // botão ★ discreto no canto de cima do lobby; a bolinha avisa que há conquistas novas
@@ -4765,7 +4828,7 @@ function desenharBala(b) {                         // cada arma tem o seu format
 // Regra de ritmo: a IDA (abrir, avançar) é mais rápida; a VOLTA (fechar, voltar) é mais lenta. Só roda durante a troca e nunca mexe em regra ou atributo.
 // Respeita "reduzir movimento" do aparelho (prefers-reduced-motion): com ele ligado, tudo troca na hora.
 const MOV = { empurra: [230, 330], conteudo: [300, 420], dragao: [360, 480], deck: [220, 220], popup: [160, 260], janelaSaida: 260, janelaMax: 420, voo: 340,   // durações em ms: [ida, volta]
-  deslize: 18, topo: 76, topoAba: 56, topoHerois: 112, borda: 80, esmaece: 26 };   // deslize/borda/esmaece em px lógicos; topo = faixa do título, que não se move
+  deslize: 18, topo: 76, topoAba: 0, topoPop: 56, topoHerois: 112, borda: 80, esmaece: 26 };   // deslize/borda/esmaece em px lógicos; topo = faixa do título, que não se move
 const mqMov = matchMedia("(prefers-reduced-motion: reduce)");
 let reduzirMov = mqMov.matches, cursorMouse = null, movCena = null, movAnim = null, movBaseT = performance.now(), movLarg = 0;
 const voos = [];                                    // cartas voando do acervo (ou de outro espaço) até o espaço do deck
@@ -4870,10 +4933,13 @@ function movAntes() {                               // roda ANTES de desenhar: o
   if (foto.width !== cv.width || foto.height !== cv.height) { foto.width = cv.width; foto.height = cv.height; }
   fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, foto.width, foto.height); fctx.drawImage(cv, 0, 0);   // se já havia uma troca rodando, a foto inclui o pedaço dela: sem salto
   const k = cv.width / W;
-  const topoAnim = c.base === "herois" ? MOV.topoHerois : MOV.topo;   // em Heróis, os medalhões (botões) ficam fora da animação: mudam na hora; só o conteúdo abaixo deles desliza
+  if (tipo === "empurra" && c.base !== a.base && performance.now() - bkFixos.t < 100) {   // troca de aba: tira da foto a engrenagem e a estrela (elas são desenhadas fixas depois)
+    ["gear", "star"].forEach(n => fctx.drawImage(bkFixos[n], Math.round(FIXOS[n].x * k), Math.round(FIXOS[n].y * k)));
+  }
+  const topoAnim = tipo === "empurra" ? (c.base !== a.base ? MOV.topoAba : MOV.topoPop) : c.base === "herois" ? MOV.topoHerois : MOV.topo;   // aba inteira desliza (topoAba = 0); créditos/instalar deixam o título parado; em Heróis, os medalhões (botões) ficam fora da animação: mudam na hora; só o conteúdo abaixo deles desliza
   if (tipo === "conteudo" && dir) prepararFaixas(Math.round(topoAnim * k), Math.round(578 * k), k, c.base === "herois" ? 22 : 0);   // laterais borradas
   const dur = tipo === "fantasma" ? MOV.janelaSaida : ((tipo === "conteudo" && clima) ? MOV.dragao : MOV[tipo])[ida ? 0 : 1];
-  movAnim = { t0: agora, dur, tipo, dir, ida, nome, clima, pv, topo: topoAnim, topoVivo: c.base === "herois" };
+  movAnim = { t0: agora, dur, tipo, dir, ida, nome, clima, pv, topo: topoAnim, topoVivo: c.base === "herois", baseDe: a.base, basePara: c.base };
 }
 function janelaComeca(ms, saida) {                  // a janela passa a ser desenhada numa camada à parte; o fundo escuro de tela cheia não encolhe junto
   let esc, alfa;
@@ -4915,8 +4981,8 @@ Object.keys(JANELA_DE).forEach(k => {               // envolve cada pop-up: nada
     janelaAnimada(orig, a, ms, false);
   };
 });
-function empurrar(m, u) {                           // a tela velha sai e a nova entra junto (carrossel); título e barra de baixo ficam parados
-  const k = cv.width / W, y0 = Math.round(MOV.topoAba * k), y1 = Math.round(578 * k), bh = y1 - y0, Wp = cv.width, fh = foto.height, p = facil(u, m.ida), dir = m.dir;
+function empurrar(m, u) {                           // a tela velha sai e a nova entra junto (carrossel); na troca de aba tudo acima da barra de baixo desliza (título e versão incluídos)
+  const k = cv.width / W, y0 = Math.round((m.topo !== undefined ? m.topo : MOV.topoAba) * k), y1 = Math.round(578 * k), bh = y1 - y0, Wp = cv.width, fh = foto.height, p = facil(u, m.ida), dir = m.dir;
   if (novaC.width !== Wp || novaC.height !== bh) { novaC.width = Wp; novaC.height = bh; }
   xNova.setTransform(1, 0, 0, 1, 0, 0); xNova.drawImage(cv, 0, y0, Wp, bh, 0, 0, Wp, bh);   // pega o miolo novo ANTES de mexer no canvas
   const r = Math.round(Wp * p);
@@ -5098,7 +5164,7 @@ let ultimo = performance.now();
 function loop(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000) * _ok; ultimo = agora;
   dtQuadro = Math.max(0.001, dt); tremor = Math.max(0, tremor - 22 * dt); inerciaColecao(dt); inerciaNov(dt); { const n = tela === "jogo" ? Math.max(1, Math.ceil(dt * 60 - 0.25)) : 1; for (let k = 0; k < n; k++) atualizar(dt / n); }   // passos de no máximo ~1/60 s: 30 FPS causa o mesmo dano que 60 FPS (tiros não pulam partes e a recarga das armas não perde tempo)
-  movAntes(); desenhar(); movDepois(); desenharOndas(); desenharAvisoConq();
+  movAntes(); calcFixosFrame(); desenhar(); movDepois(); desenharFixosAba(); desenharOndas(); desenharAvisoConq();
   medirFps(agora); if (mostrarFps) desenharFps();
   requestAnimationFrame(loop);
 }
